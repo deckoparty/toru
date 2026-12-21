@@ -50,12 +50,11 @@
   .shell .modal.office-settings:has(.agent-settings) { height: min(634px, calc(100dvh - 30px)); }
   .agent-profile-grid { display: flex; flex-direction: column-reverse; gap: 12px; }
   .agent-profile-preview {
-    grid-template-columns: 68px minmax(0,1fr) auto; min-height: 60px;
+    grid-template-columns: 68px minmax(0,1fr); min-height: 60px;
     gap: 8px; padding: 3px 9px; justify-items: start;
   }
   .agent-profile-preview .personal-agent { width: 66px; }
   .agent-profile-preview b { font-size: 13px; text-align: start; }
-  .agent-tile-preview { white-space: nowrap; }
   .agent-palette > div { grid-template-columns: repeat(7,minmax(0,1fr)); }
   .agent-settings-actions { gap: 4px; }
 }
@@ -64,6 +63,4 @@
 }
 .agent-settings .agent-motion { margin-top: 5px; border: 0; padding-inline: 2px; }
 @media (pointer: coarse) and (max-width: 365px) { .agent-palette > div { grid-template-columns: repeat(4,minmax(0,1fr)); } }
-.agent-tile-preview { display: flex; align-items: center; gap: 6px; margin-top: 11px; color: var(--dim); font-size: 11.5px; }
-@media (max-width: 490px) { .agent-tile-preview { margin-top: 0; } }
 @media (max-width: 350px) { .agent-settings-actions [role="status"] { font-size: 11px; } }

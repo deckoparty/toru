@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { agentName, colorChoices, DEFAULT_PROFILE, MAX_AGENT_NAME, readAgentProfile, sanitizeAgentName, SHAPES, type AgentProfile } from '../lib/persona';
 import { PersonalAgent } from './PersonalAgent';
-import { APP_ICON_URL } from '../lib/brand';
 import { SettingSwitch, SettingTick } from './SettingControls';
 import './AgentSettings.css';
 
@@ -60,7 +59,6 @@ export function AgentSettings({ profile, save, close }: { profile: AgentProfile;
       <div className="agent-profile-preview" aria-label="에이전트 미리보기">
         <PersonalAgent profile={ready} size="preview" reactive />
         <b>{agentName(ready)}</b>
-        <div className="agent-tile-preview"><img alt="" width={28} height={28} src={APP_ICON_URL} /><span>앱 아이콘</span></div>
       </div>
     </div>
     </div>
