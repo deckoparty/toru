@@ -27,11 +27,12 @@ const PHASE_IDS: Phase[] = ['plan', 'design', 'build', 'test', 'maintain'];
 const PHASE_NAME: Record<Phase, string> = { plan: '기획', design: '설계', build: '개발', test: '테스트', maintain: '유지보수' };
 
 /** 응답에서 [[PHASE:x]] · [[NEXT: a | b]] · [[ASK: 아이디 | 비밀번호!]] 표식을 떼어 낸다. 라벨 끝의 ! 는 가려서 받는 칸. */
-export function parseMarkers(text: string): { text: string; phase?: Phase; next?: string[]; ask?: AskField[] } {
+export function parseMarkers(text: string): { text: string; phase?: Phase; next?: string[]; ask?: AskField[]; login?: true } {
   let phase: Phase | undefined;
   let next: string[] | undefined;
   let ask: AskField[] | undefined;
-  const out = text
+  const login = /\[\[LOGIN\]\]\s*$/.test(text);
+  const out = text.replace(/\[\[LOGIN\]\]\s*$/, '')
     .replace(/\[\[PHASE:\s*(\w+)\s*\]\]/g, (_, p: string) => ((phase = PHASE_IDS.find((x) => x === p.toLowerCase()) ?? phase), ''))
     .replace(/\[\[NEXT:\s*([^\]]*)\]\]/g, (_, n: string) => ((next = n.split('|').map((x) => x.trim()).filter(Boolean).slice(0, 3)), ''))
     .replace(/\[\[ASK:\s*([^\]]*)\]\]/g, (_, a: string) => {
@@ -39,6 +40,7 @@ export function parseMarkers(text: string): { text: string; phase?: Phase; next?
       return '';
     })
     .trim();
+  if (login) return { text: out || '앱 브라우저에서 직접 로그인해 주세요.', phase, login: true };
   return { text: out, phase, next, ask: ask?.length ? ask : undefined };
 }
 
@@ -152,6 +154,7 @@ interface Store {
   cdpPort: number;
   /** 브라우저를 미리보기로 불러올 때마다 올라간다 */
   browserFocus: number;
+  browserLogin?: { project: string; reply: string };
   focusBrowser: () => void;
   running: string[];
   /** In-process Drop conversation workers; excludes durable Office workers. */
@@ -509,7 +512,7 @@ export const useStore = create<Store>((set, get) => {
       const shown = text.trim() || '(파일을 보냈어요)';
       const ac = new AbortController();
       controllers.set(projectId, ac);
-      set({ running: [...get().running, projectId], directRunning: [...controllers.keys()] });
+      set({ running: [...get().running, projectId], directRunning: [...controllers.keys()], browserLogin: undefined });
 
       // 이번 요청의 기록은 같은 req 로 묶는다 (업무일지)
       const req = uid('req');
@@ -530,6 +533,7 @@ export const useStore = create<Store>((set, get) => {
 
 (브라우저 사용 시: 기존 스크립트가 따로 창을 띄운다면 쓰지 말고, 앱 브라우저 http://127.0.0.1:${get().cdpPort} 에 CDP 로 붙어서 그 page 에서만 작업한다. 새 창 실행 금지.)` : '';
       let finalText = '';
+      let loginRequested = false;
       const delegates = new Map<string, string>(); // 위임 tool_use id → 직원 id
       const roleName = (id: string) => rolesOf().find((r) => r.id === id)?.name ?? id;
       let replyId = '';
@@ -544,6 +548,8 @@ export const useStore = create<Store>((set, get) => {
           onSession: (sid) => { if (sid && sid !== get().data.projects.find((p) => p.id === projectId)?.sessionId) patch(projectId, (p) => { p.sessionId = sid; p.agent = cfg.provider; }); },
           onText: (raw) => {
             const m = parseMarkers(raw);
+            loginRequested = !!m.login;
+            if (loginRequested) patch(projectId, p => { p.ask = undefined; p.suggestions = []; });
             if (m.next) patch(projectId, (p) => void (p.suggestions = m.next!));
             if (m.ask) patch(projectId, (p) => void (p.ask = m.ask));
             if (!m.text) return;
@@ -583,6 +589,9 @@ export const useStore = create<Store>((set, get) => {
           const message = p.messages.find(m => m.id === replyId);
           if (message) { message.text = resolved.text; message.design = resolved.design; }
         });
+        if (loginRequested && replyId && get().cdpPort && controllers.size === 1) {
+          set({ browserLogin: { project: projectId, reply: replyId } });
+        }
         log({ kind: 'done', who: 'lead', label: '이번 요청을 마쳤습니다', detail: resolved.text.slice(0, 600) });
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);

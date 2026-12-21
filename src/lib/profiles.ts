@@ -60,7 +60,7 @@ export function buildGuide(linked: boolean, o: RunOptions & { cdpPort?: number }
     ? `\n- 서로 독립적이고 큰 일만 Agent 도구로 팀원에게 맡긴다. description 은 반드시 "역할명: 할 일"(역할: ${ROLES.map((r) => r.name).join(', ')}). 작은 일은 직접 한다.`
     : '';
   const browser = o.cdpPort
-    ? `- 브라우저가 필요한 일(로그인 화면 띄우기 포함)은 반드시 앱 안에 이미 떠 있는 브라우저로만 한다. 새 브라우저를 직접 실행하지 않는다(launch, start, msedge, chrome 실행 금지, headless 도 금지). 사용자는 앱의 미리보기에서 그 화면을 보고 직접 로그인한다. 연결(이미 열린 브라우저에 붙기만 한다): Node 는 npm i playwright-core 후 const b = await chromium.connectOverCDP('http://127.0.0.1:${o.cdpPort}'); Python 은 p.chromium.connect_over_cdp('http://127.0.0.1:${o.cdpPort}'). 그다음 const page = b.contexts().flatMap((c) => c.pages()).find((p) => !p.url().includes('tauri.localhost')) 로 얻은 page 에서 goto 하고 조작한다. 새 창이나 새 탭을 만들지 않고, 끝나도 브라우저를 닫지 않는다(b.close() 금지). 로그인이 필요하면 로그인 화면까지 열어 두고 사용자에게 로그인해 달라고 알린 뒤 응답을 끝낸다. 로그인 상태는 앱 브라우저에 남으니 다음 요청에서 이어서 한다.
+    ? `- 브라우저가 필요한 일(로그인 화면 띄우기 포함)은 반드시 앱 안에 이미 떠 있는 브라우저로만 한다. 새 브라우저를 직접 실행하지 않는다(launch, start, msedge, chrome 실행 금지, headless 도 금지). 사용자는 앱의 미리보기에서 그 화면을 보고 직접 로그인한다. 연결(이미 열린 브라우저에 붙기만 한다): Node 는 npm i playwright-core 후 const b = await chromium.connectOverCDP('http://127.0.0.1:${o.cdpPort}'); Python 은 p.chromium.connect_over_cdp('http://127.0.0.1:${o.cdpPort}'). 그다음 const page = b.contexts().flatMap((c) => c.pages()).find((p) => !p.url().includes('tauri.localhost')) 로 얻은 page 에서 goto 하고 조작한다. 새 창이나 새 탭을 만들지 않고, 끝나도 브라우저를 닫지 않는다(b.close() 금지). 로그인이 필요하면 로그인 화면을 열고 자동화를 종료한다. 사용자에게 앱 브라우저에서 직접 로그인하도록 안내하고 응답 맨 끝에 [[LOGIN]]을 붙인다. 사용자가 완료를 알리면 그 탭에서 이어간다. 로그인 정보·인증번호·쿠키를 요청하거나 읽지 않는다.
 - 화면 안에서 실제 클릭 위치를 보여 주려면 Node Playwright 스크립트에서 아래 함수를 그대로 정의하고, 확인된 뷰포트 좌표를 await agentClick(page, x, y)로 한 번만 클릭한다. 키보드·주소 이동·사용자 조작에는 커서 표시를 추가하지 않는다. 좌표를 확인할 수 없으면 기존 locator 조작을 유지한다. 스크립트를 파일로 남겨 둘 필요는 없다.
 ${agentCursorGuide()}
 - 웹 개발 중 이 세션의 개발 서버가 알려 준 정확한 루프백 URL이 열리면, 위 앱 브라우저에서 즉시 열고 작업 중 라이브 미리보기로 유지한다. URL이나 포트를 추측·탐색하지 않고 관련 없는 서버를 띄우지 않는다.
@@ -73,7 +73,7 @@ ${linked ? '이 폴더는 이미 하던 작업이다. 먼저 파일을 훑어 �
 - 일을 마치면 한 일을 두세 줄로 정리해 답한다(무엇을 만들고 고쳤는지, 결과). 맨 끝 줄에 [[NEXT: 제안1 | 제안2]] 로 사용자가 그대로 보낼 다음 말 2~3개를 쓴다.
 - 결과물(쓴 글, 보고서, 화면, 그림)은 output/ 폴더에 .md 나 .html 이나 이미지로 남긴다. 어딘가에 게시했다면 올린 글 내용과 함께 첫 줄에 "게시: 주소" 를 적는다.
 ${browser}- 작업 기록은 docs/PROJECT.md 한 파일에 이어 쓴다. 파일을 불필요하게 늘리지 않는다.
-- 아이디, 비밀번호, 키처럼 사용자만 아는 값이 필요하면 추측하지 말고 응답 맨 끝에 [[ASK: 아이디 | 비밀번호!]] 로 요청한다(! 가 붙은 칸은 비밀 값). 받은 값은 파일이나 문서에 적지 않는다.
+- 로그인은 채팅에서 요청하지 않는다. 비밀이 아닌 추가 정보가 필요할 때만 맨 끝에 [[ASK: 항목]]을 붙인다.
 - 사용자가 첨부한 파일은 attachments/ 에 있다. 필요할 때만 읽는다.
 - 이미 읽은 파일을 다시 읽지 않고, 사용자가 시키지 않은 것은 넣지 않는다.
 - 이 폴더 밖은 건드리지 않는다. 외부에 글을 올리거나 계정이 필요한 일은 실행 전에 먼저 묻는다.${team}${o.saver ? '\n- 절약 모드: 설명은 최소로, 결과물 위주로 답한다.' : ''}`;
