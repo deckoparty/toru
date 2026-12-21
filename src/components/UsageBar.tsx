@@ -4,7 +4,8 @@ import { useStore } from '../store';
 import { allowsDirect, conversationEngine, providerName, type Provider } from '../lib/providers';
 import { totalTokens, type UsageSnapshot } from '../lib/usage';
 import { liveQuota, quotaTimeline, readCodexQuota, remainingQuota, windowLabel, type CodexQuota, type QuotaWindow } from '../lib/quota';
-import { CloseIcon, RefreshIcon, UsageIcon } from './Icons';
+import { ToolbarIcon } from './ToolbarIcon';
+import { CloseIcon, RefreshIcon } from './Icons';
 import { Popover } from './Popover';
 import './UsageBar.css';
 
@@ -182,11 +183,10 @@ export function UsageControl({ onOpenChange }: { onOpenChange?: (open: boolean) 
     if (engine === 'codex') void refresh(true, true);
   };
   return <>
-    <button className="usage-trigger" type="button" aria-haspopup="dialog" aria-expanded={!!anchor}
+    <button className="iconbtn usage-trigger" type="button" aria-haspopup="dialog" aria-expanded={!!anchor}
       aria-label={`사용량 보기${engine ? ' · ' + providerName(engine) : ''}${featured ? ` · ${featured.name} ${featured.remaining}% 남음` : ''}`}
-      title="사용량 보기" onClick={inspect}>
-      <UsageIcon /><span className="usage-trigger-label">사용량 보기</span>
-      {featured && <b data-low={(featured.remaining ?? 100) <= 15 || undefined}><span className="usage-trigger-period">{featured.name}</span>{featured.remaining}%<span className="usage-trigger-unit"> 남음</span></b>}
+      title={featured ? `사용량 보기 · ${featured.name} ${featured.remaining}% 남음` : '사용량 보기'} onClick={inspect}>
+      <ToolbarIcon name="usage" />
     </button>
     {anchor && <Popover anchor={anchor} onClose={() => close()} align="right" minWidth={324} maxHeight={440} focusWithin adaptive>
       <section className="usage-panel" role="dialog" aria-labelledby={labelId}>

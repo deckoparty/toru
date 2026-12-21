@@ -20,7 +20,8 @@ import { NewDropAction } from './components/NewDropAction';
 import { Confirm, type Ask } from './components/Confirm';
 import { AskDialog } from './components/AskDialog';
 import { EditableText } from './components/EditableText';
-import { BackIcon, ChevronIcon, FolderIcon, SpaceListIcon, StopIcon, TrashIcon } from './components/Icons';
+import { ToolbarIcon } from './components/ToolbarIcon';
+import { BackIcon, FolderIcon, StopIcon, TrashIcon } from './components/Icons';
 import { Popover } from './components/Popover';
 import { TitleBar } from './components/TitleBar';
 import { inTauri, openPath } from './lib/bridge';
@@ -361,10 +362,10 @@ export default function App() {
           backTo={backToList ? '내 방울' : '대화'}
           onSettings={() => { setSessions(null); setMenu(null); setSettings('general'); }}
           navigation={<>
-            {view !== 'library' && view !== 'office-section' && <button ref={dropToggle} type="button" className="tb-nav tb-spaces" aria-label="방울"
+            {view !== 'library' && view !== 'office-section' && <button ref={dropToggle} type="button" className="iconbtn tb-spaces" title="방울" aria-label="방울"
               aria-expanded={dropNav.open} aria-controls="drop-navigator" aria-haspopup={wideDrop ? undefined : 'dialog'}
               aria-keyshortcuts="Meta+k Control+k" onClick={e => dropNav.open ? closeDropNav() : showDropNav(e.currentTarget)}>
-              <SpaceListIcon /><span>방울</span><ChevronIcon />
+              <ToolbarIcon name="drops" />
             </button>}
             {inWork && <>
               <button className="iconbtn" type="button" title="오늘 작업 목록" aria-label="오늘 작업 목록" aria-expanded={panelOpen}

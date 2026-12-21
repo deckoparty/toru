@@ -16,6 +16,7 @@ import { syncConversationFade } from './conversationScroll';
 import { Composer, type Attachment } from './Composer';
 import { Popover } from './Popover';
 import { Progress } from './Progress';
+import { ToolbarIcon } from './ToolbarIcon';
 import { LeadWorkspace } from './LeadWorkspace';
 import { ProjectMark } from './ProjectMark';
 import { readSpaceIdentity, type SpaceIdentitySource } from '../lib/spaceIdentity';
@@ -63,7 +64,14 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
   const content = useRef<HTMLDivElement>(null);
   const stageResize = useRef<HTMLButtonElement>(null);
   const preview = useRef<HTMLElement>(null);
-  const resizeFrom = useRef<DOMRect | null>(null);
+  const thread = useRef<HTMLElement>(null);
+  const resizeFrom = useRef<{ panel?: DOMRect; input?: DOMRect } | null>(null);
+  const rememberLayout = () => {
+    resizeFrom.current = {
+      panel: preview.current?.getBoundingClientRect(),
+      input: thread.current?.querySelector('.composer')?.getBoundingClientRect(),
+    };
+  };
   const watchButton = useRef<HTMLButtonElement>(null);
   const moving = useRef(false);
   const suppressed = useRef(new Set<string>());
@@ -140,18 +148,53 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
   useLayoutEffect(() => {
     const from = resizeFrom.current;
     resizeFrom.current = null;
-    const node = preview.current;
-    if (!node || !from || !profile.motion || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const to = node.getBoundingClientRect();
-    if (!to.width || !to.height) return;
-    // Animate from the previous corner without stretching text to match the old aspect ratio.
-    const scale = Math.min(from.width / to.width, from.height / to.height);
-    const animation = node.animate([
-      { transform: `translate(${from.right - to.right}px, ${from.top - to.top}px) scale(${scale})`, opacity: 0.45 },
-      { transform: 'none', opacity: 1 },
-    ], { duration: expanded ? 260 : 210, easing: 'cubic-bezier(.22, .8, .24, 1)' });
-    return () => animation.cancel();
-  }, [expanded, profile.motion]);
+    if (!profile.motion || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const animations: Animation[] = [];
+    const timing = { duration: expanded ? 420 : 340, easing: 'cubic-bezier(.32, .08, .18, 1)' };
+    const panel = preview.current;
+    if (panel && movingStage) {
+      const to = panel.getBoundingClientRect();
+      const box = from?.panel;
+      if (box && to.width && to.height) {
+        animations.push(panel.animate([
+          { transform: `translate(${box.right - to.right}px, ${box.top - to.top}px) scale(${box.width / to.width}, ${box.height / to.height})` },
+          { transform: 'none' },
+        ], timing));
+      } else if (!expanded) {
+        animations.push(panel.animate([
+          { transform: 'translateY(-6px) scale(.9)', opacity: 0 },
+          { transform: 'none', opacity: 1 },
+        ], { ...timing, duration: 240 }));
+      }
+    }
+    // Move the clipping viewport with the input, so the composer stays visible throughout.
+    const chat = thread.current;
+    const input = chat?.querySelector('.composer');
+    const box = from?.input;
+    if (chat && input && box?.width && box.height) {
+      const to = input.getBoundingClientRect();
+      if (to.width && to.height) {
+        const dx = box.left - to.left + (box.width - to.width) / 2;
+        const dy = box.top - to.top + (box.height - to.height) / 2;
+        // Include the controls above the field, anchored to the field's center.
+        const compose = input.closest('.office-compose')!;
+        const bounds = compose.getBoundingClientRect();
+        const origin = `${to.left - bounds.left + to.width / 2}px ${to.top - bounds.top + to.height / 2}px`;
+        animations.push(chat.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], timing));
+        const scale = compose.animate([
+          { transformOrigin: origin, transform: `scale(${box.width / to.width}, ${box.height / to.height})` },
+          { transformOrigin: origin, transform: 'none' },
+        ], timing);
+        animations.push(scale);
+        chat.classList.add('resizing');
+        scale.onfinish = () => chat.classList.remove('resizing');
+      }
+    }
+    return () => {
+      chat?.classList.remove('resizing');
+      animations.forEach(a => a.cancel());
+    };
+  }, [expanded, movingStage, profile.motion]);
   useLayoutEffect(() => {
     if (!userFollowing || !scroll.current || !content.current || hidden) return;
     const el = scroll.current;
@@ -170,6 +213,7 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
   };
 
   const closeStage = () => {
+    if (expanded) rememberLayout();
     const old = stage?.returnTo;
     setChatOnly(true);
     suppressed.current = new Set(runningTurns.flatMap(run => run.execution ? [run.execution] : []));
@@ -290,7 +334,7 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
   const presence = <ConversationPresence profile={profile} mood={mood} hero={empty} status={statusLabel} settings={onPersona} />;
   const workspaceButton = !hidden && !comparing && <button ref={watchButton} type="button" className="iconbtn"
     aria-label="작업 공간" title={movingStage ? '작업 공간 닫기' : '작업 공간'} aria-expanded={movingStage}
-    onClick={e => movingStage ? closeStage() : openLead(e.currentTarget)}><ScreenIcon /></button>;
+    onClick={e => movingStage ? closeStage() : openLead(e.currentTarget)}><ToolbarIcon name="screen" /></button>;
   const layout = pip ? ' with-pip' : canvas ? ' with-stage with-canvas' : stageVisible ? ' with-stage' : '';
   return <main hidden={hidden} className={'office-desk' + layout + (comparing && designView?.full ? ' wide-stage' : '')}
     data-motion={profile.motion || undefined} aria-label="메인 대화">
@@ -316,7 +360,7 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
           title="작업 화면 닫기" onClick={closeStage}><CloseIcon /></button>
       </header>}
       <button ref={stageResize} type="button" className="iconbtn stage-resize" onClick={() => {
-          resizeFrom.current = preview.current?.getBoundingClientRect() ?? null;
+          rememberLayout();
           setStageList(null);
           setExpanded(v => !v);
         }}
@@ -351,7 +395,7 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
             }} />}
       </div>
     </section>}
-    <section className={`chat office-thread${empty ? ' fresh' : ''}`} aria-label="메인 대화와 작업">
+    <section ref={thread} className={`chat office-thread${empty ? ' fresh' : ''}`} aria-label="메인 대화와 작업">
       {empty ? <div className="office-start">
         {presence}
         <h1>{welcomePrompt}</h1>
