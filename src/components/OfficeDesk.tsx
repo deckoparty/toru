@@ -60,7 +60,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
   const field = useRef<HTMLTextAreaElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  const stageClose = useRef<HTMLButtonElement>(null);
+  const stageResize = useRef<HTMLButtonElement>(null);
   const watchButton = useRef<HTMLButtonElement>(null);
   const moving = useRef(false);
   const suppressed = useRef(new Set<string>());
@@ -181,7 +181,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
     suppressed.current.clear();
     directSuppressed.current.clear();
     setStage({ task: r.id, project: r.project, returnTo: source });
-    requestAnimationFrame(() => stageClose.current?.focus());
+    requestAnimationFrame(() => stageResize.current?.focus({ preventScroll: true }));
   };
   const openDirectStage = (id: string, source: HTMLElement) => {
     if (!byId.has(id)) return;
@@ -192,7 +192,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
     suppressed.current.clear();
     directSuppressed.current.clear();
     setStage({ project:id, direct:true, returnTo:source });
-    requestAnimationFrame(() => stageClose.current?.focus());
+    requestAnimationFrame(() => stageResize.current?.focus({ preventScroll: true }));
   };
 
   const add = (added: File[]) => {
@@ -266,7 +266,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
     setStageList(null);
     setChatOnly(false);
     setStage({ project: null, returnTo: source });
-    requestAnimationFrame(() => stageClose.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => stageResize.current?.focus({ preventScroll: true }));
   };
   const presence = <ConversationPresence profile={profile} mood={mood} hero={empty} status={statusLabel} settings={onPersona}
     aside={!stageVisible && <button ref={watchButton} type="button"
@@ -288,12 +288,15 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
           aria-label="이 작업 중지" onClick={() => useStore.getState().stop(current.id)}><StopIcon /><span>중지</span></button>}
         {stagedRun && mayResumeStage && <button className="office-stage-secondary" type="button"
           onClick={() => void resumeOffice(stagedRun.id)}><RefreshIcon /><span>{runState === 'error' ? '다시 시도' : '작업 이어가기'}</span></button>}
-        <button type="button" className="iconbtn" onClick={() => setExpanded(v => !v)}
+        <button ref={stageResize} type="button" className="iconbtn stage-resize" onClick={() => {
+          setStageList(null);
+          setExpanded(v => !v);
+        }}
           aria-label={expanded ? '작은 창으로 보기' : '작업 화면 크게 보기'}
-          title={expanded ? '작은 창으로 보기' : '작업 화면 크게 보기'}>
+          title={expanded ? '작은 창으로 보기' : undefined}>
           <ResizeIcon expanded={expanded} />
         </button>
-        <button ref={stageClose} type="button" className="iconbtn" aria-label="채팅만 보기"
+        <button type="button" className="iconbtn" aria-label="채팅만 보기"
           title="작업 화면 닫기" onClick={closeStage}><CloseIcon /></button>
       </header>
       {stageList && switchCount > 0 && !overlay && <Popover anchor={stageList} align="right" minWidth={194} adaptive focusWithin
@@ -304,22 +307,24 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
             openStage(r, stageList);
             // If the selected job was the only other job, its switch button can
             // disappear as the first completes; keep focus on the stage close.
-            requestAnimationFrame(() => { if (!document.activeElement?.closest('.office-preview')) stageClose.current?.focus(); });
+            requestAnimationFrame(() => { if (!document.activeElement?.closest('.office-preview')) stageResize.current?.focus(); });
           }}><ProjectMark space={identityOf(r,byId)!} size={19} />{r.title}</button>)}
           {otherDirect.map(id => {
             const drop = byId.get(id)!;
-            return <button type="button" key={id} onClick={() => { openDirectStage(id, stageList); stageClose.current?.focus(); }}>
+            return <button type="button" key={id} onClick={() => { openDirectStage(id, stageList); stageResize.current?.focus(); }}>
               <ProjectMark space={drop} size={19} />{drop.name}</button>;
           })}
         </div>
       </Popover>}
-      {current ? <Progress project={current} hidden={hidden || overlay || !!scopeMenu || engineOpen || !!taskMenu || !!stageList || !!comparing || routingMenu} run={stagedRun} officeScope={!stage?.direct} />
+      <div className="office-preview-content" inert={pip}>
+        {current ? <Progress project={current} hidden={hidden || overlay || !!scopeMenu || engineOpen || !!taskMenu || !!stageList || !!comparing || routingMenu} run={stagedRun} officeScope={!stage?.direct} />
         : <LeadWorkspace runs={runs} turns={turns} projects={projects} direct={directProjects}
             onOpen={(project, source, run) => {
               if (run) openStage(run, source);
               else openDirectStage(project, source);
-              stageClose.current?.focus({ preventScroll: true });
+              stageResize.current?.focus({ preventScroll: true });
             }} />}
+      </div>
     </section>}
     <section className={`chat office-thread${empty ? ' fresh' : ''}`} aria-label="메인 대화와 작업">
       {empty ? <div className="office-start">
