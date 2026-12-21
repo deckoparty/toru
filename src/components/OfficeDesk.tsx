@@ -20,7 +20,7 @@ import { ProjectMark } from './ProjectMark';
 import { readSpaceIdentity, type SpaceIdentitySource } from '../lib/spaceIdentity';
 import { pulseColors } from '../lib/pulseColor';
 import type { AgentMood } from '../lib/persona';
-import { BackIcon, ChevronIcon, CloseIcon, FolderLinkIcon, ListIcon, MessageIcon, MoreIcon, RefreshIcon, ScreenIcon, SearchIcon, ShieldIcon, StopIcon } from './Icons';
+import { BackIcon, ChevronIcon, CloseIcon, FolderLinkIcon, ListIcon, MoreIcon, ResizeIcon, RefreshIcon, ScreenIcon, SearchIcon, ShieldIcon, StopIcon } from './Icons';
 import './OfficeDesk.css';
 
 const withoutTurns: OfficeTurn[] = [];
@@ -69,7 +69,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
   const leadStage = stage?.project === null;
   const movingStage = leadStage || !!current;
   const stageVisible = movingStage || !!comparing;
-  const empty = !turns.length && !stageVisible;
+  const empty = !turns.length && !comparing;
   const runs = useMemo(() => turns.flatMap(t => t.runs), [turns]);
   const runningTurns = runs.filter(r => r.state === 'running');
   // A Drop may have been started from its own conversation. Observe that same
@@ -82,13 +82,12 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
   const chosenSpace = scope == null ? undefined : byId.get(scope);
   const chosen = scope === GENERAL_SCOPE ? '일반 대화' : chosenSpace?.name;
   const recent = [...projects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 2);
-  const narrow = useRef(false);
   const [small, setSmall] = useState(() => matchMedia('(max-width: 855px)').matches);
   const [roomy, setRoomy] = useState(() => matchMedia('(min-width: 960px)').matches);
   useEffect(() => {
     const media = matchMedia('(max-width: 855px)');
     const wide = matchMedia('(min-width: 960px)');
-    const update = () => { narrow.current = media.matches; setSmall(media.matches); };
+    const update = () => setSmall(media.matches);
     const updateRoom = () => setRoomy(wide.matches);
     update();
     updateRoom();
@@ -133,15 +132,17 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
     return () => cancelAnimationFrame(frame);
   }, [hidden]);
 
+  const chatHidden = comparing ? small || !!designView?.full : movingStage && expanded;
+  const pip = movingStage && !comparing && !expanded;
   useLayoutEffect(() => {
-    if (!userFollowing || !scroll.current || !content.current || hidden || (stageVisible && (small || (comparing ? designView?.full : expanded)))) return;
+    if (!userFollowing || !scroll.current || !content.current || hidden || chatHidden) return;
     const el = scroll.current;
     const follow = () => { el.scrollTo({ top: el.scrollHeight }); syncConversationFade(el); };
     follow();
     const ro = new ResizeObserver(follow);
     ro.observe(content.current);
     return () => ro.disconnect();
-  }, [hidden, userFollowing, empty, stageVisible, expanded, small, designView?.full]);
+  }, [hidden, userFollowing, empty, chatHidden, pip]);
 
   const closeDesign = () => {
     const trigger = designView?.trigger;
@@ -181,7 +182,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
     suppressed.current.clear();
     directSuppressed.current.clear();
     setStage({ task: r.id, project: r.project, returnTo: source });
-    if (narrow.current || expanded) requestAnimationFrame(() => stageClose.current?.focus());
+    requestAnimationFrame(() => stageClose.current?.focus());
   };
   const openDirectStage = (id: string, source: HTMLElement) => {
     if (!byId.has(id)) return;
@@ -192,7 +193,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
     suppressed.current.clear();
     directSuppressed.current.clear();
     setStage({ project:id, direct:true, returnTo:source });
-    if (narrow.current || expanded) requestAnimationFrame(() => stageClose.current?.focus());
+    requestAnimationFrame(() => stageClose.current?.focus());
   };
 
   const add = (added: File[]) => {
@@ -224,7 +225,6 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
     setError('');
     field.current?.focus();
   };
-  const chatHidden = stageVisible && (small || (comparing ? !!designView?.full : expanded));
   const canPreview = (r: OfficeRun) => projects.some(p => p.id === r.project);
   const stagedRun = stage?.task ? runs.find(r => r.id === stage.task) : undefined;
   const switchable = runningTurns.filter(r => r.id !== stagedRun?.id && r.project !== null && canPreview(r));
@@ -272,7 +272,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
   const presence = <ConversationPresence profile={profile} mood={mood} hero={empty} status={statusLabel} settings={onPersona}
     aside={!stageVisible && <button ref={watchButton} type="button"
       className="office-task-action" onClick={e => openLead(e.currentTarget)}><ScreenIcon />작업 공간</button>} />;
-  return <main hidden={hidden} className={'office-desk' + (stageVisible ? ' with-stage' : '') + (chatHidden ? ' stage-full' : '')} aria-label="메인 대화">
+  return <main hidden={hidden} className={'office-desk' + (comparing ? ' with-stage' : pip ? ' with-pip' : '') + (chatHidden ? ' stage-full' : '')} aria-label="메인 대화">
     {designView && comparing && <DesignStage key={designView.target.id} target={designView.target} projectName={comparing.project.name}
       design={comparing.design} onClose={closeDesign}
       expand={small ? undefined : { full: !!designView.full, toggle: () => setDesignView(d => d && ({...d, full: !d.full})) }} />}
@@ -289,11 +289,13 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
           aria-label="이 작업 중지" onClick={() => useStore.getState().stop(current.id)}><StopIcon /><span>중지</span></button>}
         {stagedRun && mayResumeStage && <button className="office-stage-secondary" type="button"
           onClick={() => void resumeOffice(stagedRun.id)}><RefreshIcon /><span>{runState === 'error' ? '다시 시도' : '작업 이어가기'}</span></button>}
-        {!small && <button type="button" className="iconbtn" onClick={() => setExpanded(v => !v)} aria-label={expanded ? '대화 함께 보기' : '작업 화면 크게 보기'} aria-pressed={expanded}><ScreenIcon /></button>}
-        <button ref={stageClose} type="button" className={'office-stage-secondary' + (small ? ' stage-back' : ' stage-chat-only')}
-          aria-label="채팅만 보기" title="작업 화면을 접고 채팅만 보기" onClick={closeStage}>
-          {small ? <BackIcon /> : <MessageIcon />}<span>{small ? '대화' : '채팅만 보기'}</span>
+        <button type="button" className="iconbtn" onClick={() => setExpanded(v => !v)}
+          aria-label={expanded ? '작은 창으로 보기' : '작업 화면 크게 보기'}
+          title={expanded ? '작은 창으로 보기' : '작업 화면 크게 보기'}>
+          <ResizeIcon expanded={expanded} />
         </button>
+        <button ref={stageClose} type="button" className="iconbtn" aria-label="채팅만 보기"
+          title="작업 화면 닫기" onClick={closeStage}><CloseIcon /></button>
       </header>
       {stageList && switchCount > 0 && !overlay && <Popover anchor={stageList} align="right" minWidth={194} adaptive focusWithin
         floating onClose={() => setStageList(null)}>
