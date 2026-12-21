@@ -51,6 +51,17 @@ describe('정보 요청 표식', () => {
 });
 
 describe('대화 여러 개', () => {
+  it('releases the shared browser when its login conversation is replaced or deleted', () => {
+    const pending = { project:'a', reply:'assistant-login' };
+    useStore.setState({ browserLogin: pending });
+    useStore.getState().cancelBrowserLogin('another');
+    expect(useStore.getState().browserLogin).toEqual(pending);
+    useStore.getState().newChat('a');
+    expect(useStore.getState().browserLogin).toBeUndefined();
+    useStore.setState({ browserLogin: pending });
+    useStore.getState().deleteSession('a');
+    expect(useStore.getState().browserLogin).toBeUndefined();
+  });
   it('방울의 실제 실행만 메인 관람 대상으로 노출하고, 완료되면 해제한다', async () => {
     let finish!: () => void;
     const bridgeRun = vi.spyOn(bridge, 'runChat').mockImplementation(() => new Promise<void>(ok => { finish = ok; }));
