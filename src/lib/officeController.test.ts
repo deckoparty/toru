@@ -134,6 +134,25 @@ describe('Office worker lifecycle', () => {
     await api.submit('다른 공개 문서 설명해 줘', '@general');
     await vi.waitFor(() => expect(tasks()[2].state).toBe('done'));
     expect(runChat.mock.calls[2][0]).toMatchObject({webSearch:undefined, resume:tasks()[0].session});
+    for (const index of [0, 2]) {
+      if (engine === 'codex') expect(runChat.mock.calls[index][0].guide).toContain('필요할 때만 공개 웹을 검색');
+    }
+  });
+
+  it('keeps a bounded search trail without starting a one-shot session', async () => {
+    const { state, api, tasks } = setup([]);
+    state.settings.engine = 'codex';
+    runChat.mockImplementation(async req => {
+      req.onTool?.({tool:'WebSearch',label:'웹 검색 중'});
+      for (let i = 0; i < 8; i++) req.onTool?.({tool:'WebSearch',label:'웹 검색: ' + i});
+      req.onSession?.('public-search');
+      req.onText?.('검색 답변');
+    });
+    await api.submit('공개 문서 검색', '@general');
+    await vi.waitFor(() => expect(tasks()[0].state).toBe('done'));
+    expect(tasks()[0].searchSteps).toEqual([2,3,4,5,6,7].map(i => '웹 검색: ' + i));
+    expect(tasks()[0].session).toBe('public-search');
+    expect(tasks()[0].webSearch).toBeUndefined();
   });
 
   it('refuses to search project data, attachments, and unconfirmed retries', async () => {

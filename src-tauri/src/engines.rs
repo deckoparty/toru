@@ -133,7 +133,7 @@ pub(super) fn codex_office_args(cmd: &mut Command, resume: Option<&str>, effort:
         cmd.args(["-c", r#"permissions.space-office={extends=":workspace",filesystem={":root"="deny",":minimal"="read",":tmpdir"="deny",":slash_tmp"="deny"},network={enabled=false}}"#]);
     }
     if web_search { cmd.arg("--ephemeral"); }
-    cmd.args(["-c", if web_search { r#"web_search="live""# } else { r#"web_search="disabled""# }]);
+    cmd.args(["-c", if conversation { r#"web_search="live""# } else { r#"web_search="disabled""# }]);
     for opt in [
         r#"approval_policy="never""#,
         "features.apps=false", "features.plugins=false", "features.hooks=false",
@@ -210,6 +210,19 @@ mod tests {
         assert!(args.contains(&"features.shell_tool=false"));
         assert!(args.contains(&"features.request_permissions_tool=false"));
         assert!(!args.iter().any(|a| a.contains(":workspace") || a.contains("writable_roots")));
+    }
+
+    #[test]
+    fn default_search_follows_conversation_scope_not_session_age() {
+        for conversation in [true, false] {
+            for resume in [None, Some("12345678-1234-4123-8123-123456789abc")] {
+                let mut cmd = Command::new("unused");
+                codex_office_args(&mut cmd, resume, "low", conversation, false).unwrap();
+                let expected = if conversation { r#"web_search="live""# } else { r#"web_search="disabled""# };
+                assert!(cmd.get_args().any(|arg| arg == expected));
+                assert!(!cmd.get_args().any(|arg| arg == "--ephemeral"));
+            }
+        }
     }
 
     #[test]

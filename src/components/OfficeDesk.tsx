@@ -8,8 +8,7 @@ import { useStore } from '../store';
 import { OfficeRoutingCard } from './OfficeRoutingCard';
 import { DesignCard, DesignStage } from './DesignReview';
 import { designRecord, readDesignComparison, type DesignTarget } from '../lib/designComparison';
-import { inTauri } from '../lib/bridge';
-import { allowsOffice, providerName } from '../lib/providers';
+import { providerName } from '../lib/providers';
 import { EnginePicker } from './EngineSettings';
 import { ConversationAnswer, ConversationLatest, ConversationPresence, ConversationUser, atNewest, draftPrompt, welcomePrompt } from './ConversationParts';
 import { syncConversationFade } from './conversationScroll';
@@ -40,9 +39,6 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
   const [engineOpen, setEngineOpen] = useState(false);
   const { submitOffice, resumeOffice, stopOffice, retrySave, saveError } = useStore();
   const [text, setText] = useState('');
-  const [webSearch, setWebSearch] = useState(false);
-  const engine = useStore(s => s.settings.engine);
-  const engineInstalled = useStore(s => !!engine && s.agents[engine]?.office_installed === true);
   const [scope, setScope] = useState<string | null>();
   const [error, setError] = useState('');
   const [scopeMenu, setScopeMenu] = useState<HTMLButtonElement | null>(null);
@@ -260,7 +256,6 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
 
   const add = (added: File[]) => {
     if (sending) return;
-    if (webSearch) { setError('웹 검색을 끈 다음에 파일을 올려 주세요.'); return; }
     const good = added.filter(f => f.size <= 25 * 1024 * 1024);
     setFiles(prev => [...prev, ...good.map(file => ({ file, id: crypto.randomUUID() }))].slice(0, 10));
     if (good.length !== added.length) setError('25MB가 넘는 파일은 첨부하지 않았어요.');
@@ -273,16 +268,16 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
     moving.current = true;
     setSending(true); setError('');
     try {
-      await submitOffice(text, scope, files.map(f => f.file), webSearch);
-      setText(''); setFiles([]); setScope(undefined); setWebSearch(false); setUserFollowing(true);
+      await submitOffice(text, scope, files.map(f => f.file));
+      setText(''); setFiles([]); setScope(undefined); setUserFollowing(true);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { moving.current = false; setSending(false); }
   };
 
-  const pick = (id?: string | null) => { if (id && id !== GENERAL_SCOPE) setWebSearch(false); setScope(id); setScopeMenu(null); setError(''); field.current?.focus(); };
+  const pick = (id?: string | null) => { setScope(id); setScopeMenu(null); setError(''); field.current?.focus(); };
   const prepareReview = (r: OfficeRun) => {
     if (r.project === null) return;
-    setScope(r.project); setWebSearch(false);
+    setScope(r.project);
     setText('현재 작업 폴더에서 변경한 파일을 검토하고, 확인한 내용과 남은 확인을 정리해 줘.');
     setError('');
     field.current?.focus();
@@ -299,16 +294,6 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
     {saveError && <div className="office-notice" role="alert"><span>기록을 저장하지 못했어요.</span><button onClick={() => void retrySave()}>저장 다시 시도</button></div>}
     {error && <div className="office-notice" role="alert"><span>{error}</span>
       <button type="button" className="iconbtn" aria-label="알림 닫기" onClick={() => setError('')}><CloseIcon /></button></div>}
-    {!chosenSpace && !files.length && <div className="office-search-opt">
-      <button type="button" className="office-search-toggle" aria-pressed={webSearch}
-        aria-describedby={webSearch ? 'office-search-disclosure' : undefined}
-        title={allowsOffice(engine) ? '이번 메시지만 검색에 사용해요. 공개로 찾아도 되는 내용만 입력해 주세요.' : '먼저 Claude 또는 Codex를 골라 주세요'}
-        disabled={sending || !allowsOffice(engine) || inTauri && !engineInstalled}
-        onClick={() => { setWebSearch(v => !v); setError(''); field.current?.focus(); }}>
-        <SearchIcon /> 웹 검색
-      </button>
-      {webSearch && <span id="office-search-disclosure">이번 메시지만 {engine && providerName(engine)}로 검색해요. 파일과 이전 대화는 보내지 않아요.</span>}
-    </div>}
     <Composer fieldRef={field} value={text} onChange={s => { setText(s); if (error) setError(''); }} provider="모델"
       providerControl={<EnginePicker project={chosenSpace} onOpen={setEngineOpen} onSettings={onEngines} />}
       active={false} sending={sending} pendingWork={busy} pulseTone={pulseColors(profile)} attachments={files} onFiles={add} onRemove={id => setFiles(prev => prev.filter(f => f.id !== id))}
@@ -537,7 +522,9 @@ function OfficeTask({ run, space, picked, canPreview, menu, onMenu, onPreview, o
           title="작업 옵션" aria-haspopup="dialog" aria-expanded={!!menu} onClick={e => onMenu(menu ? undefined : e.currentTarget)}><MoreIcon /></button>}
       </div>
     </div>}
-    {run.webSearch && <small className="office-search-result">웹 검색 요청 · {run.provider && providerName(run.provider)}</small>}
+    {run.searchSteps?.length ? <small className="office-search-result" role="status">
+      {run.searchSteps.at(-1) === '웹 검색 중' && run.state !== 'running' ? '웹 검색 시도' : run.searchSteps.at(-1)}
+    </small> : run.webSearch && <small className="office-search-result">웹 검색 요청 · {run.provider && providerName(run.provider)}</small>}
     {(run.answer || design) && <ConversationAnswer text={run.answer ?? ''} streaming={run.state === 'running'}
       after={design && run.project && <DesignCard design={design}
         onOpen={trigger => onCompare({source:'main',project:run.project!,id:run.id},trigger)} />} />}

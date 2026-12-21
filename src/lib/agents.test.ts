@@ -9,6 +9,14 @@ const req = (provider: ChatRequest['provider']) => {
 const feed = (r: ChatRequest, lines: object[]) => lines.map((l) => handleLine(JSON.stringify(l), r)).find(Boolean);
 
 describe('codex 출력 해석', () => {
+  it('shows a pending search before Codex reports the actual query on completion', () => {
+    const r = req('codex');
+    feed(r, [
+      { type:'item.started', item:{ type:'web_search', query:'', action:{ type:'other' } } },
+      { type:'item.completed', item:{ type:'web_search', query:'WebView2 Playwright', results:[{ url:'not for display' }] } },
+    ]);
+    expect(r.onTool.mock.calls.map(([tool]) => tool.label)).toEqual(['웹 검색 중', '웹 검색: WebView2 Playwright']);
+  });
   // 실제 `codex exec --json` 출력에서 가져온 모양
   const lines = [
     { type: 'thread.started', thread_id: 't-1' },

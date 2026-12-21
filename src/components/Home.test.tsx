@@ -33,6 +33,7 @@ describe('작업실', () => {
       expect(usage).not.toContain('>사용량 보기<');
       expect(usage).toContain('toolbar-icon');
       expect(usage).not.toContain('실행기 선택');
+      expect(home).not.toContain('웹 검색');
     } finally {
       vi.unstubAllGlobals();
     }
@@ -52,6 +53,7 @@ describe('작업실', () => {
     const alone = render([main]);
     expect(alone).toContain('직접 처리 · 진행 중');
     expect(alone).toContain('첫 단계');
+    expect(render([{ ...main, searchSteps: ['웹 검색 중', '웹 검색: Playwright'] }])).toContain('웹 검색: Playwright');
     expect(alone).not.toContain('방울별 작업');
     const both = render([main, { ...main, id: 'other', project: a.id, request: '일정 확인' }], [a]);
     expect(both).toContain('계획 정리');
