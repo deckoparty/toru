@@ -139,6 +139,22 @@ describe('Office worker lifecycle', () => {
     }
   });
 
+  it('keeps a bounded search trail without starting a one-shot session', async () => {
+    const { state, api, tasks } = setup([]);
+    state.settings.engine = 'codex';
+    runChat.mockImplementation(async req => {
+      req.onTool?.({tool:'WebSearch',label:'웹 검색 중'});
+      for (let i = 0; i < 8; i++) req.onTool?.({tool:'WebSearch',label:'웹 검색: ' + i});
+      req.onSession?.('public-search');
+      req.onText?.('검색 답변');
+    });
+    await api.submit('공개 문서 검색', '@general');
+    await vi.waitFor(() => expect(tasks()[0].state).toBe('done'));
+    expect(tasks()[0].searchSteps).toEqual([2,3,4,5,6,7].map(i => '웹 검색: ' + i));
+    expect(tasks()[0].session).toBe('public-search');
+    expect(tasks()[0].webSearch).toBeUndefined();
+  });
+
   it('refuses to search project data, attachments, and unconfirmed retries', async () => {
     const { api, tasks } = setup();
     await expect(api.submit('웹 검색', 'd', [], true)).rejects.toThrow('첨부 없이');
@@ -323,7 +339,7 @@ describe('main execution without a Claude installation', () => {
   it('has no default or fallback, and still handles local status and approval holds', async () => {
     const { api, state, data, tasks } = setup();
     state.settings.engine = null;
-    await expect(api.submit('덱코 문서 수정')).rejects.toThrow('먼저 기본 엔진을 골라');
+    await expect(api.submit('덱코 문서 수정')).rejects.toThrow('먼저 기본 모델을 골라');
     await api.submit('덱코 배포 요청');
     expect(tasks()[0]).toMatchObject({ provider: null, state: 'review' });
     await api.submit('현재 작업 현황');

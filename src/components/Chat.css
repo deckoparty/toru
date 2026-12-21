@@ -123,8 +123,18 @@
 }
 
 /* A Drop changes the target, not the conversation layout. */
-.app.drop-stage-only { grid-template-columns: minmax(0,1fr); }
-.app > .direct-chat[hidden], .direct-chat .msgs[hidden] { display: none !important; }
+.app.wide-stage { grid-template-columns: minmax(0, 1fr) 330px; }
+.app.drop-stacked {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 45%);
+}
+.drop-stacked .direct-chat { border-top: 1px solid var(--hair); }
+.drop-stacked .direct-chat :is(.office-presence, .direct-welcome-title, .direct-stage-toggle) { display: none; }
+.drop-stacked .direct-conversation { justify-content: flex-end; }
+.drop-stacked .direct-chat .office-compose { padding: 4px 10px 10px; overflow-y: auto; max-height: 66%; }
+
+.drop-stacked .direct-chat .office-compose textarea { min-height: 32px; max-height: 12dvh; }
+.direct-chat .msgs[hidden] { display: none !important; }
 .direct-chat { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg); }
 .direct-chat-head { display: flex; justify-content: flex-end; align-items: center; gap: 4px; min-height: var(--conversation-presence-height); padding: 0 17px; border: 0; }
 .direct-chat-head .panetools { display: inline-flex; }

@@ -73,7 +73,7 @@ export function DropNavigator({ open, blocked, placement, projects, turns, runni
   const render = (batch: typeof entries) => batch.map(({project,mood,status}) => <li key={project.id}>
     <button type="button" className="drop-nav-row" aria-current={project.id === current || undefined}
       data-drop-id={project.id} title={project.name} onClick={() => onChoose(project.id)}>
-      <ProjectMark space={project} size={28} />
+      <ProjectMark space={project} size={23} />
       <span className="drop-nav-name">{project.name}</span>
       {status ? <small className="drop-nav-status" data-mood={mood}>{status}</small>
         : <time dateTime={project.updatedAt}>{when(project.updatedAt)}</time>}

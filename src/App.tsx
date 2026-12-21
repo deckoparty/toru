@@ -20,7 +20,8 @@ import { NewDropAction } from './components/NewDropAction';
 import { Confirm, type Ask } from './components/Confirm';
 import { AskDialog } from './components/AskDialog';
 import { EditableText } from './components/EditableText';
-import { BackIcon, ChevronIcon, FolderIcon, SpaceListIcon, StopIcon, TrashIcon } from './components/Icons';
+import { ToolbarIcon } from './components/ToolbarIcon';
+import { BackIcon, FolderIcon, StopIcon, TrashIcon } from './components/Icons';
 import { Popover } from './components/Popover';
 import { TitleBar } from './components/TitleBar';
 import { inTauri, openPath } from './lib/bridge';
@@ -121,6 +122,7 @@ function OfficeRecovery({ retry }: { retry: () => Promise<void> }) {
 
 export default function App() {
   const { ready, loadError, init, data, running, view, workFrom, activeId, settings: preferences, goHome, goLibrary, openSession, openOfficeSection, deleteSession, renameSession, browserFocus, dismissAsk } = useStore();
+  const [workspaceHost, setWorkspaceHost] = useState<HTMLSpanElement | null>(null);
   const [usageOverlay, setUsageOverlay] = useState(false);
   const [engineOverlay, setEngineOverlay] = useState(false);
   const [newSpace, setNewSpace] = useState<{ section?: string; target?: 'folder' } | null>(null);
@@ -319,8 +321,9 @@ export default function App() {
   const sectionName = (id: string) => data.sections.find((s) => s.id === id)?.name ?? '';
   const inWork = view === 'work' && !!project;
   const stageVisible = stageOpen || compareOpen;
-  const stageOnly = stageVisible && (stageNarrow || compareOpen && !!dropDesign?.full);
-  const docked = !compact && !dropPinned && !stageOnly && stageVisible && (rail ?? (!focusFreshChat && today.length > 1));
+  const stacked = stageVisible && stageNarrow;
+  const wideDesign = compareOpen && !!dropDesign?.full;
+  const docked = !compact && !dropPinned && !stacked && !wideDesign && stageVisible && (rail ?? (!focusFreshChat && today.length > 1));
   const panelOpen = docked || !!sessions;
   // Do not interrupt a user dialog with an agent's information prompt.
   const modal = ask ? 'confirm' : newSpace !== null ? 'new' : settings ? 'settings' : inWork && project.ask?.length ? 'information' : null;
@@ -354,15 +357,15 @@ export default function App() {
     }}>
       <SpaceBrandRuntime />
       <div className="shell-context" inert={!!modal || dropDrawer || undefined}>
-        <TitleBar onUsageOverlay={setUsageOverlay}
+        <TitleBar onUsageOverlay={setUsageOverlay} workspaceRef={setWorkspaceHost}
           onBack={view !== 'home' ? backToList ? goLibrary : goHome : undefined}
           backTo={backToList ? '내 방울' : '대화'}
           onSettings={() => { setSessions(null); setMenu(null); setSettings('general'); }}
           navigation={<>
-            {view !== 'library' && view !== 'office-section' && <button ref={dropToggle} type="button" className="tb-nav tb-spaces" aria-label="방울"
+            {view !== 'library' && view !== 'office-section' && <button ref={dropToggle} type="button" className="iconbtn tb-spaces" title="방울" aria-label="방울"
               aria-expanded={dropNav.open} aria-controls="drop-navigator" aria-haspopup={wideDrop ? undefined : 'dialog'}
               aria-keyshortcuts="Meta+k Control+k" onClick={e => dropNav.open ? closeDropNav() : showDropNav(e.currentTarget)}>
-              <SpaceListIcon /><span>방울</span><ChevronIcon />
+              <ToolbarIcon name="drops" />
             </button>}
             {inWork && <>
               <button className="iconbtn" type="button" title="오늘 작업 목록" aria-label="오늘 작업 목록" aria-expanded={panelOpen}
@@ -398,18 +401,18 @@ export default function App() {
           </>}
         />
 
-        <OfficeDesk hidden={view !== 'home'} overlay={overlay} navigatorPinned={dropPinned} onDrops={showDropNav} onPersona={() => setSettings('agent')} onEngines={() => setSettings('engines')} onNew={() => startNew(undefined, 'folder')} />
+        <OfficeDesk workspaceHost={workspaceHost} hidden={view !== 'home'} overlay={overlay} navigatorPinned={dropPinned} onDrops={showDropNav} onPersona={() => setSettings('agent')} onEngines={() => setSettings('engines')} onNew={() => startNew(undefined, 'folder')} />
         <Home hidden={view !== 'library'} headingRef={libraryHeading} searchRef={librarySearch} onNew={startNew} onAsk={setAsk} />
         <SectionWorkspace hidden={view !== 'office-section'} overlay={overlay} />
         {inWork ? (
-          <div className={`app${docked ? ' with-rail' : ''}${!stageVisible ? ' chat-expanded' : stageOnly ? ' drop-stage-only' : ''}`}>
+          <div className={`app${docked ? ' with-rail' : ''}${!stageVisible ? ' chat-expanded' : stacked ? ' drop-stacked' : wideDesign ? ' wide-stage' : ''}`}>
             {docked && sessionList}
             <main className="center" hidden={!stageVisible} aria-label={`${project.name} 작업 화면`}>
               {currentDesign && dropDesign && <DesignStage key={dropDesign.target.id} target={dropDesign.target} projectName={project.name}
                 design={currentDesign.design} onClose={closeDropDesign}
                 expand={stageNarrow ? undefined : { full: !!dropDesign.full, toggle: () => setDropDesign(d => d && ({...d,full: !d.full})) }} />}
               {stageOpen && !compareOpen && stageNarrow && <header className="drop-stage-navigation">
-                <button ref={dropStageReturn} className="office-stage-secondary stage-back" type="button" aria-label="채팅만 보기" onClick={closeDropStage}><BackIcon />대화</button>
+                <button ref={dropStageReturn} className="office-stage-secondary stage-back" type="button" aria-label="채팅만 보기" onClick={closeDropStage}><BackIcon />채팅만 보기</button>
                 {workingDrop && <button className="office-stage-secondary" type="button" onClick={() => useStore.getState().stop(project.id)}><StopIcon />이 작업 중지</button>}
               </header>}
               <div className="drop-stage-live" hidden={compareOpen}>
@@ -418,7 +421,7 @@ export default function App() {
             </main>
             <Chat project={project} onEngineOverlay={setEngineOverlay} onEngineSettings={() => setSettings('engines')}
               onCompare={(target,trigger) => { setFreshDrop(null); setDropDesign({target,trigger}); }}
-              onPersona={() => setSettings('agent')} stageOpen={stageVisible} hidden={stageOnly} focusOnOpen={focusFreshChat && !modal}
+              onPersona={() => setSettings('agent')} stageOpen={stageVisible} focusOnOpen={focusFreshChat && !modal}
               stageToggleRef={dropStageToggle} onStageToggle={compareOpen ? closeDropDesign : stageOpen ? closeDropStage : openDropStage} />
           </div>
         ) : null}

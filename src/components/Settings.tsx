@@ -11,7 +11,7 @@ import { SettingsNavIcon } from './SettingsNavIcon';
 import './SpaceSettings.css';
 
 const TABS = [
-  { id: 'agent', name: '내 에이전트' }, { id: 'engines', name: '엔진' },
+  { id: 'agent', name: '내 에이전트' }, { id: 'engines', name: '모델' },
   { id: 'general', name: '일반' }, { id: 'store', name: '저장·복구' },
 ] as const;
 const GROUPS = [TABS.slice(0, 2), TABS.slice(2)] as const;

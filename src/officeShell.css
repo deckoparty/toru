@@ -77,20 +77,20 @@
   padding: 4px 9px; font-size: 13px; font-weight: 600;
 }
 .tb-nav svg { flex: none; }
+.tb-workspace-slot { display: contents; }
+.titlebar .iconbtn .toolbar-icon {
+  width: 21px; height: 21px; flex: none;
+  filter: drop-shadow(0 1px 1px #0002);
+}
+.titlebar .iconbtn:has(.toolbar-icon) { padding: 0; border-radius: 9px; }
 .tb-nav:hover, .tb-nav:focus-visible { color: var(--accent); background: var(--accent-wash); }
-.tb-spaces { background: var(--side); }
-.tb-spaces svg:last-child { width: 12px; height: 12px; transform: rotate(90deg); }
-.tb-spaces[aria-expanded=true] svg:last-child { transform: rotate(-90deg); }
 .tb-nav { border-radius: 10px; }
 @media (width < 760px) {
   .tb-nav { min-height: 42px; }
   .titlebar:has(.tb-title .editable) .tb-back span { display: none; }
 }
 
-.tb-settings svg { width: 17px; height: 17px; }
 @media (width < 460px) {
-  .tb-settings { min-width: 40px; justify-content: center; }
-  .titlebar:has(.tb-title .editable, .wincontrols) .tb-settings span { display: none; }
   .titlebar:has(.wincontrols) .tb-right { gap: 2px; }
   .titlebar:has(.wincontrols) .wincontrols { margin-left: 1px; }
   .titlebar:has(.wincontrols) .wincontrols button { width: 34px; }

@@ -1,13 +1,3 @@
-.usage-trigger {
-  display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 31px;
-  min-height: 32px; padding: 3px 7px; background: transparent; color: var(--dim);
-  border: 0; border-radius: 8px; white-space: nowrap; font-size: 12px;
-}
-.usage-trigger:is(:hover,[aria-expanded="true"]) { background: var(--user); color: var(--text); }
-.usage-trigger b { display: inline-flex; align-items: baseline; gap: 3px; color: var(--text); font-variant-numeric: tabular-nums; font-weight: 655; }
-.usage-trigger b[data-low] { color: var(--err); }
-.usage-trigger b span { font-size: 11px; font-weight: 500; }
-.usage-trigger svg { width: 15px; height: 15px; flex: none; }
 .usage-panel { display: grid; gap: 9px; min-width: 0; padding: 12px 14px 10px; }
 .usage-panel header { display: flex; align-items: center; gap: 1px; }
 .usage-panel header h2 { font-size: 16px; letter-spacing: -.02em; font-weight: 690; margin: 0 auto 0 0; }
@@ -46,13 +36,7 @@
 .usage-breakdown { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; margin: 0; padding: 3px 0; }
 .usage-breakdown dt { color: var(--dim); font-size: 11px; }
 .usage-breakdown dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 635; font-size: 14px; overflow-wrap: anywhere; }
-@media (max-width: 520px) {
-  .usage-trigger { padding-inline: 5px; }
-  .usage-trigger .usage-trigger-engine, .usage-trigger b span { display: none; }
-}
 @media (max-width: 380px) {
-  .usage-trigger:has(b) { gap: 3px; }
-  .usage-trigger:has(b) svg { width: 11px; height: 11px; }
   .titlebar:has(.usage-trigger) .wincontrols { margin-left: 1px; }
   .titlebar:has(.usage-trigger) .wincontrols button { width: 30px; }
 }
@@ -66,7 +50,6 @@
   }
   .titlebar:has(.tb-title .editable):has(.usage-trigger) .tb-settings { width: 32px; min-width: 32px; padding-inline: 0; }
   .titlebar:has(.tb-title .editable):has(.usage-trigger) .wincontrols button { width: 27px; }
-  .titlebar:has(.tb-title .editable) .usage-trigger:has(b) svg { display: none; }
   .titlebar:has(.tb-title .editable) .tb-title .editable { font-size: 13px; }
   .titlebar:has(.tb-title .editable):has(.usage-trigger) .tb-title > .office-project-mark { display: none; }
 }

@@ -1,3 +1,32 @@
+.lead-empty {
+  flex: 1; min-height: 0; display: grid; place-items: center;
+  background: var(--sunk);
+}
+.empty-monitor {
+  position: relative; width: 1em; height: .68em; margin-bottom: .15em;
+  font-size: clamp(72px, 12cqw, 112px); border-radius: .105em;
+  background: linear-gradient(#b8bfc0, #808989 65%, #969e9e);
+  box-shadow: inset 0 1px 0 #ffffff75, 0 1px 2px #0003;
+}
+.with-pip .empty-monitor { font-size: clamp(36px, 18cqw, 54px); }
+.empty-monitor i {
+  position: absolute; inset: .045em .045em .075em; border-radius: .068em;
+  background: linear-gradient(145deg, #444e50, #2d3537 65%);
+  box-shadow: inset 0 1px 2px #0006, 0 1px #fff4;
+}
+.empty-monitor i::before {
+  content: ''; position: absolute; inset: 47% 39% auto; height: .038em;
+  border-radius: 1em; background: #b9c6c5; box-shadow: 0 1px 1px #0004;
+}
+.empty-monitor::before, .empty-monitor::after {
+  content: ''; position: absolute; inset: 100% 39% auto; height: .12em;
+  background: linear-gradient(#5e6869, #a1aaaa);
+}
+.empty-monitor::after {
+  inset: calc(100% + .11em) 27% auto; height: .045em; border-radius: .04em;
+  background: linear-gradient(#bfc6c7, #868f90); box-shadow: 0 .025em .04em #0003;
+}
+
 .lead-workspace {
   flex: 1; min-height: 0; overflow: auto; padding: clamp(14px, 3vw, 32px);
   background: var(--bg); border: 1px solid var(--hair); border-radius: 10px;

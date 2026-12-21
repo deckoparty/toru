@@ -17,6 +17,10 @@ describe('public activity in the stage', () => {
     expect(pulse.total).toBe(3);
     expect(pulse.phase).toBe('working');
     expect(JSON.stringify(pulse)).not.toMatch(/old|private|api key|token|creds/);
+    for (const label of ['모델', '엔진']) {
+      const note = `먼저 기본 ${label}을 골라 주세요.`;
+      expect(safeOfficeNote('error', note)).toBe(note);
+    }
     expect(safeOfficeNote('error','password: secret')).not.toContain('secret');
   });
   test('text-only engines stay in ordinary answering and incomplete history is not success', () => {

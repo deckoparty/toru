@@ -63,7 +63,6 @@ function ChatList({ project, anchor, close, remove, select, busy }: {
 
 interface ChatProps {
   project: Project;
-  hidden: boolean;
   stageOpen: boolean;
   focusOnOpen?: boolean;
   stageToggleRef: RefObject<HTMLButtonElement | null>;
@@ -78,7 +77,7 @@ export function Chat(props: ChatProps) {
   return <Conversation key={props.project.id} {...props} />;
 }
 
-function Conversation({ project, hidden, stageOpen, focusOnOpen, stageToggleRef, onStageToggle, onPersona, onEngineOverlay, onEngineSettings, onCompare }: ChatProps) {
+function Conversation({ project, stageOpen, focusOnOpen, stageToggleRef, onStageToggle, onPersona, onEngineOverlay, onEngineSettings, onCompare }: ChatProps) {
   const { send, stop, running, settings, newChat, openChat, deleteChat } = useStore();
   const id = currentDraftId(project);
   const { text, pending, sending, notice } = useDraft(id);
@@ -115,18 +114,18 @@ function Conversation({ project, hidden, stageOpen, focusOnOpen, stageToggleRef,
   };
   const lastUser = project.messages.findLast(m => m.role === 'user');
   useLayoutEffect(() => {
-    if (hidden || !viewport.current) return;
+    if (!viewport.current) return;
     const prior = getConversationPosition(id);
     following.current = prior?.follow ?? true;
     setAway(!following.current);
     viewport.current.scrollTop = following.current ? viewport.current.scrollHeight : prior?.top ?? 0;
     syncConversationFade(viewport.current);
     lastUserSeen.current = lastUser?.id;
-  }, [id, hidden]);
+  }, [id]);
   useLayoutEffect(() => {
-    if (!hidden && lastUserSeen.current !== lastUser?.id) latest();
+    if (lastUserSeen.current !== lastUser?.id) latest();
     lastUserSeen.current = lastUser?.id;
-  }, [id, hidden, lastUser?.id]);
+  }, [id, lastUser?.id]);
   useLayoutEffect(() => { if (!active) setStopping(false); }, [active]);
   useLayoutEffect(() => {
     const el = viewport.current!;
@@ -157,7 +156,7 @@ function Conversation({ project, hidden, stageOpen, focusOnOpen, stageToggleRef,
     const snapshot = useStore.getState();
     const engine = conversationEngine(snapshot.settings.engine, project);
     if (!engine || inTauri && !snapshot.agents[engine]?.installed) {
-      updateDraft(id, { notice: engine ? providerName(engine) + ' 설치를 확인해 주세요.' : '입력창에서 엔진을 먼저 골라 주세요.' });
+      updateDraft(id, { notice: engine ? providerName(engine) + ' 설치를 확인해 주세요.' : '입력창에서 모델을 먼저 골라 주세요.' });
       return;
     }
     updateDraft(id, { sending: true, notice: '' });
@@ -167,11 +166,11 @@ function Conversation({ project, hidden, stageOpen, focusOnOpen, stageToggleRef,
       const state = useStore.getState();
       const target = state.data.projects.find(p => p.id === project.id);
       if (!target || currentDraftId(target) !== id || state.running.includes(project.id) || conversationEngine(state.settings.engine, target) !== engine) {
-        if (readDraft(id).sending) updateDraft(id, { sending: false, notice: '대화나 엔진이 바뀌어 전송하지 않았어요. 초안을 확인해 주세요.' });
+        if (readDraft(id).sending) updateDraft(id, { sending: false, notice: '대화나 모델이 바뀌어 전송하지 않았어요. 초안을 확인해 주세요.' });
         return;
       }
       clearDraft(id);
-      void send(project.id, draft.text.trim(), { files }).catch(() => updateDraft(id, { text: draft.text, pending: draft.pending, notice: '엔진을 확인해 주세요. 초안은 남겨 두었어요.' }));
+      void send(project.id, draft.text.trim(), { files }).catch(() => updateDraft(id, { text: draft.text, pending: draft.pending, notice: '모델을 확인해 주세요. 초안은 남겨 두었어요.' }));
     } catch (e) {
       if (readDraft(id).sending) updateDraft(id, { sending: false, notice: '파일을 저장하지 못했어요: ' + (e instanceof Error ? e.message : String(e)) });
     }
@@ -199,7 +198,7 @@ function Conversation({ project, hidden, stageOpen, focusOnOpen, stageToggleRef,
     field.current?.focus();
   };
   return (
-    <section className={`chat office-thread direct-chat${hero ? ' direct-welcome' : ''}${over ? ' dropping' : ''}`} hidden={hidden} aria-label="대화"
+    <section className={`chat office-thread direct-chat${hero ? ' direct-welcome' : ''}${over ? ' dropping' : ''}`} aria-label="대화"
       onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(!sending); } }}
       onDragLeave={e => { if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setOver(false); }}
       onDrop={e => { e.preventDefault(); setOver(false); add([...e.dataTransfer.files]); }}
@@ -280,7 +279,7 @@ function Conversation({ project, hidden, stageOpen, focusOnOpen, stageToggleRef,
         sending={sending}
         placeholder={draftPrompt(empty)}
         scopeControl={<ConversationScope project={project} />}
-        provider="엔진" providerControl={<EnginePicker project={project} direct onOpen={onEngineOverlay} onSettings={onEngineSettings} />}
+        provider="모델" providerControl={<EnginePicker project={project} direct onOpen={onEngineOverlay} onSettings={onEngineSettings} />}
         attachments={pending}
         onFiles={add}
         onRemove={fileId => updateDraft(id, { pending: pending.filter(item => item.id !== fileId) })}
