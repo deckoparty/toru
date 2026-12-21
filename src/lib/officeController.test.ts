@@ -135,7 +135,7 @@ describe('Office worker lifecycle', () => {
     await vi.waitFor(() => expect(tasks()[2].state).toBe('done'));
     expect(runChat.mock.calls[2][0]).toMatchObject({webSearch:undefined, resume:tasks()[0].session});
     for (const index of [0, 2]) {
-      if (engine === 'codex') expect(runChat.mock.calls[index][0].guide).toContain('필요할 때만 공개 웹을 검색');
+      expect(runChat.mock.calls[index][0].guide).toContain('필요할 때만 공개 웹을 검색');
     }
   });
 
