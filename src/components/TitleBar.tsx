@@ -39,8 +39,8 @@ export function TitleBar({ title, navigation, workspaceRef, onBack, backTo = '�
       </div>
       <div className="tb-title" data-tauri-drag-region>{title}</div>
       <div className="tb-right" data-tauri-drag-region>
-        <span ref={workspaceRef} className="tb-workspace-slot" />
         <UsageControl onOpenChange={onUsageOverlay} />
+        <span ref={workspaceRef} className="tb-workspace-slot" />
         <button type="button" className="iconbtn tb-settings" title="앱 설정" aria-label="설정" aria-haspopup="dialog" onClick={onSettings}><ToolbarIcon name="settings" /></button>
         {inTauri && (
           <div className="wincontrols">
