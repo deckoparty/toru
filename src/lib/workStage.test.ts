@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Activity } from '../types';
 import type { FileEntry } from './bridge';
-import { followStage, navigationAt, receiptFiles, resolveStage, stageFiles, type Navigation } from './workStage';
+import { followStage, navigationAt, receiptFiles, receiptWebPages, resolveStage, stageFiles, type Navigation } from './workStage';
 
 function entry(path: string, modified = 1): FileEntry {
   return { path, modified, is_dir: false, size: 10 };
@@ -24,6 +24,14 @@ describe('중앙 작업 화면', () => {
       event(12, { tool: 'Read', detail: 'output/read.ts' }), edit(13, 'secret.json'), event(14,{kind:'done'})];
     expect(receiptFiles({ dir:'projects/drop', activity }, files).map(f => f.path)).toEqual(['output/one.html']);
     expect(receiptFiles({ dir:'projects/drop', activity:[request] }, files)).toEqual([]);
+  });
+
+  it('웹 결과 선택에는 현재 실행에서 검증한 HTML만 허용한다', () => {
+    const other = { ...entry('output/folder.html'), is_dir:true };
+    expect(receiptWebPages([
+      entry('output/index.html'), entry('output/summary.HTM'), entry('output/app.js'), entry('secret.html'),
+      entry('../private.html'), entry('https://example.invalid/a.html'), other,
+    ]).map(f => f.path)).toEqual(['output/index.html','output/summary.HTM']);
   });
 
   it('담당이 바뀌어도 마지막 편집을 유지하고 읽기와 내부 기록에는 전환하지 않는다', () => {

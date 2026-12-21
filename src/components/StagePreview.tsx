@@ -14,6 +14,7 @@ interface Props {
   busy: boolean;
   pinned?: boolean;
   onReady?: () => void;
+  refreshToken?: string;
 }
 type Page = { kind: 'document' | 'web'; body: string; revision: number };
 type Frame =
@@ -141,7 +142,7 @@ function PageView({ page, path, onReady }: { page: Page; path: string; onReady?:
   </div>;
 }
 
-function Preview({ project, path, files, busy, pinned = false, onReady }: Props) {
+function Preview({ project, path, files, busy, pinned = false, onReady, refreshToken }: Props) {
   const kind = previewKind(path);
   const revision = previewRevision(path, files);
   const [frame, setFrame] = useState<Frame>();
@@ -176,7 +177,7 @@ function Preview({ project, path, files, busy, pinned = false, onReady }: Props)
     }
     void load();
     return () => { dead = true; clearTimeout(timer); };
-  }, [dir, path, kind, revision, busy, retry]);
+  }, [dir, path, kind, revision, busy, retry, refreshToken]);
 
   if (kind === 'unsupported') {
     const size = files.find(f => f.path === path)?.size;

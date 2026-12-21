@@ -7,6 +7,7 @@ import type { Project } from '../types';
 import { ChevronIcon, ListIcon, ScreenIcon } from './Icons';
 import { Popover } from './Popover';
 import { StageCanvas } from './StageCanvas';
+import { SectionWebPreview } from './SectionWebPreview';
 import './workStage.css';
 
 const label = {
@@ -137,6 +138,7 @@ export function WorkStage({ project, busy, hidden, journal, officeScope, observa
   const [menu, setMenu] = useState<HTMLButtonElement | null>(null);
   const [pin, setPin] = useState<Surface | null>(null);
   const [showJournal, setShowJournal] = useState(false);
+  const [webResults, setWebResults] = useState(false);
   const filesAllowed = !receiptOnly || !!receiptMayShowFiles;
   const { files: projectFiles, failed } = useStageFiles(project, busy, !!menu, hidden || !filesAllowed);
   const files = useMemo(() => !filesAllowed ? [] : receiptOnly ? receiptFiles(project, projectFiles) : projectFiles,
@@ -172,7 +174,12 @@ export function WorkStage({ project, busy, hidden, journal, officeScope, observa
   const web = auto.kind === 'file' && previewKind(auto.path) === 'web' ? auto.path : '';
   const closeMenu = () => { setMenu(null); menu?.focus(); };
   return (
-    <section className="progress work-stage" aria-label="현재 작업" data-surface={displayedKind}>
+    <section className="progress work-stage" aria-label="현재 작업" data-surface={webResults ? 'web' : displayedKind}>
+      {receiptOnly && <div className="section-web-switch" role="group" aria-label="현재 실행 보기">
+        <button type="button" aria-pressed={!webResults} onClick={() => setWebResults(false)}>진행·파일</button>
+        <button type="button" aria-pressed={webResults} onClick={() => { setWebResults(true); closeMenu(); }}>웹 결과</button>
+      </div>}
+      {webResults ? !hidden && <SectionWebPreview project={project} files={files} busy={busy} /> : <>
       <header className="stage-bar">
         <button className="stage-title" aria-label="작업 화면 선택" aria-expanded={!!menu} title={displayedPath || label[displayedKind]}
           onClick={e => setMenu(menu ? null : e.currentTarget)}>
@@ -210,6 +217,7 @@ export function WorkStage({ project, busy, hidden, journal, officeScope, observa
       </header>
       <StageCanvas key={project.dir} project={project} files={files} busy={busy} hidden={hidden}
         path={path} web={web} browser={current.kind === 'browser'} journal={journal} pinned={!!pin} onPresented={onPresented} />
+      </>}
     </section>
   );
 }

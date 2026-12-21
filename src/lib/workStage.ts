@@ -60,6 +60,11 @@ export function receiptFiles(project: Session, files: FileEntry[]) {
   return publicFiles.filter(f => touched.has(f.path) && f.modified >= start && f.modified <= end);
 }
 
+/** The session web result selector receives only already verified receipt files. */
+export function receiptWebPages(files: FileEntry[]) {
+  return files.filter(f => !f.is_dir && publicPreviewPath(f.path) && previewKind(f.path) === 'web');
+}
+
 function autoFile(path: string) {
   return !/^(?:attachments\/|docs\/PROJECT\.md$)|(?:^|\/)(?:node_modules|target|dist|build|coverage|__pycache__)\//i.test(path)
     && !/(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|~\$.*)$/i.test(path)
