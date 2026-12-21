@@ -78,7 +78,7 @@ export function Chat(props: ChatProps) {
 }
 
 function Conversation({ project, stageOpen, focusOnOpen, stageToggleRef, onStageToggle, onPersona, onEngineOverlay, onEngineSettings, onCompare }: ChatProps) {
-  const { send, stop, running, settings, newChat, openChat, deleteChat } = useStore();
+  const { send, stop, running, settings, newChat, openChat, deleteChat, browserLogin, focusBrowser, cancelBrowserLogin } = useStore();
   const id = currentDraftId(project);
   const { text, pending, sending, notice } = useDraft(id);
   const [list, setList] = useState(false);
@@ -251,6 +251,13 @@ function Conversation({ project, stageOpen, focusOnOpen, stageToggleRef, onStage
             {draftEmpty && (interruption === 'stopped' || (lastUser && !lastUser.files?.length && !lastUser.text.includes('••••'))) &&
               <button className="office-task-action" onClick={recover}>{interruption === 'stopped' ? '이어서 요청 작성' : '요청 다시 작성'}</button>}
           </div>}
+          {!busy && !interruption && browserLogin?.project === project.id && browserLogin.reply === last?.id && (
+            <div className="suggest" role="group" aria-label="브라우저 로그인">
+              <button type="button" className="chip" onClick={focusBrowser}>로그인 화면 보기</button>
+              <button type="button" className="chip" onClick={() => cancelBrowserLogin(project.id)}>인계 취소</button>
+              <button type="button" className="chip" onClick={() => void send(project.id, '로그인을 마쳤어요. 앱 브라우저의 같은 탭에서 이어서 진행해 주세요.')}>로그인 완료 · 계속</button>
+            </div>
+          )}
           {!busy && !interruption && project.suggestions.length > 0 && (
             <div className="suggest" role="group" aria-label="추천 요청">
               {project.suggestions.map((s, i) => (

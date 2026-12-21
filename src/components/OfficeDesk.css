@@ -321,6 +321,7 @@
 .with-pip .office-preview :is(.lead-workspace, .progress) {
   border: 0; border-radius: 0; background: var(--raise); overflow: hidden;
 }
+.with-stage .office-preview[data-lead] .browserbar { padding-right: 54px; }
 .with-pip .browserpane { padding-top: 42px; } /* Leave the resize target above the native surface. */
 .with-pip .work-pulse { padding: 14px; overflow: hidden; scrollbar-gutter: auto; }
 .with-pip .work-pulse-heading { grid-template-columns: 43px minmax(0, 1fr); gap: 9px; }

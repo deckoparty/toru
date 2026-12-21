@@ -16,6 +16,7 @@ import { Composer, type Attachment } from './Composer';
 import { Popover } from './Popover';
 import { Progress } from './Progress';
 import { ToolbarIcon } from './ToolbarIcon';
+import { BrowserView } from './BrowserView';
 import { LeadWorkspace } from './LeadWorkspace';
 import { ProjectMark } from './ProjectMark';
 import { readSpaceIdentity, type SpaceIdentitySource } from '../lib/spaceIdentity';
@@ -27,7 +28,7 @@ import './OfficeDesk.css';
 const withoutTurns: OfficeTurn[] = [];
 
 interface Props { workspaceHost?: HTMLElement | null; hidden: boolean; overlay: boolean; navigatorPinned?: boolean; onDrops: (source: HTMLElement) => void; onNew: () => void; onPersona: () => void; onEngines: () => void }
-interface StageFocus { project: string | null; task?: string; direct?: boolean; automatic?: boolean; returnTo?: HTMLElement }
+interface StageFocus { project: string | null; browser?: true; task?: string; direct?: boolean; automatic?: boolean; returnTo?: HTMLElement }
 
 export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, onDrops, onNew, onPersona, onEngines }: Props) {
   const data = useStore(s => s.data);
@@ -140,7 +141,18 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
   }, [hidden]);
 
   const pip = movingStage && !comparing && !expanded;
-  const canvas = leadStage && !comparing && !projects.length;
+  const canvas = leadStage && !stage?.browser && !comparing && !projects.length;
+  const focusBrowser = useStore(s => s.browserFocus);
+  const previousBrowser = useRef(focusBrowser);
+  useLayoutEffect(() => {
+    if (previousBrowser.current === focusBrowser) return;
+    previousBrowser.current = focusBrowser;
+    if (hidden || comparing) return;
+    setStageList(null);
+    setChatOnly(false);
+    setStage({ project: null, browser: true, returnTo: watchButton.current ?? undefined });
+    setExpanded(true);
+  }, [focusBrowser, hidden, comparing]);
   useLayoutEffect(() => {
     const from = resizeFrom.current;
     resizeFrom.current = null;
@@ -320,6 +332,7 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
   const workspaceButton = !hidden && !comparing && <button ref={watchButton} type="button" className="iconbtn"
     aria-label="작업 공간" title={movingStage ? '작업 공간 닫기' : '작업 공간'} aria-expanded={movingStage}
     onClick={e => movingStage ? closeStage() : openLead(e.currentTarget)}><ToolbarIcon name="screen" /></button>;
+  const previewHidden = hidden || overlay || !!scopeMenu || engineOpen || !!taskMenu || !!stageList || !!comparing || routingMenu;
   const layout = pip ? ' with-pip' : canvas ? ' with-stage with-canvas' : stageVisible ? ' with-stage' : '';
   return <main hidden={hidden} className={'office-desk' + layout + (comparing && designView?.full ? ' wide-stage' : '')}
     data-motion={profile.motion || undefined} aria-label="메인 대화">
@@ -328,7 +341,7 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
       design={comparing.design} onClose={closeDesign}
       expand={small ? undefined : { full: !!designView.full, toggle: () => setDesignView(d => d && ({...d, full: !d.full})) }} />}
     {movingStage && <section ref={preview} hidden={!!comparing} className="office-preview" data-lead={leadStage || undefined}
-      aria-label={current ? `${current.name} 작업 화면` : '메인 작업 공간'}>
+      aria-label={current ? `${current.name} 작업 화면` : stage?.browser ? '출처 브라우저' : '메인 작업 공간'}>
       {current && <header className="office-preview-title">
         <button type="button" className="office-stage-secondary" aria-label="메인 작업 공간으로 돌아가기"
           title="메인 작업 공간" onClick={e => openLead(e.currentTarget)}><BackIcon /></button>
@@ -371,7 +384,8 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
         </div>
       </Popover>}
       <div className="office-preview-content" inert={pip}>
-        {current ? <Progress project={current} hidden={hidden || overlay || !!scopeMenu || engineOpen || !!taskMenu || !!stageList || !!comparing || routingMenu} run={stagedRun} officeScope={!stage?.direct} />
+        {current ? <Progress project={current} hidden={previewHidden} run={stagedRun} officeScope={!stage?.direct} />
+        : stage?.browser ? !previewHidden && <BrowserView />
         : <LeadWorkspace runs={runs} turns={turns} projects={projects} direct={directProjects}
             onOpen={(project, source, run) => {
               if (run) openStage(run, source);

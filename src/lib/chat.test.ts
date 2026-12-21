@@ -16,12 +16,30 @@ const cur = () => useStore.getState().data.projects[0];
 
 beforeEach(() => {
   useStore.setState({
-    view: 'work', activeId: 'a', running: [], directRunning: [], send: realSend,
+    view: 'work', activeId: 'a', running: [], directRunning: [], browserLogin: undefined, cdpPort: 0, send: realSend,
     data: { version: 3, sections: [{ id: 's', name: 's' }], projects: [project()], today: ['a'], usage: { inputTokens: 0, outputTokens: 0, cacheTokens: 0, costUsd: 0, runs: 0 } },
   });
 });
 
 describe('정보 요청 표식', () => {
+  it('offers a browser handoff instead of a credential form, only after the worker finishes', async () => {
+    expect(parseMarkers('[[LOGIN]] 예시').login).toBeUndefined();
+    const run = vi.spyOn(bridge, 'runChat').mockImplementation(async req => {
+      req.onText?.('브라우저에서 로그인해 주세요.\n[[ASK: 비밀번호!]]\n[[LOGIN]]');
+      expect(useStore.getState().browserLogin).toBeUndefined();
+    });
+    try {
+      useStore.setState(s => ({ cdpPort: 8123, settings: { ...s.settings, engine: 'codex' } }));
+      await realSend('a', '페이지 열기');
+      expect(cur().ask).toBeUndefined();
+      expect(cur().messages.at(-1)?.text).toBe('브라우저에서 로그인해 주세요.');
+      expect(useStore.getState().browserLogin).toEqual({ project:'a', reply:cur().messages.at(-1)?.id });
+      expect(run).toHaveBeenCalledTimes(1);
+      run.mockResolvedValue(undefined);
+      await realSend('a', '계속');
+      expect(useStore.getState().browserLogin).toBeUndefined();
+    } finally { run.mockRestore(); }
+  });
   it('[[ASK]] 를 칸으로 바꾸고 ! 는 비밀 칸으로 본다', () => {
     const m = parseMarkers('로그인이 필요해요.\n[[ASK: 아이디 | 비밀번호!]]');
     expect(m.text).toBe('로그인이 필요해요.');
@@ -33,6 +51,17 @@ describe('정보 요청 표식', () => {
 });
 
 describe('대화 여러 개', () => {
+  it('releases the shared browser when its login conversation is replaced or deleted', () => {
+    const pending = { project:'a', reply:'assistant-login' };
+    useStore.setState({ browserLogin: pending });
+    useStore.getState().cancelBrowserLogin('another');
+    expect(useStore.getState().browserLogin).toEqual(pending);
+    useStore.getState().newChat('a');
+    expect(useStore.getState().browserLogin).toBeUndefined();
+    useStore.setState({ browserLogin: pending });
+    useStore.getState().deleteSession('a');
+    expect(useStore.getState().browserLogin).toBeUndefined();
+  });
   it('방울의 실제 실행만 메인 관람 대상으로 노출하고, 완료되면 해제한다', async () => {
     let finish!: () => void;
     const bridgeRun = vi.spyOn(bridge, 'runChat').mockImplementation(() => new Promise<void>(ok => { finish = ok; }));
