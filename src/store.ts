@@ -156,6 +156,7 @@ interface Store {
   browserFocus: number;
   browserLogin?: { project: string; reply: string };
   focusBrowser: () => void;
+  cancelBrowserLogin: (id: string) => void;
   running: string[];
   /** In-process Drop conversation workers; excludes durable Office workers. */
   directRunning: string[];
@@ -332,6 +333,9 @@ export const useStore = create<Store>((set, get) => {
     refreshAgents: async () => set({ agents: await discoverEngines() }),
     cdpPort: 0,
     browserFocus: 0,
+    cancelBrowserLogin(id) {
+      if (get().browserLogin?.project === id) set({ browserLogin: undefined });
+    },
     focusBrowser: () => set({ browserFocus: get().browserFocus + 1 }),
     rateLimits: {},
     running: [],
@@ -468,6 +472,7 @@ export const useStore = create<Store>((set, get) => {
 
     newChat(id) {
       if (get().running.includes(id)) return;
+      get().cancelBrowserLogin(id);
       patch(id, (p) => {
         if (p.messages.length) p.history = [chatOf(p), ...(p.history ?? [])];
         p.messages = []; p.sessionId = ''; p.agent = undefined; p.suggestions = []; p.ask = undefined;
@@ -475,6 +480,7 @@ export const useStore = create<Store>((set, get) => {
     },
     openChat(id, chatId) {
       if (get().running.includes(id)) return;
+      if (get().data.projects.find(p => p.id === id)?.history?.some(c => c.id === chatId)) get().cancelBrowserLogin(id);
       patch(id, (p) => {
         const target = p.history?.find((c) => c.id === chatId);
         if (!target) return;
@@ -494,6 +500,7 @@ export const useStore = create<Store>((set, get) => {
     },
 
     deleteSession(id) {
+      get().cancelBrowserLogin(id);
       get().stop(id);
       commit((d) => { d.projects = d.projects.filter((p) => p.id !== id); d.today = d.today.filter((t) => t !== id); });
       if (get().activeId === id) set({ activeId: get().data.today[0] ?? null });
