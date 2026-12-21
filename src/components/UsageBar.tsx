@@ -4,7 +4,6 @@ import { useStore } from '../store';
 import { allowsDirect, conversationEngine, providerName, type Provider } from '../lib/providers';
 import { totalTokens, type UsageSnapshot } from '../lib/usage';
 import { liveQuota, quotaTimeline, readCodexQuota, remainingQuota, windowLabel, type CodexQuota, type QuotaWindow } from '../lib/quota';
-import { ToolbarIcon } from './ToolbarIcon';
 import { CloseIcon, RefreshIcon } from './Icons';
 import { Popover } from './Popover';
 import './UsageBar.css';
@@ -157,6 +156,11 @@ export function UsageControl({ onOpenChange }: { onOpenChange?: (open: boolean) 
       remaining:l.utilization === undefined ? undefined : 100 - Math.round(l.utilization * 100), reset:l.resetsAt,
       status:l.status === 'rejected' ? '한도 도달' : l.status === 'allowed_warning' ? '한도 임박' : undefined })) : [];
   const featured = limits(engine).find(l => l.remaining !== undefined);
+  const tokens = totalTokens(engine ? byEngine?.[engine]?.usage : undefined);
+  const remaining = featured?.remaining;
+  const summary = remaining !== undefined ? `${remaining}% 남음`
+    : tokens !== undefined ? `최근 ${number.format(tokens)} 토큰` : '사용량 —';
+  const detail = [engine && providerName(engine), featured?.name, summary].filter(Boolean).join(' · ');
   const selectedLimits = limits(selected);
   const sample = selected ? byEngine?.[selected] : undefined;
   const realReports = [...new Set([...Object.keys(byEngine ?? {}), ...(engineReady ? ['codex'] : [])])]
@@ -183,10 +187,12 @@ export function UsageControl({ onOpenChange }: { onOpenChange?: (open: boolean) 
     if (engine === 'codex') void refresh(true, true);
   };
   return <>
-    <button className="iconbtn usage-trigger" type="button" aria-haspopup="dialog" aria-expanded={!!anchor}
-      aria-label={`사용량 보기${engine ? ' · ' + providerName(engine) : ''}${featured ? ` · ${featured.name} ${featured.remaining}% 남음` : ''}`}
-      title={featured ? `사용량 보기 · ${featured.name} ${featured.remaining}% 남음` : '사용량 보기'} onClick={inspect}>
-      <ToolbarIcon name="usage" />
+    <button className="usage-trigger" type="button" aria-haspopup="dialog" aria-expanded={!!anchor}
+      aria-label={`사용량 보기 · ${detail}`} title={`사용량 보기 · ${detail}`} onClick={inspect}>
+      {remaining !== undefined && <span className="usage-level" aria-hidden="true" data-low={remaining <= 15 || undefined}>
+        <span style={{ width: `${remaining}%` }} />
+      </span>}
+      <span>{summary}</span>
     </button>
     {anchor && <Popover anchor={anchor} onClose={() => close()} align="right" minWidth={324} maxHeight={440} focusWithin adaptive>
       <section className="usage-panel" role="dialog" aria-labelledby={labelId}>

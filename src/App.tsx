@@ -365,7 +365,7 @@ export default function App() {
             {view !== 'library' && view !== 'office-section' && <button ref={dropToggle} type="button" className="iconbtn tb-spaces" title="방울" aria-label="방울"
               aria-expanded={dropNav.open} aria-controls="drop-navigator" aria-haspopup={wideDrop ? undefined : 'dialog'}
               aria-keyshortcuts="Meta+k Control+k" onClick={e => dropNav.open ? closeDropNav() : showDropNav(e.currentTarget)}>
-              <ToolbarIcon name="drops" />
+              <ToolbarIcon name="drop" />
             </button>}
             {inWork && <>
               <button className="iconbtn" type="button" title="오늘 작업 목록" aria-label="오늘 작업 목록" aria-expanded={panelOpen}

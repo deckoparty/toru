@@ -31,7 +31,8 @@ describe('작업실', () => {
       const usage = renderToStaticMarkup(<UsageControl />);
       expect(usage).toContain('aria-label="사용량 보기');
       expect(usage).not.toContain('>사용량 보기<');
-      expect(usage).toContain('toolbar-icon');
+      expect(usage).toContain('사용량 —');
+      expect(usage).not.toContain('toolbar-icon');
       expect(usage).not.toContain('실행기 선택');
       expect(home).not.toContain('웹 검색');
     } finally {

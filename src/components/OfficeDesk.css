@@ -113,7 +113,7 @@
 .office-desk.with-canvas { --overlay-chat: 1; }
 .with-canvas .office-preview[data-lead] { border: 0; }
 .with-canvas .office-thread { width: min(100%, 800px); justify-self: center; }
-.with-canvas .office-preview:has(.lead-empty) { background: var(--sunk); }
+.with-stage .office-preview:not([data-lead]) { background: linear-gradient(var(--bg), var(--sunk) 96px); }
 @container shared-stage (width >= 820px) {
   .with-stage:not(.with-canvas) .office-preview[data-lead] { border-inline-end: 1px solid var(--hair); }
 }
