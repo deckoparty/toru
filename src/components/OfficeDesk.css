@@ -93,6 +93,7 @@
 .office-desk.with-stage .office-thread { background: var(--bg); }
 .office-desk.with-stage .office-compose { --compose-inset: var(--office-gutter); }
 .office-preview { min-width: 0; min-height: 0; padding: 0 var(--office-gutter) var(--office-gutter); display: flex; flex-direction: column; background: var(--sunk); }
+.office-preview-content { display: contents; }
 .office-preview-title { height: 44px; flex: none; display: flex; align-items: center; gap: 9px; }
 .office-preview-title { padding-inline: 6px 3px; }
 .office-preview-title b { margin-inline-end: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -234,16 +235,15 @@
   .with-stage .office-thread .office-messages { padding: 0 18px 6px; }
   .with-stage .office-turn + .office-turn { margin-top: 10px; }
 
-  /* Only the web-rendered lead view can sit behind interactive chat bubbles.
-     Native project webviews need disjoint bounds. */
-  .with-stage .office-preview:has(.lead-workspace) { grid-row: 1 / 3; }
-  .with-stage .lead-workspace {
+  /* Keep controls in native webviews and file previews clear of the chat layer. */
+  .with-stage .office-preview:has(.lead-workspace, .work-stage[data-surface=journal]) { grid-row: 1 / 3; }
+  .with-stage :is(.lead-workspace, .work-stage[data-surface=journal] .work-pulse) {
     --chat-clearance: min(46cqh, 360px);
     padding-bottom: var(--chat-clearance); scroll-padding-bottom: var(--chat-clearance);
     mask-image: linear-gradient(black calc(100% - var(--chat-clearance)), transparent calc(100% - var(--chat-clearance) + 30px));
   }
-  .with-stage:has(.fresh) .lead-workspace { --chat-clearance: min(46cqh, 145px); }
-  .office-desk.with-stage .office-preview:has(.lead-workspace) + .office-thread {
+  .with-stage:has(.fresh) :is(.lead-workspace, .work-pulse) { --chat-clearance: min(46cqh, 145px); }
+  .office-desk.with-stage .office-preview:has(.lead-workspace, .work-stage[data-surface=journal]) + .office-thread {
     z-index: 1; border: 0; background: linear-gradient(transparent, var(--bg) 87%);
   }
   .with-stage .office-thread .office-user { background: var(--user); }
@@ -257,25 +257,44 @@
 .office-desk.with-pip {
   position: relative; container: pip-desk / inline-size;
   --pip-gap: clamp(8px, 1vw, 16px);
-  --pip-height: min(272px, 32dvh);
-}
-.with-pip:has(.lead-workspace > section:only-child):not(:has(.lead-workspace article)) {
-  --pip-height: 132px;
+  --pip-width: min(clamp(240px, 28cqw, 360px), 100cqw - 68px, 56dvh);
+  --pip-height: calc(var(--pip-width) * 9 / 16);
 }
 .with-pip .office-preview {
   position: absolute; inset: var(--pip-gap) var(--pip-gap) auto auto; z-index: 3;
-  width: min(clamp(324px, 28%, 400px), 100% - 2 * var(--pip-gap));
+  width: var(--pip-width);
   height: var(--pip-height); padding: 0; overflow: hidden;
-  border: 1px solid var(--hair-2); border-radius: 12px; background: var(--raise);
-  box-shadow: 0 5px 18px rgb(0 0 0 / 13%);
+  border-radius: 12px; background: var(--raise); box-shadow: 0 4px 18px rgb(0 0 0 / 15%);
 }
-.with-pip .office-preview-title { height: 38px; gap: 2px; padding: 0 4px 0 10px; font-size: 13px; }
-.with-pip .office-preview-title > button { min-width: 30px; min-height: 30px; padding: 4px; }
-.with-pip .office-stage-secondary span { display: none; }
-.with-pip .office-preview :is(.lead-workspace, .progress) { border: 0; border-top: 1px solid var(--hair); border-radius: 0; }
-.with-pip .lead-workspace { padding: 12px 14px; font-size: 13px; }
-.with-pip .lead-workspace h2 { font-size: 14px; margin-bottom: 4px; }
-.with-pip .lead-workspace section + section { margin-top: 12px; padding-top: 10px; }
+.with-pip .office-preview-title { display: contents; }
+.with-pip .office-preview-title > :not(.stage-resize),
+.with-pip .office-preview :is(.stage-bar, .browserbar, .work-pulse-prior, .lead-workspace h2, .lead-workspace button > svg:last-child) {
+  display: none;
+}
+.with-pip .office-preview .stage-resize {
+  position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; border: 0;
+  display: flex; align-items: flex-start; justify-content: flex-end; padding: 8px;
+  color: white; background: transparent; cursor: zoom-in; border-radius: inherit;
+}
+.with-pip .office-preview .stage-resize svg {
+  width: 32px; height: 32px; padding: 7px; border-radius: 50%;
+  background: rgb(0 0 0 / 65%); opacity: 0;
+}
+.with-pip .office-preview .stage-resize:is(:hover, :focus-visible) svg { opacity: 1; }
+.with-pip .office-preview :is(.lead-workspace, .progress) {
+  border: 0; border-radius: 0; background: var(--raise); overflow: hidden;
+}
+.with-pip .browserpane { padding-top: 42px; } /* Leave the resize target above the native surface. */
+.with-pip .work-pulse { padding: 14px; overflow: hidden; scrollbar-gutter: auto; }
+.with-pip .work-pulse-heading { grid-template-columns: 43px minmax(0, 1fr); gap: 9px; }
+.with-pip .work-pulse-heading h2 { font-size: 18px; }
+.with-pip .work-pulse-heading :is(time, p) { display: none; }
+.with-pip .work-pulse-explanation { margin: 7px 0 10px; font-size: 12px; }
+.with-pip .lead-workspace { padding: 14px 16px; font-size: 13px; }
+.with-pip .lead-workspace article { margin: 0; }
+.with-pip .lead-workspace section + section { margin-top: 10px; padding-top: 8px; }
+.with-pip .lead-workspace:not(:has(article)) { align-content: center; }
+.with-pip .lead-workspace section:only-child > p { text-align: center; }
 @container pip-desk (width < 1500px) {
   .office-thread:not(.fresh) .conversation-viewport {
     margin-top: max(0px, var(--pip-height) + 2 * var(--pip-gap) - var(--conversation-presence-height));
@@ -284,14 +303,5 @@
 }
 @container pip-desk (width < 760px) {
   .office-thread:not(.fresh) .office-presence { justify-content: start; padding-inline-start: 8px; }
-  .with-pip .office-preview { width: min(302px, 100% - 68px); }
   .office-thread.fresh { padding-top: calc(var(--pip-height) + 2 * var(--pip-gap)); }
-}
-@media (pointer: coarse) {
-  .with-pip .office-preview-title { height: 44px; }
-  .with-pip .office-preview-title > button { min-width: 38px; min-height: 42px; }
-}
-@container pip-desk (width < 390px) {
-  .with-pip .office-preview-title { padding-inline: 4px; gap: 0; }
-  .with-pip .office-preview-title > button { min-width: 32px; }
 }
