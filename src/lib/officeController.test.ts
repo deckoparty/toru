@@ -134,6 +134,9 @@ describe('Office worker lifecycle', () => {
     await api.submit('다른 공개 문서 설명해 줘', '@general');
     await vi.waitFor(() => expect(tasks()[2].state).toBe('done'));
     expect(runChat.mock.calls[2][0]).toMatchObject({webSearch:undefined, resume:tasks()[0].session});
+    for (const index of [0, 2]) {
+      expect(runChat.mock.calls[index][0].guide).toContain('필요할 때만 공개 웹을 검색');
+    }
   });
 
   it('refuses to search project data, attachments, and unconfirmed retries', async () => {

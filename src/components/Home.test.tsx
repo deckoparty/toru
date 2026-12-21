@@ -25,6 +25,7 @@ describe('작업실', () => {
       const home = renderToStaticMarkup(<OfficeDesk hidden={false} overlay={false}
         onDrops={vi.fn()} onNew={vi.fn()} onPersona={vi.fn()} onEngines={vi.fn()} />);
       expect(home).toContain('작업 공간</button>');
+      expect(home).not.toContain('웹 검색');
     } finally {
       vi.unstubAllGlobals();
     }

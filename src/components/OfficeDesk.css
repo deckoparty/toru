@@ -1,8 +1,4 @@
 /* The main shell is deliberately quiet: prompt first, status where it belongs. */
-.office-search-opt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; margin: 0 0 6px; color: var(--dim); font-size: 12px; }
-.office-search-toggle { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 3px 9px; }
-.office-search-toggle svg { width: 14px; height: 14px; }
-.office-search-toggle[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-wash); }
 .office-search-result { color: var(--faint); font-size: 12px; }
 
 .office-desk {
