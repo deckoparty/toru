@@ -1,6 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PROFILE } from '../lib/persona';
 import { LeadWorkspace } from './LeadWorkspace';
 import type { OfficeRun } from '../lib/officeRuns';
 import { UsageControl } from './UsageBar';
@@ -41,8 +40,11 @@ describe('작업실', () => {
     const main: OfficeRun = { id: 'main', project: null, title: '', request: '계획 정리', provider: 'claude',
       state: 'running', at: '', answer: '첫 단계' };
     const render = (runs: OfficeRun[], projects: Project[] = []) => renderToStaticMarkup(
-      <LeadWorkspace profile={DEFAULT_PROFILE} turns={[]} runs={runs} projects={projects} direct={[]} onOpen={vi.fn()} />);
-    expect(render([])).toContain('무엇을 맡길까요?');
+      <LeadWorkspace turns={[]} runs={runs} projects={projects} direct={[]} onOpen={vi.fn()} />);
+    const blank = render([]);
+    expect(blank).toContain('표시할 작업 화면 없음');
+    expect(blank).not.toContain('personal-agent');
+    expect(blank).not.toContain('무엇을 맡길까요?');
     expect(render([], [a])).not.toContain('기다리고');
     expect(render([], [a])).toContain(a.name);
     const alone = render([main]);
