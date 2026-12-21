@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PROFILE } from '../lib/persona';
 import { LeadWorkspace } from './LeadWorkspace';
 import type { OfficeRun } from '../lib/officeRuns';
+import { UsageControl } from './UsageBar';
 import { OfficeDesk } from './OfficeDesk';
 import { Home, chooseScope, sessionsInScope } from './Home';
 import { canCreateSpace, NewSessionDialog } from './NewSession';
@@ -26,6 +27,10 @@ describe('작업실', () => {
       const home = renderToStaticMarkup(<OfficeDesk hidden={false} overlay={false}
         onDrops={vi.fn()} onNew={vi.fn()} onPersona={vi.fn()} onEngines={vi.fn()} />);
       expect(home).toContain('작업 공간</button>');
+      expect(home).toContain('모델 선택');
+      const usage = renderToStaticMarkup(<UsageControl />);
+      expect(usage).toContain('사용량 보기</span>');
+      expect(usage).not.toContain('실행기 선택');
     } finally {
       vi.unstubAllGlobals();
     }

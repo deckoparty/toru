@@ -130,7 +130,7 @@ describe('recoverable session creation', () => {
 
   it('does not create a work folder as a side effect of an unsendable first prompt', async () => {
     useStore.setState({ settings: { ...get().settings, engine: null } });
-    await expect(get().createSession({ ...base, title: '초안', prompt: '아직 보낼 수 없음' })).rejects.toThrow('기본 엔진');
+    await expect(get().createSession({ ...base, title: '초안', prompt: '아직 보낼 수 없음' })).rejects.toThrow('기본 모델');
     expect(ensureProjectDir).not.toHaveBeenCalled();
     expect(runChat).not.toHaveBeenCalled();
   });

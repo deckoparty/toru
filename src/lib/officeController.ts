@@ -162,7 +162,7 @@ export function createOffice(io: IO) {
   });
   const engineIssue = (provider: Provider|null, review = false) => {
     if (review) return;
-    if (!provider) return '먼저 기본 엔진을 골라 주세요.';
+    if (!provider) return '먼저 기본 모델을 골라 주세요.';
     if (!allowsOffice(provider)) return providerName(provider) + '는 해당 방울을 직접 열어서 사용해 주세요.';
     if (inTauri && !io.get().installed(provider)) {
       return providerName(provider) + ' 설치를 확인해 주세요. 다른 실행기로 바꾸지 않았어요.';

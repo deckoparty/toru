@@ -78,7 +78,6 @@
 }
 .tb-nav svg { flex: none; }
 .tb-nav:hover, .tb-nav:focus-visible { color: var(--accent); background: var(--accent-wash); }
-.tb-spaces { background: var(--side); }
 .tb-spaces svg:last-child { width: 12px; height: 12px; transform: rotate(90deg); }
 .tb-spaces[aria-expanded=true] svg:last-child { transform: rotate(-90deg); }
 .tb-nav { border-radius: 10px; }

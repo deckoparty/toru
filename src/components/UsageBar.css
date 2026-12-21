@@ -48,9 +48,10 @@
 .usage-breakdown dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 635; font-size: 14px; overflow-wrap: anywhere; }
 @media (max-width: 520px) {
   .usage-trigger { padding-inline: 5px; }
-  .usage-trigger .usage-trigger-engine, .usage-trigger b span { display: none; }
+  .usage-trigger:has(b) .usage-trigger-label, .usage-trigger b span { display: none; }
 }
 @media (max-width: 380px) {
+  .usage-trigger .usage-trigger-label { display: none; }
   .usage-trigger:has(b) { gap: 3px; }
   .usage-trigger:has(b) svg { width: 11px; height: 11px; }
   .titlebar:has(.usage-trigger) .wincontrols { margin-left: 1px; }

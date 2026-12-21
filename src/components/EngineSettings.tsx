@@ -30,8 +30,8 @@ function useChoices(target: Project | undefined, direct: boolean): Choice[] {
       hint: inTauri && !direct && e.id === 'codex' && agents.codex?.installed && seen === false
         ? '네이티브 버전 필요' : connectionLabel(e, seen === undefined ? undefined : { installed: seen }, inTauri) };
   });
-  if (target) rows.unshift({ id: 'inherit', label: '기본 엔진 사용', graphic: <EngineMark engine="inherit" />,
-    hint: settings.engine ? providerName(settings.engine) : '기본 엔진 미선택' });
+  if (target) rows.unshift({ id: 'inherit', label: '기본 모델 사용', graphic: <EngineMark engine="inherit" />,
+    hint: settings.engine ? providerName(settings.engine) : '기본 모델 미선택' });
   return rows;
 }
 
@@ -57,32 +57,32 @@ export function EngineSettings() {
   };
   return <section className="engine-settings">
     <header className="engine-settings-head">
-      <h4>기본 엔진</h4>
+      <h4>기본 모델</h4>
       {inTauri && <button type="button" className="engine-rescan" disabled={scanning} onClick={() => void scan()}><RefreshIcon />다시 확인</button>}
     </header>
-    <p className="engine-help">메인 대화와 새 방울이 함께 사용해요. 이어가는 대화는 원래 엔진을 유지해요.</p>
-    <fieldset className="engine-cards" aria-label="기본 엔진">
+    <p className="engine-help">메인 대화와 새 방울이 함께 사용해요. 이어가는 대화는 원래 모델을 유지해요.</p>
+    <fieldset className="engine-cards" aria-label="기본 모델">
       {choices.map(choice => {
         const checked = settings.engine === choice.id;
         return <label className="engine-card" key={choice.id} data-picked={checked || undefined} data-unavailable={choice.disabled || undefined}>
           <input className="setting-native-input" type="radio" name={radioName} aria-label={choice.label} checked={checked}
             disabled={choice.disabled} onChange={() => {
               if (!allowsOffice(choice.id)) return;
-              try { setSettings({ engine: choice.id }); setNotice(choice.label + '를 기본 엔진으로 선택했어요.'); }
-              catch { setNotice('엔진 설정을 저장하지 못했어요.'); }
+              try { setSettings({ engine: choice.id }); setNotice('기본 모델: ' + choice.label); }
+              catch { setNotice('모델 설정을 저장하지 못했어요.'); }
             }} />
           <ChoiceText choice={choice} checked={checked} />
         </label>;
       })}
     </fieldset>
-    <p className="engine-inherit-note">방울 하나만 다르게 쓰려면 대화 입력창에서 엔진을 바꾸세요.</p>
-    <div className="engine-upcoming" aria-label="추가 엔진">
+    <p className="engine-inherit-note">방울 하나만 다르게 쓰려면 대화 입력창에서 모델을 바꾸세요.</p>
+    <div className="engine-upcoming" aria-label="추가 모델">
       <div><span>Gemini</span><small>개별 방울에서 연결</small></div>
       {ENGINES.filter(engine => engine.scope === 'discovery').map(engine => (
         <div key={engine.id}><span>{engine.name}</span><small>{connectionLabel(engine, agents[engine.id], inTauri)}</small></div>
       ))}
     </div>
-    <p className="engine-note" role="status">{notice || (inTauri ? '여기서는 설치 여부만 확인해요.' : '브라우저 미리보기에서는 엔진을 실행하지 않아요.')}</p>
+    <p className="engine-note" role="status">{notice || (inTauri ? '여기서는 설치 여부만 확인해요.' : '브라우저 미리보기에서는 실제 모델에 연결하지 않아요.')}</p>
   </section>;
 }
 
@@ -111,7 +111,7 @@ export function EnginePicker({ project, direct = false, onOpen, onSettings }: {
   const chosen = chosenEngine(settings.engine, project);
   const current = direct && project ? conversationEngine(settings.engine, project) : chosen;
   const selected = project ? project.engine ?? 'inherit' : settings.engine;
-  const label = current ? providerName(current) : '엔진 선택';
+  const label = current ? providerName(current) : '모델 선택';
   const pendingCaption = current && current !== chosen;
   const unsupported = !direct && current === 'gemini';
   const unavailable = current && inTauri && !(direct ? agents[current]?.installed : agents[current]?.office_installed);
@@ -131,12 +131,12 @@ export function EnginePicker({ project, direct = false, onOpen, onSettings }: {
       if (project) await setDropEngine(project.id, choice.id === 'inherit' ? undefined : choice.id);
       else if (allowsOffice(choice.id)) setSettings({ engine: choice.id });
       close(true);
-    } catch { setNotice('엔진 설정을 저장하지 못했어요. 다시 선택해 주세요.'); }
+    } catch { setNotice('모델 설정을 저장하지 못했어요. 다시 선택해 주세요.'); }
     finally { setSaving(false); }
   };
   return <>
-    <button className="office-engine-control" type="button" aria-label={current ? '엔진 선택: ' + label + (unavailable && !unsupported ? ' · 설치 확인' : '') : label}
-      aria-haspopup="dialog" aria-expanded={visible} aria-controls={visible ? id : undefined} title={pendingCaption ? '이 대화는 기존 엔진으로 이어가요.' : undefined}
+    <button className="office-engine-control" type="button" aria-label={current ? '모델 선택: ' + label + (unavailable && !unsupported ? ' · 설치 확인' : '') : label}
+      aria-haspopup="dialog" aria-expanded={visible} aria-controls={visible ? id : undefined} title={pendingCaption ? '이 대화는 기존 모델로 이어가요.' : undefined}
       onClick={e => {
         if (visible) { close(); return; }
         clearTimeout(exit.current); setNotice(''); setAnchor(e.currentTarget); show(true); onOpen?.(true);
@@ -146,12 +146,12 @@ export function EnginePicker({ project, direct = false, onOpen, onSettings }: {
     {anchor?.isConnected && <Popover anchor={anchor} onClose={() => close()} align="right" minWidth={248} focusWithin adaptive floating visible={visible}>
       <section className="engine-picker" id={id} role="dialog" aria-labelledby={id + '-heading'}>
         <header>
-          <h2 id={id + '-heading'}>{project ? project.name + '의 엔진' : '기본 엔진'}</h2>
-          <button type="button" className="iconbtn" aria-label="엔진 선택 닫기" onClick={() => close(true)}><CloseIcon /></button>
+          <h2 id={id + '-heading'}>{project ? project.name + '의 모델' : '기본 모델'}</h2>
+          <button type="button" className="iconbtn" aria-label="모델 선택 닫기" onClick={() => close(true)}><CloseIcon /></button>
         </header>
-        {!!pendingCaption && <p>현재 대화는 {label}로 이어가고, 바꾼 엔진은 새 대화부터 적용돼요.</p>}
+        {!!pendingCaption && <p>현재 대화는 {label}로 이어가고, 바꾼 모델은 새 대화부터 적용돼요.</p>}
         {unsupported && <p>Gemini는 이 방울을 직접 열어 사용할 수 있어요.</p>}
-        <div className="engine-picker-options" role="menu" aria-label="엔진 선택" onKeyDown={moveFocus}>
+        <div className="engine-picker-options" role="menu" aria-label="모델 선택" onKeyDown={moveFocus}>
           {choices.map(choice => {
             const checked = selected === choice.id;
             return <button key={choice.id} type="button" className="engine-card" role="menuitemradio" aria-checked={checked}
@@ -161,7 +161,7 @@ export function EnginePicker({ project, direct = false, onOpen, onSettings }: {
           })}
         </div>
         {notice && <p role="alert">{notice}</p>}
-        {onSettings && <button type="button" className="engine-picker-more" onClick={() => { close(true); onSettings(); }}>엔진 설정 열기</button>}
+        {onSettings && <button type="button" className="engine-picker-more" onClick={() => { close(true); onSettings(); }}>모델 설정 열기</button>}
       </section>
     </Popover>}
   </>;
