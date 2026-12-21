@@ -22,6 +22,9 @@ export const ListIcon = () => svg(<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h
 export const BackIcon = () => svg(<path d="M15 5l-7 7 7 7" />);
 export const ChevronIcon = () => svg(<path d="M9 5l7 7-7 7" />);
 export const ClipIcon = () => svg(<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" />);
+export const ResizeIcon = ({ expanded }: { expanded: boolean }) => svg(<path d={expanded
+  ? 'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5'
+  : 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5'} />);
 export const CloseIcon = () => svg(<path d="M6 6l12 12M18 6L6 18" />);
 export const GearIcon = () => svg(<><path d="m9.8 3.2-.5 2-1.6.9-2-.6-1.9 3.3 1.5 1.4v1.8l-1.5 1.4 1.9 3.3 2-.6 1.6.9.5 2h3.8l.5-2 1.6-.9 2 .6 1.9-3.3-1.5-1.4v-1.8l1.5-1.4-1.9-3.3-2 .6-1.6-.9-.5-2Z" transform="translate(.3 .9)" /><circle cx="12" cy="12" r="2.6" /></>);
 export const RefreshIcon = () => svg(<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" />);
