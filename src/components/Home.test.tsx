@@ -18,7 +18,7 @@ const c = project('3', 't', '서울 Office 제안서', 2);
 describe('작업실', () => {
   it('leaves the empty library as a list with an explicit creation action', () => {
     const home = renderToStaticMarkup(<Home onAsk={() => {}} onNew={() => {}} />);
-    expect(home).toContain('방울 목록');
+    expect(home).toContain('내 방울</h1>');
     expect(home).toContain('아직 방울이 없어요');
     expect(home).toContain('새 방울');
     expect(home).toContain('new-drop-action');

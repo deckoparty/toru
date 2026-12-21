@@ -83,7 +83,7 @@ export function DropNavigator({ open, blocked, placement, projects, turns, runni
     <div className="drop-nav-backdrop" data-open={isActive && isOverlay || undefined} aria-hidden="true" onClick={onClose} />
     <aside className="drop-navigator" id="drop-navigator" data-placement={placement} data-open={open || undefined}
       role={isOverlay ? 'dialog' : undefined} aria-modal={isOverlay && isActive || undefined}
-      aria-labelledby="drop-nav-heading" aria-hidden={!isActive || undefined} inert={!isActive || undefined}
+      aria-label="방울" aria-hidden={!isActive || undefined} inert={!isActive || undefined}
       onKeyDown={e => {
         if (e.defaultPrevented || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); return; }
@@ -96,9 +96,8 @@ export function DropNavigator({ open, blocked, placement, projects, turns, runni
         }
       }}>
       <header>
-        <h2 id="drop-nav-heading">방울 목록</h2>
         <NewDropAction onClick={onNew} />
-        <button type="button" className="drop-nav-close" aria-label="방울 목록 닫기" title="방울 목록 닫기" onClick={onClose}><CloseIcon /></button>
+        <button type="button" className="drop-nav-close" aria-label="방울 패널 닫기" title="방울 패널 닫기" onClick={onClose}><CloseIcon /></button>
       </header>
       <label className="drop-nav-search">
         <SearchIcon />
@@ -115,13 +114,13 @@ export function DropNavigator({ open, blocked, placement, projects, turns, runni
       }}>
         {!entries.length && <p role="status">{query.trim() ? '일치하는 방울이 없어요.' : '아직 방울이 없어요.'}</p>}
         {!!active.length && <section aria-labelledby="drop-nav-active">
-          <h3 id="drop-nav-active">현재 작업</h3><ul>{render(active)}</ul>
+          <h3 id="drop-nav-active">진행 중</h3><ul>{render(active)}</ul>
         </section>}
         {!!recent.length && <section aria-labelledby="drop-nav-recent">
-          <h3 id="drop-nav-recent">{query.trim() ? '검색 결과' : '최근 방울'}</h3><ul>{render(recent)}</ul>
+          <h3 id="drop-nav-recent">{query.trim() ? '검색 결과' : '최근'}</h3><ul>{render(recent)}</ul>
         </section>}
       </div>
-      <footer><button type="button" className="drop-nav-manage" onClick={onManage}>전체 방울 관리<ChevronIcon /></button></footer>
+      <footer><button type="button" className="drop-nav-manage" onClick={onManage}>모두 보기<ChevronIcon /></button></footer>
     </aside>
   </>;
 }

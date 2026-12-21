@@ -31,13 +31,10 @@
 .drop-navigator[aria-hidden=true] { pointer-events: none; }
 .drop-navigator header {
   flex: none; display: flex; align-items: center; gap: 3px;
-  padding: 7px 7px 3px 12px;
-}
-.drop-navigator h2 {
-  margin: 0 auto 0 0; font-size: 15px; font-weight: 660; letter-spacing: -.035em; white-space: nowrap;
+  padding: 7px 7px 3px; justify-content: space-between;
 }
 .shell .drop-navigator .new-drop-action {
-  min-height: 38px; font-size: 12px; white-space: nowrap; gap: 3px; padding-inline: 5px;
+  flex-direction: row-reverse; min-height: 38px; font-size: 13px; white-space: nowrap; gap: 3px; padding-inline: 5px;
 }
 .drop-navigator .new-drop-mark { width: 21px; height: 21px; }
 .drop-nav-close {
@@ -101,7 +98,7 @@
 }
 @media (width < 760px) {
   .shell { --drop-nav-top: 53px; }
-  .shell[data-view=work] .tb-spaces span { display: none; }
+  .shell[data-view=work] .tb-spaces :is(span, svg:last-child) { display: none; }
   .shell[data-view=work] .tb-spaces { min-width: 34px; padding-inline: 6px; justify-content: center; }
   .drop-navigator .drop-nav-search input { font-size: 16px; }
 }
