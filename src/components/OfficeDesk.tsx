@@ -136,7 +136,7 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
   }, [hidden]);
 
   const pip = movingStage && !comparing && !expanded;
-  const welcome = leadStage && empty && !projects.length;
+  const canvas = leadStage && !comparing && !projects.length;
   useLayoutEffect(() => {
     const from = resizeFrom.current;
     resizeFrom.current = null;
@@ -248,7 +248,7 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
   const switchable = runningTurns.filter(r => r.id !== stagedRun?.id && r.project !== null && canPreview(r));
   const runState = stagedRun?.state;
   const mayResumeStage = !!stagedRun && !stagedRun.reviewOnly && !!runState && ['interrupted', 'stopped', 'error'].includes(runState);
-  const draft = <div className={'office-compose' + (dragging ? ' dropping' : '') + (empty ? ' hero-compose' : '')}
+  const draft = <div className={'office-compose' + (dragging ? ' dropping' : '') + (empty && !(canvas && expanded) ? ' hero-compose' : '')}
     onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(true); } }}
     onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
     onDrop={e => { e.preventDefault(); setDragging(false); add([...e.dataTransfer.files]); }}>
@@ -291,7 +291,7 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
   const workspaceButton = !hidden && !comparing && <button ref={watchButton} type="button" className="iconbtn"
     aria-label="작업 공간" title={movingStage ? '작업 공간 닫기' : '작업 공간'} aria-expanded={movingStage}
     onClick={e => movingStage ? closeStage() : openLead(e.currentTarget)}><ScreenIcon /></button>;
-  const layout = pip ? ' with-pip' : welcome ? ' with-welcome' : stageVisible ? ' with-stage' : '';
+  const layout = pip ? ' with-pip' : canvas ? ' with-stage with-canvas' : stageVisible ? ' with-stage' : '';
   return <main hidden={hidden} className={'office-desk' + layout + (comparing && designView?.full ? ' wide-stage' : '')}
     data-motion={profile.motion || undefined} aria-label="메인 대화">
     {workspaceHost ? createPortal(workspaceButton, workspaceHost) : workspaceHost === undefined && workspaceButton}
@@ -299,7 +299,7 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
       design={comparing.design} onClose={closeDesign}
       expand={small ? undefined : { full: !!designView.full, toggle: () => setDesignView(d => d && ({...d, full: !d.full})) }} />}
     {movingStage && <section ref={preview} hidden={!!comparing} className="office-preview" data-lead={leadStage || undefined}
-      data-welcome={welcome || undefined} aria-label={current ? `${current.name} 작업 화면` : '메인 작업 공간'}>
+      aria-label={current ? `${current.name} 작업 화면` : '메인 작업 공간'}>
       {current && <header className="office-preview-title">
         <button type="button" className="office-stage-secondary" aria-label="메인 작업 공간으로 돌아가기"
           title="메인 작업 공간" onClick={e => openLead(e.currentTarget)}><BackIcon /></button>
@@ -343,7 +343,7 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
       </Popover>}
       <div className="office-preview-content" inert={pip}>
         {current ? <Progress project={current} hidden={hidden || overlay || !!scopeMenu || engineOpen || !!taskMenu || !!stageList || !!comparing || routingMenu} run={stagedRun} officeScope={!stage?.direct} />
-        : <LeadWorkspace profile={profile} runs={runs} turns={turns} projects={projects} direct={directProjects}
+        : <LeadWorkspace runs={runs} turns={turns} projects={projects} direct={directProjects}
             onOpen={(project, source, run) => {
               if (run) openStage(run, source);
               else openDirectStage(project, source);

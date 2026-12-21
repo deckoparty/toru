@@ -113,20 +113,15 @@
 .with-stage .lead-workspace article:first-child { margin-top: 0; }
 .with-stage .lead-workspace h3 { margin-block: 8px 12px; font-size: clamp(19px, 2.4cqw, 28px); line-height: 1.35; }
 .with-stage .lead-workspace .lead-output { font-size: 15px; line-height: 1.75; }
-.office-desk.with-welcome { position: relative; }
-.with-welcome .office-preview[data-welcome] {
-  position: absolute; inset: 0; z-index: 2; pointer-events: none; background: transparent;
-}
-.with-welcome .stage-resize { pointer-events: auto; }
-.with-welcome .lead-welcome { display: none; }
-.with-pip .lead-welcome { flex: 1; display: grid; place-items: center; }
-.with-pip .lead-welcome .personal-agent { width: 36%; height: auto; }
-.with-pip:has(.lead-welcome) .office-presence[data-home] { display: none; }
+.office-desk.with-canvas { --overlay-chat: 1; }
+.with-canvas .office-preview[data-lead] { border: 0; }
+.with-canvas .office-thread { width: min(100%, 800px); justify-self: center; }
+.with-canvas .office-preview:has(.lead-empty) { background: var(--sunk); }
 @container shared-stage (width >= 820px) {
-  .office-preview[data-lead] { border-inline-end: 1px solid var(--hair); }
+  .with-stage:not(.with-canvas) .office-preview[data-lead] { border-inline-end: 1px solid var(--hair); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .with-welcome[data-motion] .office-start,
+  .with-canvas[data-motion] .office-start,
   .with-stage[data-motion] .lead-workspace > section {
     animation: lead-arrive 240ms ease-out;
   }
@@ -263,7 +258,7 @@
 .office-thread .office-inline-answer .answer-actions { margin-top: 4px; color: var(--faint); }
 
 /* Size against the desk, not the window: a pinned navigator takes space too. */
-@container shared-stage (width < 820px) {
+@container shared-stage (width < 820px) or style(--overlay-chat: 1) {
   .with-stage > :is(.office-preview, .design-stage, .office-thread) { grid-column: 1 / -1; }
   .with-stage > :is(.office-preview, .design-stage) { grid-row: 1; }
   .office-desk.with-stage > .office-thread {
@@ -280,16 +275,20 @@
   .with-stage .office-turn + .office-turn { margin-top: 10px; }
 
   /* Keep controls in native webviews and file previews clear of the chat layer. */
-  .with-stage .office-preview:has(.lead-workspace, .work-stage[data-surface=journal]) { grid-row: 1 / 3; }
+  .with-stage .office-preview:has(.lead-empty, .lead-workspace, .work-stage[data-surface=journal]) { grid-row: 1 / 3; }
   .with-stage :is(.lead-workspace, .work-stage[data-surface=journal] .work-pulse) {
     --chat-clearance: min(46cqh, 360px);
     padding-bottom: var(--chat-clearance); scroll-padding-bottom: var(--chat-clearance);
     mask-image: linear-gradient(black calc(100% - var(--chat-clearance)), transparent calc(100% - var(--chat-clearance) + 30px));
   }
   .with-stage:has(.fresh) :is(.lead-workspace, .work-pulse) { --chat-clearance: min(46cqh, 145px); }
-  .office-desk.with-stage .office-preview:has(.lead-workspace, .work-stage[data-surface=journal]) + .office-thread {
+  .office-desk.with-stage .office-preview:has(.lead-empty, .lead-workspace, .work-stage[data-surface=journal]) + .office-thread {
     z-index: 1; border: 0; background: linear-gradient(transparent, var(--bg) 87%);
   }
+  .office-desk.with-canvas .office-thread.fresh { background: transparent; }
+  .with-canvas .office-thread .office-compose { padding: 8px 14px max(18px, env(safe-area-inset-bottom)); }
+  .with-canvas .office-scroll { display: flex; flex-direction: column; }
+  .with-canvas .office-messages { flex: none; margin-top: auto; }
   .with-stage .office-thread .office-user { background: var(--user); }
   .with-stage .office-thread :is(.office-task, .office-summary) {
     background: var(--raise); border: 1px solid var(--hair); padding: 7px 11px; border-radius: 12px;
@@ -339,13 +338,11 @@
 .with-pip .lead-workspace section + section { margin-top: 10px; padding-top: 8px; }
 .with-pip .lead-workspace:not(:has(article)) { align-content: center; }
 .with-pip .lead-workspace section:only-child > p { text-align: center; }
-@container pip-desk (width < 1500px) {
-  .office-thread:not(.fresh) .conversation-viewport {
-    margin-top: max(0px, var(--pip-height) + 2 * var(--pip-gap) - var(--conversation-presence-height));
-  }
-  .office-thread.fresh { padding-top: clamp(0px, 2 * var(--pip-height) + 480px - 100dvh, var(--pip-height) + 2 * var(--pip-gap)); }
+/* The floating preview never participates in the chat's layout. */
+@container pip-desk (width < 600px) {
+  .with-pip:has(.fresh) .office-preview { width: min(54cqw, 32dvh); height: auto; aspect-ratio: 16 / 9; }
+  .with-pip:not(:has(.fresh)) .office-preview { width: calc(50cqw - 44px); height: auto; aspect-ratio: 16 / 9; }
 }
-@container pip-desk (width < 760px) {
-  .office-thread:not(.fresh) .office-presence { justify-content: start; padding-inline-start: 8px; }
-  .office-thread.fresh { padding-top: calc(var(--pip-height) + 2 * var(--pip-gap)); }
+@media (height < 650px) {
+  .with-pip:has(.fresh) .office-preview { width: min(var(--pip-width), 50cqw - 54px); height: auto; aspect-ratio: 16 / 9; }
 }

@@ -1,6 +1,3 @@
-import type { AgentProfile } from '../lib/persona';
-import { PersonalAgent } from './PersonalAgent';
-import { welcomePrompt } from './ConversationParts';
 import type { Project } from '../types';
 import { officeStatus, type OfficeRun, type OfficeTurn } from '../lib/officeRuns';
 import { safeOfficeNote } from '../lib/workPulse';
@@ -9,7 +6,6 @@ import { ProjectMark } from './ProjectMark';
 import './LeadWorkspace.css';
 
 interface Props {
-  profile: AgentProfile;
   turns: OfficeTurn[];
   runs: OfficeRun[];
   projects: Project[];
@@ -19,7 +15,7 @@ interface Props {
 
 const active = (run: OfficeRun) => run.state === 'running' || run.state === 'queued';
 
-export function LeadWorkspace({ profile, turns, runs, projects, direct, onOpen }: Props) {
+export function LeadWorkspace({ turns, runs, projects, direct, onOpen }: Props) {
   const own = runs.filter(r => r.project === null);
   const current = own.filter(active);
   const latest = own.filter(r => !active(r)).at(-1);
@@ -35,8 +31,8 @@ export function LeadWorkspace({ profile, turns, runs, projects, direct, onOpen }
   const ordered = [...projects].sort((a, b) => Number(working.has(b.id)) - Number(working.has(a.id)));
 
   if (!turns.length && !runs.length && !projects.length) {
-    return <div className="lead-welcome" role="img" aria-label={welcomePrompt}>
-      <PersonalAgent profile={profile} size="presence" reactive />
+    return <div className="lead-empty" role="img" aria-label="표시할 작업 화면 없음">
+      <span className="empty-monitor" aria-hidden="true"><i /></span>
     </div>;
   }
   const summary = turns.at(-1)?.summary;
