@@ -26,7 +26,8 @@ describe('작업실', () => {
     try {
       const home = renderToStaticMarkup(<OfficeDesk hidden={false} overlay={false}
         onDrops={vi.fn()} onNew={vi.fn()} onPersona={vi.fn()} onEngines={vi.fn()} />);
-      expect(home).toContain('작업 공간</button>');
+      expect(home).toContain('aria-label="작업 공간"');
+      expect(home).not.toContain('작업 공간</button>');
       expect(home).toContain('모델 선택');
       const usage = renderToStaticMarkup(<UsageControl />);
       expect(usage).toContain('사용량 보기</span>');

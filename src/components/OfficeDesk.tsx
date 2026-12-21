@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { OfficeRun, OfficeTurn } from '../lib/officeRuns';
 import { GENERAL_SCOPE, officeStatus } from '../lib/officeRuns';
@@ -25,10 +26,10 @@ import './OfficeDesk.css';
 
 const withoutTurns: OfficeTurn[] = [];
 
-interface Props { hidden: boolean; overlay: boolean; navigatorPinned?: boolean; onDrops: (source: HTMLElement) => void; onNew: () => void; onPersona: () => void; onEngines: () => void }
+interface Props { workspaceHost?: HTMLElement | null; hidden: boolean; overlay: boolean; navigatorPinned?: boolean; onDrops: (source: HTMLElement) => void; onNew: () => void; onPersona: () => void; onEngines: () => void }
 interface StageFocus { project: string | null; task?: string; direct?: boolean; automatic?: boolean; returnTo?: HTMLElement }
 
-export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, onPersona, onEngines }: Props) {
+export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, onDrops, onNew, onPersona, onEngines }: Props) {
   const data = useStore(s => s.data);
   const turns = data.office ?? withoutTurns;
   const projects = useStore(s => s.data.projects);
@@ -286,12 +287,14 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
     setStage({ project: null, returnTo: source });
     requestAnimationFrame(() => stageResize.current?.focus({ preventScroll: true }));
   };
-  const presence = <ConversationPresence profile={profile} mood={mood} hero={empty} status={statusLabel} settings={onPersona}
-    aside={!stageVisible && <button ref={watchButton} type="button"
-      className="office-task-action" onClick={e => openLead(e.currentTarget)}><ScreenIcon />작업 공간</button>} />;
+  const presence = <ConversationPresence profile={profile} mood={mood} hero={empty} status={statusLabel} settings={onPersona} />;
+  const workspaceButton = !hidden && !comparing && <button ref={watchButton} type="button" className="iconbtn"
+    aria-label="작업 공간" title={movingStage ? '작업 공간 닫기' : '작업 공간'} aria-expanded={movingStage}
+    onClick={e => movingStage ? closeStage() : openLead(e.currentTarget)}><ScreenIcon /></button>;
   const layout = pip ? ' with-pip' : welcome ? ' with-welcome' : stageVisible ? ' with-stage' : '';
   return <main hidden={hidden} className={'office-desk' + layout + (comparing && designView?.full ? ' wide-stage' : '')}
     data-motion={profile.motion || undefined} aria-label="메인 대화">
+    {workspaceHost ? createPortal(workspaceButton, workspaceHost) : workspaceHost === undefined && workspaceButton}
     {designView && comparing && <DesignStage key={designView.target.id} target={designView.target} projectName={comparing.project.name}
       design={comparing.design} onClose={closeDesign}
       expand={small ? undefined : { full: !!designView.full, toggle: () => setDesignView(d => d && ({...d, full: !d.full})) }} />}
