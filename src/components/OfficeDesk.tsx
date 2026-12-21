@@ -61,6 +61,8 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
   const scroll = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const stageResize = useRef<HTMLButtonElement>(null);
+  const preview = useRef<HTMLElement>(null);
+  const resizeFrom = useRef<DOMRect | null>(null);
   const watchButton = useRef<HTMLButtonElement>(null);
   const moving = useRef(false);
   const suppressed = useRef(new Set<string>());
@@ -133,6 +135,22 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
   }, [hidden]);
 
   const pip = movingStage && !comparing && !expanded;
+  const welcome = leadStage && empty && !projects.length;
+  useLayoutEffect(() => {
+    const from = resizeFrom.current;
+    resizeFrom.current = null;
+    const node = preview.current;
+    if (!node || !from || !profile.motion || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const to = node.getBoundingClientRect();
+    if (!to.width || !to.height) return;
+    // Animate from the previous corner without stretching text to match the old aspect ratio.
+    const scale = Math.min(from.width / to.width, from.height / to.height);
+    const animation = node.animate([
+      { transform: `translate(${from.right - to.right}px, ${from.top - to.top}px) scale(${scale})`, opacity: 0.45 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: expanded ? 260 : 210, easing: 'cubic-bezier(.22, .8, .24, 1)' });
+    return () => animation.cancel();
+  }, [expanded, profile.motion]);
   useLayoutEffect(() => {
     if (!userFollowing || !scroll.current || !content.current || hidden) return;
     const el = scroll.current;
@@ -271,34 +289,38 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
   const presence = <ConversationPresence profile={profile} mood={mood} hero={empty} status={statusLabel} settings={onPersona}
     aside={!stageVisible && <button ref={watchButton} type="button"
       className="office-task-action" onClick={e => openLead(e.currentTarget)}><ScreenIcon />작업 공간</button>} />;
-  return <main hidden={hidden} className={'office-desk' + (pip ? ' with-pip' : stageVisible ? ' with-stage' : '') + (comparing && designView?.full ? ' wide-stage' : '')} aria-label="메인 대화">
+  const layout = pip ? ' with-pip' : welcome ? ' with-welcome' : stageVisible ? ' with-stage' : '';
+  return <main hidden={hidden} className={'office-desk' + layout + (comparing && designView?.full ? ' wide-stage' : '')}
+    data-motion={profile.motion || undefined} aria-label="메인 대화">
     {designView && comparing && <DesignStage key={designView.target.id} target={designView.target} projectName={comparing.project.name}
       design={comparing.design} onClose={closeDesign}
       expand={small ? undefined : { full: !!designView.full, toggle: () => setDesignView(d => d && ({...d, full: !d.full})) }} />}
-    {movingStage && <section hidden={!!comparing} className="office-preview" aria-label={current ? `${current.name} 작업 화면` : '메인 작업 공간'}>
-      <header className="office-preview-title">
-        {current ? <><button type="button" className="office-stage-secondary" aria-label="메인 작업 공간으로 돌아가기"
+    {movingStage && <section ref={preview} hidden={!!comparing} className="office-preview" data-lead={leadStage || undefined}
+      data-welcome={welcome || undefined} aria-label={current ? `${current.name} 작업 화면` : '메인 작업 공간'}>
+      {current && <header className="office-preview-title">
+        <button type="button" className="office-stage-secondary" aria-label="메인 작업 공간으로 돌아가기"
           title="메인 작업 공간" onClick={e => openLead(e.currentTarget)}><BackIcon /></button>
-          <ProjectMark space={current} /><b>{current.name}</b></> : <b>메인 작업 공간</b>}
-        {current && switchCount > 0 && <button type="button" className="office-stage-secondary" aria-label={`다른 진행 작업 ${switchCount}개`}
+          <ProjectMark space={current} /><b>{current.name}</b>
+        {switchCount > 0 && <button type="button" className="office-stage-secondary" aria-label={`다른 진행 작업 ${switchCount}개`}
           aria-haspopup="dialog" aria-expanded={!!stageList} onClick={e => setStageList(stageList ? null : e.currentTarget)}><ListIcon /><span>다른 작업</span></button>}
         {stagedRun && (runState === 'running' || runState === 'queued') && <button className="office-stage-secondary" type="button"
           aria-label="이 작업 중지" disabled={stagedRun.note === '중지 중…'} onClick={() => stopOffice(stagedRun.id)}><StopIcon /><span>중지</span></button>}
-        {current && stage?.direct && directProjects.includes(current.id) && <button className="office-stage-secondary" type="button"
+        {stage?.direct && directProjects.includes(current.id) && <button className="office-stage-secondary" type="button"
           aria-label="이 작업 중지" onClick={() => useStore.getState().stop(current.id)}><StopIcon /><span>중지</span></button>}
         {stagedRun && mayResumeStage && <button className="office-stage-secondary" type="button"
           onClick={() => void resumeOffice(stagedRun.id)}><RefreshIcon /><span>{runState === 'error' ? '다시 시도' : '작업 이어가기'}</span></button>}
-        <button ref={stageResize} type="button" className="iconbtn stage-resize" onClick={() => {
+        <button type="button" className="iconbtn" aria-label="채팅만 보기"
+          title="작업 화면 닫기" onClick={closeStage}><CloseIcon /></button>
+      </header>}
+      <button ref={stageResize} type="button" className="iconbtn stage-resize" onClick={() => {
+          resizeFrom.current = preview.current?.getBoundingClientRect() ?? null;
           setStageList(null);
           setExpanded(v => !v);
         }}
           aria-label={expanded ? '작은 창으로 보기' : '작업 화면 크게 보기'}
           title={expanded ? '작은 창으로 보기' : undefined}>
           <ResizeIcon expanded={expanded} />
-        </button>
-        <button type="button" className="iconbtn" aria-label="채팅만 보기"
-          title="작업 화면 닫기" onClick={closeStage}><CloseIcon /></button>
-      </header>
+      </button>
       {stageList && switchCount > 0 && !overlay && <Popover anchor={stageList} align="right" minWidth={194} adaptive focusWithin
         floating onClose={() => setStageList(null)}>
         <div className="office-task-options" role="dialog" aria-label="다른 진행 작업">
@@ -318,7 +340,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
       </Popover>}
       <div className="office-preview-content" inert={pip}>
         {current ? <Progress project={current} hidden={hidden || overlay || !!scopeMenu || engineOpen || !!taskMenu || !!stageList || !!comparing || routingMenu} run={stagedRun} officeScope={!stage?.direct} />
-        : <LeadWorkspace runs={runs} turns={turns} projects={projects} direct={directProjects}
+        : <LeadWorkspace profile={profile} runs={runs} turns={turns} projects={projects} direct={directProjects}
             onOpen={(project, source, run) => {
               if (run) openStage(run, source);
               else openDirectStage(project, source);
