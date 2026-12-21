@@ -96,7 +96,6 @@
 }
 @media (width < 760px) {
   .shell { --drop-nav-top: 53px; }
-  .shell[data-view=work] .tb-spaces :is(span, svg:last-child) { display: none; }
   .shell[data-view=work] .tb-spaces { min-width: 34px; padding-inline: 6px; justify-content: center; }
   .drop-navigator .drop-nav-search input { font-size: 16px; }
 }

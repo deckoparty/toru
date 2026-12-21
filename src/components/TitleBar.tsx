@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import { inTauri } from '../lib/bridge';
-import { BackIcon, GearIcon } from './Icons';
+import { ToolbarIcon } from './ToolbarIcon';
+import { BackIcon } from './Icons';
 import { UsageControl } from './UsageBar';
 
 type WinAction = 'min' | 'max' | 'close';
@@ -40,7 +41,7 @@ export function TitleBar({ title, navigation, workspaceRef, onBack, backTo = '�
       <div className="tb-right" data-tauri-drag-region>
         <span ref={workspaceRef} className="tb-workspace-slot" />
         <UsageControl onOpenChange={onUsageOverlay} />
-        <button type="button" className="tb-nav tb-settings" title="앱 설정" aria-label="설정" aria-haspopup="dialog" onClick={onSettings}><GearIcon /><span>설정</span></button>
+        <button type="button" className="iconbtn tb-settings" title="앱 설정" aria-label="설정" aria-haspopup="dialog" onClick={onSettings}><ToolbarIcon name="settings" /></button>
         {inTauri && (
           <div className="wincontrols">
             <button type="button" aria-label="최소화" title="최소화" onClick={() => run('min')}>

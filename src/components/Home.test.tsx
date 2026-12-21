@@ -29,7 +29,9 @@ describe('작업실', () => {
       expect(home).not.toContain('작업 공간</button>');
       expect(home).toContain('모델 선택');
       const usage = renderToStaticMarkup(<UsageControl />);
-      expect(usage).toContain('사용량 보기</span>');
+      expect(usage).toContain('aria-label="사용량 보기');
+      expect(usage).not.toContain('>사용량 보기<');
+      expect(usage).toContain('toolbar-icon');
       expect(usage).not.toContain('실행기 선택');
     } finally {
       vi.unstubAllGlobals();

@@ -21,6 +21,7 @@
   align-items: stretch; overflow: hidden; background: transparent; border: 0;
 }
 .office-desk .office-thread.fresh { align-items: center; overflow: auto; }
+.office-desk .office-thread.resizing { overflow: visible; }
 .office-start {
   width: min(600px, calc(100% - 56px)); margin: auto;
   padding-block: clamp(20px, 4dvh, 44px) clamp(40px, 12dvh, 112px);
@@ -121,7 +122,7 @@
   .with-stage:not(.with-canvas) .office-preview[data-lead] { border-inline-end: 1px solid var(--hair); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .with-canvas[data-motion] .office-start,
+  .office-desk[data-motion]:not(.with-stage) .office-start > :is(.office-presence, h1),
   .with-stage[data-motion] .lead-workspace > section {
     animation: lead-arrive 240ms ease-out;
   }
@@ -234,11 +235,6 @@
   .office-task-actions .iconbtn { width: 44px; }
   .office-stage-secondary, .office-preview-title .iconbtn { min-height: 44px; min-width: 44px; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .office-preview { animation: office-stage-in 145ms ease-out; }
-  @keyframes office-stage-in { from { opacity: .66; } to { opacity: 1; } }
-}
-
 .office-engine-control { display: inline-flex; align-items: center; gap: 3px; background: none; border: 0; color: var(--dim); padding: 2px; min-height: 32px; }
 .office-engine-control svg { width: 12px; height: 12px; transform: rotate(90deg); }
 @media (pointer: coarse) { .office-engine-control { min-height: 44px; } }
