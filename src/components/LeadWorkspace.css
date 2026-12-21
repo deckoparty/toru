@@ -1,0 +1,21 @@
+.lead-workspace {
+  flex: 1; min-height: 0; overflow: auto; padding: clamp(14px, 3vw, 32px);
+  background: var(--bg); border: 1px solid var(--hair); border-radius: 10px;
+  color: var(--text); overflow-wrap: anywhere; font-size: 14px; line-height: 1.6;
+}
+.lead-workspace section + section { border-top: 1px solid var(--hair); margin-top: 24px; padding-top: 20px; }
+.lead-workspace h2 { margin: 0 0 10px; font-size: 16px; font-weight: 650; }
+.lead-workspace article { margin-top: 15px; }
+.lead-workspace h3 { font-size: 14px; font-weight: 600; margin: 4px 0; }
+.lead-workspace p { color: var(--dim); margin: 4px 0; }
+.lead-output { margin-top: 12px; white-space: pre-wrap; }
+.lead-workspace button {
+  display: flex; align-items: center; gap: 10px; min-height: 46px; width: 100%; padding: 8px;
+  text-align: start; border: none; border-radius: 6px; background: transparent; color: inherit;
+}
+.lead-workspace button:hover { background: var(--side); }
+.lead-workspace button > span:not(.lead-state) { min-width: 0; flex: 1; }
+.lead-workspace button small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); }
+.lead-workspace button > svg:last-child { width: 14px; color: var(--dim); }
+.lead-state { color: var(--dim); font-size: 12px; white-space: nowrap; }
+.lead-state[data-live] { color: var(--accent); }

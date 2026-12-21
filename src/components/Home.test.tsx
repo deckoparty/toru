@@ -1,5 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { LeadWorkspace } from './LeadWorkspace';
+import type { OfficeRun } from '../lib/officeRuns';
+import { OfficeDesk } from './OfficeDesk';
 import { Home, chooseScope, sessionsInScope } from './Home';
 import { canCreateSpace, NewSessionDialog } from './NewSession';
 import type { Project } from '../types';
@@ -16,6 +19,33 @@ const b = project('2', 's', '서울 OFFICE 행사', 3);
 const c = project('3', 't', '서울 Office 제안서', 2);
 
 describe('작업실', () => {
+  it('offers a workspace from main chat before any drop has run', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    try {
+      const home = renderToStaticMarkup(<OfficeDesk hidden={false} overlay={false}
+        onDrops={vi.fn()} onNew={vi.fn()} onPersona={vi.fn()} onEngines={vi.fn()} />);
+      expect(home).toContain('작업 공간</button>');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('shows direct work without a drop, even alongside a delegated task', () => {
+    const main: OfficeRun = { id: 'main', project: null, title: '', request: '계획 정리', provider: 'claude',
+      state: 'running', at: '', answer: '첫 단계' };
+    const render = (runs: OfficeRun[], projects: Project[] = []) => renderToStaticMarkup(
+      <LeadWorkspace turns={[]} runs={runs} projects={projects} direct={[]} onOpen={vi.fn()} />);
+    expect(render([])).toContain('새 요청을 기다리고 있어요.');
+    const alone = render([main]);
+    expect(alone).toContain('직접 처리 · 진행 중');
+    expect(alone).toContain('첫 단계');
+    expect(alone).not.toContain('방울별 작업');
+    const both = render([main, { ...main, id: 'other', project: a.id, request: '일정 확인' }], [a]);
+    expect(both).toContain('계획 정리');
+    expect(both).toContain('일정 확인');
+    expect(render([{ ...main, state: 'done' }])).toContain('최근 작업 · 완료');
+  });
+
   it('leaves the empty library as a list with an explicit creation action', () => {
     const home = renderToStaticMarkup(<Home onAsk={() => {}} onNew={() => {}} />);
     expect(home).toContain('내 방울</h1>');
