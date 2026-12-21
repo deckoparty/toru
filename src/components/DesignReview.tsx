@@ -85,7 +85,7 @@ export function DesignStage({ target, projectName, design, onClose, expand }: {
       <div className="design-head-actions">
         <span className="design-source" title={projectName}>{projectName}</span>
         {expand && <button type="button" className="design-secondary design-expand" aria-pressed={expand.full}
-          onClick={expand.toggle}><ScreenIcon />{expand.full ? '대화 함께 보기' : '크게 보기'}</button>}
+          onClick={expand.toggle}><ScreenIcon />{expand.full ? '기본 크기' : '크게 보기'}</button>}
       </div>
     </header>
     <div className="design-stage-scroll">

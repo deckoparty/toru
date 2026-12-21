@@ -319,8 +319,9 @@ export default function App() {
   const sectionName = (id: string) => data.sections.find((s) => s.id === id)?.name ?? '';
   const inWork = view === 'work' && !!project;
   const stageVisible = stageOpen || compareOpen;
-  const stageOnly = stageVisible && (stageNarrow || compareOpen && !!dropDesign?.full);
-  const docked = !compact && !dropPinned && !stageOnly && stageVisible && (rail ?? (!focusFreshChat && today.length > 1));
+  const stacked = stageVisible && stageNarrow;
+  const wideDesign = compareOpen && !!dropDesign?.full;
+  const docked = !compact && !dropPinned && !stacked && !wideDesign && stageVisible && (rail ?? (!focusFreshChat && today.length > 1));
   const panelOpen = docked || !!sessions;
   // Do not interrupt a user dialog with an agent's information prompt.
   const modal = ask ? 'confirm' : newSpace !== null ? 'new' : settings ? 'settings' : inWork && project.ask?.length ? 'information' : null;
@@ -402,14 +403,14 @@ export default function App() {
         <Home hidden={view !== 'library'} headingRef={libraryHeading} searchRef={librarySearch} onNew={startNew} onAsk={setAsk} />
         <SectionWorkspace hidden={view !== 'office-section'} overlay={overlay} />
         {inWork ? (
-          <div className={`app${docked ? ' with-rail' : ''}${!stageVisible ? ' chat-expanded' : stageOnly ? ' drop-stage-only' : ''}`}>
+          <div className={`app${docked ? ' with-rail' : ''}${!stageVisible ? ' chat-expanded' : stacked ? ' drop-stacked' : wideDesign ? ' wide-stage' : ''}`}>
             {docked && sessionList}
             <main className="center" hidden={!stageVisible} aria-label={`${project.name} 작업 화면`}>
               {currentDesign && dropDesign && <DesignStage key={dropDesign.target.id} target={dropDesign.target} projectName={project.name}
                 design={currentDesign.design} onClose={closeDropDesign}
                 expand={stageNarrow ? undefined : { full: !!dropDesign.full, toggle: () => setDropDesign(d => d && ({...d,full: !d.full})) }} />}
               {stageOpen && !compareOpen && stageNarrow && <header className="drop-stage-navigation">
-                <button ref={dropStageReturn} className="office-stage-secondary stage-back" type="button" aria-label="채팅만 보기" onClick={closeDropStage}><BackIcon />대화</button>
+                <button ref={dropStageReturn} className="office-stage-secondary stage-back" type="button" aria-label="채팅만 보기" onClick={closeDropStage}><BackIcon />채팅만 보기</button>
                 {workingDrop && <button className="office-stage-secondary" type="button" onClick={() => useStore.getState().stop(project.id)}><StopIcon />이 작업 중지</button>}
               </header>}
               <div className="drop-stage-live" hidden={compareOpen}>
@@ -418,7 +419,7 @@ export default function App() {
             </main>
             <Chat project={project} onEngineOverlay={setEngineOverlay} onEngineSettings={() => setSettings('engines')}
               onCompare={(target,trigger) => { setFreshDrop(null); setDropDesign({target,trigger}); }}
-              onPersona={() => setSettings('agent')} stageOpen={stageVisible} hidden={stageOnly} focusOnOpen={focusFreshChat && !modal}
+              onPersona={() => setSettings('agent')} stageOpen={stageVisible} focusOnOpen={focusFreshChat && !modal}
               stageToggleRef={dropStageToggle} onStageToggle={compareOpen ? closeDropDesign : stageOpen ? closeDropStage : openDropStage} />
           </div>
         ) : null}

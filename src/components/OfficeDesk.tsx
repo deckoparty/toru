@@ -132,17 +132,16 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
     return () => cancelAnimationFrame(frame);
   }, [hidden]);
 
-  const chatHidden = comparing ? small || !!designView?.full : movingStage && expanded;
   const pip = movingStage && !comparing && !expanded;
   useLayoutEffect(() => {
-    if (!userFollowing || !scroll.current || !content.current || hidden || chatHidden) return;
+    if (!userFollowing || !scroll.current || !content.current || hidden) return;
     const el = scroll.current;
     const follow = () => { el.scrollTo({ top: el.scrollHeight }); syncConversationFade(el); };
     follow();
     const ro = new ResizeObserver(follow);
     ro.observe(content.current);
     return () => ro.disconnect();
-  }, [hidden, userFollowing, empty, chatHidden, pip]);
+  }, [hidden, userFollowing, empty, stageVisible, pip]);
 
   const closeDesign = () => {
     const trigger = designView?.trigger;
@@ -272,7 +271,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
   const presence = <ConversationPresence profile={profile} mood={mood} hero={empty} status={statusLabel} settings={onPersona}
     aside={!stageVisible && <button ref={watchButton} type="button"
       className="office-task-action" onClick={e => openLead(e.currentTarget)}><ScreenIcon />작업 공간</button>} />;
-  return <main hidden={hidden} className={'office-desk' + (comparing ? ' with-stage' : pip ? ' with-pip' : '') + (chatHidden ? ' stage-full' : '')} aria-label="메인 대화">
+  return <main hidden={hidden} className={'office-desk' + (pip ? ' with-pip' : stageVisible ? ' with-stage' : '') + (comparing && designView?.full ? ' wide-stage' : '')} aria-label="메인 대화">
     {designView && comparing && <DesignStage key={designView.target.id} target={designView.target} projectName={comparing.project.name}
       design={comparing.design} onClose={closeDesign}
       expand={small ? undefined : { full: !!designView.full, toggle: () => setDesignView(d => d && ({...d, full: !d.full})) }} />}
@@ -322,7 +321,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
               stageClose.current?.focus({ preventScroll: true });
             }} />}
     </section>}
-    <section hidden={chatHidden} className={`chat office-thread${empty ? ' fresh' : ''}`} aria-label="메인 대화와 작업">
+    <section className={`chat office-thread${empty ? ' fresh' : ''}`} aria-label="메인 대화와 작업">
       {empty ? <div className="office-start">
         {presence}
         <h1>{welcomePrompt}</h1>
@@ -351,7 +350,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
                 onCompare={(target,trigger) => { setTaskMenu(undefined); setStageList(null); setDesignView({target,trigger}); }}
                 onStop={stopOffice} onResume={resumeOffice} onPrepare={prepareReview} />)}</ul>
               {turn.proposals?.map(item=><OfficeRoutingCard key={item.id} turn={turn.id} item={item} projects={projects}
-                onMenu={setRoutingMenu} blockMenu={hidden || chatHidden || overlay || !!scopeMenu || engineOpen || !!taskMenu}
+                onMenu={setRoutingMenu} blockMenu={hidden || overlay || !!scopeMenu || engineOpen || !!taskMenu}
                 onComplete={byKeyboard => { if (byKeyboard) requestAnimationFrame(() => field.current?.focus({preventScroll:true})); }} />)}
             </article>)}
             {!turns.length && <p className="office-detached-empty">현재 작업 화면을 보면서 새 일을 맡길 수 있어요.</p>}
@@ -366,7 +365,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
         {draft}
       </>}
     </section>
-    {scopeMenu && !hidden && !chatHidden && <Popover anchor={scopeMenu} onClose={() => setScopeMenu(null)} minWidth={246} focusWithin>
+    {scopeMenu && !hidden && <Popover anchor={scopeMenu} onClose={() => setScopeMenu(null)} minWidth={246} focusWithin>
       <div className="office-project-picker">
         <label><SearchIcon /><input type="search" aria-label="방울 찾기" value={scopeFilter} onChange={e => setScopeFilter(e.target.value)}
           placeholder="방울 찾기" /></label>

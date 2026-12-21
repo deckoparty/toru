@@ -63,7 +63,6 @@ function ChatList({ project, anchor, close, remove, select, busy }: {
 
 interface ChatProps {
   project: Project;
-  hidden: boolean;
   stageOpen: boolean;
   focusOnOpen?: boolean;
   stageToggleRef: RefObject<HTMLButtonElement | null>;
@@ -78,7 +77,7 @@ export function Chat(props: ChatProps) {
   return <Conversation key={props.project.id} {...props} />;
 }
 
-function Conversation({ project, hidden, stageOpen, focusOnOpen, stageToggleRef, onStageToggle, onPersona, onEngineOverlay, onEngineSettings, onCompare }: ChatProps) {
+function Conversation({ project, stageOpen, focusOnOpen, stageToggleRef, onStageToggle, onPersona, onEngineOverlay, onEngineSettings, onCompare }: ChatProps) {
   const { send, stop, running, settings, newChat, openChat, deleteChat } = useStore();
   const id = currentDraftId(project);
   const { text, pending, sending, notice } = useDraft(id);
@@ -115,18 +114,18 @@ function Conversation({ project, hidden, stageOpen, focusOnOpen, stageToggleRef,
   };
   const lastUser = project.messages.findLast(m => m.role === 'user');
   useLayoutEffect(() => {
-    if (hidden || !viewport.current) return;
+    if (!viewport.current) return;
     const prior = getConversationPosition(id);
     following.current = prior?.follow ?? true;
     setAway(!following.current);
     viewport.current.scrollTop = following.current ? viewport.current.scrollHeight : prior?.top ?? 0;
     syncConversationFade(viewport.current);
     lastUserSeen.current = lastUser?.id;
-  }, [id, hidden]);
+  }, [id]);
   useLayoutEffect(() => {
-    if (!hidden && lastUserSeen.current !== lastUser?.id) latest();
+    if (lastUserSeen.current !== lastUser?.id) latest();
     lastUserSeen.current = lastUser?.id;
-  }, [id, hidden, lastUser?.id]);
+  }, [id, lastUser?.id]);
   useLayoutEffect(() => { if (!active) setStopping(false); }, [active]);
   useLayoutEffect(() => {
     const el = viewport.current!;
@@ -199,7 +198,7 @@ function Conversation({ project, hidden, stageOpen, focusOnOpen, stageToggleRef,
     field.current?.focus();
   };
   return (
-    <section className={`chat office-thread direct-chat${hero ? ' direct-welcome' : ''}${over ? ' dropping' : ''}`} hidden={hidden} aria-label="대화"
+    <section className={`chat office-thread direct-chat${hero ? ' direct-welcome' : ''}${over ? ' dropping' : ''}`} aria-label="대화"
       onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(!sending); } }}
       onDragLeave={e => { if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setOver(false); }}
       onDrop={e => { e.preventDefault(); setOver(false); add([...e.dataTransfer.files]); }}
