@@ -156,7 +156,7 @@ export function Home({ hidden, headingRef, searchRef, onNew, onAsk }: Props) {
     <main className="office-home" hidden={hidden} aria-labelledby="spaces-heading" id="space-library">
       {welcome ? <div className="home-board desk-zero">
         <header className="desk-head">
-          <h1 ref={headingRef} tabIndex={-1} id="spaces-heading">방울 목록</h1>
+          <h1 ref={headingRef} tabIndex={-1} id="spaces-heading">내 방울</h1>
           {!!data.sections.length && <button className="desk-quiet" onClick={() => setManage(true)}>섹션 관리</button>}
         </header>
         <section className="desk-blank" aria-labelledby="space-empty-heading">
@@ -166,7 +166,7 @@ export function Home({ hidden, headingRef, searchRef, onNew, onAsk }: Props) {
         </section>
       </div> : <div className={manage ? 'home-board manage-only' : 'home-board'}>
         <header className="desk-head">
-          <h1 ref={headingRef} tabIndex={-1} id="spaces-heading">{manage ? '섹션 관리' : '방울 목록'}</h1>
+          <h1 ref={headingRef} tabIndex={-1} id="spaces-heading">{manage ? '섹션 관리' : '내 방울'}</h1>
           {manage ? <button className="desk-quiet" onClick={() => { edit(null); setManage(false); }}>목록으로</button>
             : <NewDropAction onClick={() => onNew(section)} />}
         </header>
@@ -197,7 +197,7 @@ export function Home({ hidden, headingRef, searchRef, onNew, onAsk }: Props) {
               </>}
           </div>)}
         </nav>
-        {!manage && <section className="desk-main" aria-label="방울 목록">
+        {!manage && <section className="desk-main" aria-label="내 방울">
             <div className="desk-tools">
               <div className="desk-filter">
                 <label>
