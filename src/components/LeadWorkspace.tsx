@@ -1,3 +1,6 @@
+import type { AgentProfile } from '../lib/persona';
+import { PersonalAgent } from './PersonalAgent';
+import { welcomePrompt } from './ConversationParts';
 import type { Project } from '../types';
 import { officeStatus, type OfficeRun, type OfficeTurn } from '../lib/officeRuns';
 import { safeOfficeNote } from '../lib/workPulse';
@@ -6,6 +9,7 @@ import { ProjectMark } from './ProjectMark';
 import './LeadWorkspace.css';
 
 interface Props {
+  profile: AgentProfile;
   turns: OfficeTurn[];
   runs: OfficeRun[];
   projects: Project[];
@@ -15,7 +19,7 @@ interface Props {
 
 const active = (run: OfficeRun) => run.state === 'running' || run.state === 'queued';
 
-export function LeadWorkspace({ turns, runs, projects, direct, onOpen }: Props) {
+export function LeadWorkspace({ profile, turns, runs, projects, direct, onOpen }: Props) {
   const own = runs.filter(r => r.project === null);
   const current = own.filter(active);
   const latest = own.filter(r => !active(r)).at(-1);
@@ -30,11 +34,16 @@ export function LeadWorkspace({ turns, runs, projects, direct, onOpen }: Props) 
   for (const [id, run] of assigned) if (active(run)) working.add(id);
   const ordered = [...projects].sort((a, b) => Number(working.has(b.id)) - Number(working.has(a.id)));
 
+  if (!turns.length && !runs.length && !projects.length) {
+    return <div className="lead-welcome" role="img" aria-label={welcomePrompt}>
+      <PersonalAgent profile={profile} size="presence" reactive />
+    </div>;
+  }
+  const summary = turns.at(-1)?.summary;
   return <div className="lead-workspace" tabIndex={0}>
-    <section aria-label="메인 에이전트">
-      <h2>메인 에이전트</h2>
-      {!current.length && <p role="status">{working.size ? `방울 ${working.size}개에서 작업 중이에요.`
-        : pending.length ? '작업 배정을 확인해 주세요.' : '새 요청을 기다리고 있어요.'}</p>}
+    {(own.length > 0 || summary || working.size > 0) && <section aria-label="메인 에이전트">
+      {!current.length && working.size > 0 && <p role="status">방울 {working.size}개에서 작업 중이에요.</p>}
+      {summary && <p>{summary}</p>}
       {(current.length ? current : latest ? [latest] : []).map(run => {
         const note = safeOfficeNote(run.state, run.note);
         return <article key={run.id}>
@@ -46,7 +55,7 @@ export function LeadWorkspace({ turns, runs, projects, direct, onOpen }: Props) 
           {run.answer && <div className="lead-output" dir="auto">{run.answer}</div>}
         </article>;
       })}
-    </section>
+    </section>}
     {!!pending.length && <section aria-label="배정 대기"><h2>배정 대기</h2>
       {pending.map(item => <p key={item.id}>{item.request}</p>)}
     </section>}
