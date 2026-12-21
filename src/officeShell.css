@@ -77,6 +77,8 @@
   padding: 4px 9px; font-size: 13px; font-weight: 600;
 }
 .tb-nav svg { flex: none; }
+.tb-workspace-slot { display: contents; }
+.tb-workspace-slot svg { width: 16px; height: 16px; }
 .tb-nav:hover, .tb-nav:focus-visible { color: var(--accent); background: var(--accent-wash); }
 .tb-spaces svg:last-child { width: 12px; height: 12px; transform: rotate(90deg); }
 .tb-spaces[aria-expanded=true] svg:last-child { transform: rotate(-90deg); }

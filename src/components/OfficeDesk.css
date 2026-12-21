@@ -255,7 +255,6 @@
 .conversation-scope[data-scoped], .conversation-scope[data-scoped]:hover {
   background: color-mix(in srgb, var(--accent-wash) 73%, transparent);
 }
-.conversation-presence-aside { position: absolute; inset: 7px clamp(10px, 2vw, 24px) auto auto; }
 .conversation-attachments { display: flex; flex-wrap: wrap; gap: 4px; margin-block-start: 7px; color: var(--dim); }
 .conversation-attachments > span { display: inline-flex; align-items: center; max-width: 100%; overflow-wrap: anywhere; white-space: normal;
   gap: 4px; padding: 3px 6px; border-radius: 6px; background: var(--raise); font-size: 12px; }

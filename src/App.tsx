@@ -121,6 +121,7 @@ function OfficeRecovery({ retry }: { retry: () => Promise<void> }) {
 
 export default function App() {
   const { ready, loadError, init, data, running, view, workFrom, activeId, settings: preferences, goHome, goLibrary, openSession, openOfficeSection, deleteSession, renameSession, browserFocus, dismissAsk } = useStore();
+  const [workspaceHost, setWorkspaceHost] = useState<HTMLSpanElement | null>(null);
   const [usageOverlay, setUsageOverlay] = useState(false);
   const [engineOverlay, setEngineOverlay] = useState(false);
   const [newSpace, setNewSpace] = useState<{ section?: string; target?: 'folder' } | null>(null);
@@ -355,7 +356,7 @@ export default function App() {
     }}>
       <SpaceBrandRuntime />
       <div className="shell-context" inert={!!modal || dropDrawer || undefined}>
-        <TitleBar onUsageOverlay={setUsageOverlay}
+        <TitleBar onUsageOverlay={setUsageOverlay} workspaceRef={setWorkspaceHost}
           onBack={view !== 'home' ? backToList ? goLibrary : goHome : undefined}
           backTo={backToList ? '내 방울' : '대화'}
           onSettings={() => { setSessions(null); setMenu(null); setSettings('general'); }}
@@ -399,7 +400,7 @@ export default function App() {
           </>}
         />
 
-        <OfficeDesk hidden={view !== 'home'} overlay={overlay} navigatorPinned={dropPinned} onDrops={showDropNav} onPersona={() => setSettings('agent')} onEngines={() => setSettings('engines')} onNew={() => startNew(undefined, 'folder')} />
+        <OfficeDesk workspaceHost={workspaceHost} hidden={view !== 'home'} overlay={overlay} navigatorPinned={dropPinned} onDrops={showDropNav} onPersona={() => setSettings('agent')} onEngines={() => setSettings('engines')} onNew={() => startNew(undefined, 'folder')} />
         <Home hidden={view !== 'library'} headingRef={libraryHeading} searchRef={librarySearch} onNew={startNew} onAsk={setAsk} />
         <SectionWorkspace hidden={view !== 'office-section'} overlay={overlay} />
         {inWork ? (
