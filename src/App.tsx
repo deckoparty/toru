@@ -15,6 +15,7 @@ import { APP_NAME } from './lib/brand';
 import { toruThemeStyle } from './lib/toruTheme';
 import { Settings, type ColorMode, type SettingsTab } from './components/Settings';
 import { NewSessionDialog } from './components/NewSession';
+import { SectionWorkspace } from './components/SectionWorkspace';
 import { NewDropAction } from './components/NewDropAction';
 import { Confirm, type Ask } from './components/Confirm';
 import { AskDialog } from './components/AskDialog';
@@ -119,7 +120,7 @@ function OfficeRecovery({ retry }: { retry: () => Promise<void> }) {
 }
 
 export default function App() {
-  const { ready, loadError, init, data, running, view, workFrom, activeId, settings: preferences, goHome, goLibrary, openSession, deleteSession, renameSession, browserFocus, dismissAsk } = useStore();
+  const { ready, loadError, init, data, running, view, workFrom, activeId, settings: preferences, goHome, goLibrary, openSession, openOfficeSection, deleteSession, renameSession, browserFocus, dismissAsk } = useStore();
   const [usageOverlay, setUsageOverlay] = useState(false);
   const [engineOverlay, setEngineOverlay] = useState(false);
   const [newSpace, setNewSpace] = useState<{ section?: string; target?: 'folder' } | null>(null);
@@ -152,7 +153,7 @@ export default function App() {
   const stageRoomy = useNarrow('(min-width: 960px)');
   const wideDrop = useNarrow(`(width >= ${DROP_NAV_DOCK_WIDTH}px)`);
   const prevWideDrop = useRef(wideDrop);
-  const dropNav = dropNavigatorPresentation(view !== 'library', wideDrop, dropDock, dropOverlay);
+  const dropNav = dropNavigatorPresentation(view !== 'library' && view !== 'office-section', wideDrop, dropDock, dropOverlay);
   const dropPinned = dropNav.open && dropNav.placement === 'dock';
   const dropDrawer = dropNav.open && dropNav.placement === 'overlay';
   const setPreferredDock = (visible: boolean) => {
@@ -323,7 +324,7 @@ export default function App() {
   const panelOpen = docked || !!sessions;
   // Do not interrupt a user dialog with an agent's information prompt.
   const modal = ask ? 'confirm' : newSpace !== null ? 'new' : settings ? 'settings' : inWork && project.ask?.length ? 'information' : null;
-  const backToList = inWork && workFrom === 'library';
+  const backToList = view === 'office-section' || inWork && workFrom === 'library';
   const overlay = !!(modal || menu || sessions || dropDrawer || usageOverlay || engineOverlay);
   const closeModal = () => {
     if (modal === 'confirm') { setAsk(null); closePrompt.current = false; }
@@ -358,7 +359,7 @@ export default function App() {
           backTo={backToList ? '방울 목록' : '대화'}
           onSettings={() => { setSessions(null); setMenu(null); setSettings('general'); }}
           navigation={<>
-            {view !== 'library' && <button ref={dropToggle} type="button" className="tb-nav tb-spaces" aria-label="방울 목록"
+            {view !== 'library' && view !== 'office-section' && <button ref={dropToggle} type="button" className="tb-nav tb-spaces" aria-label="방울 목록"
               aria-expanded={dropNav.open} aria-controls="drop-navigator" aria-haspopup={wideDrop ? undefined : 'dialog'}
               aria-keyshortcuts="Meta+k Control+k" onClick={e => dropNav.open ? closeDropNav() : showDropNav(e.currentTarget)}>
               <SpaceListIcon /><span>방울 목록</span>
@@ -375,7 +376,7 @@ export default function App() {
             </>}
           </>}
           title={inWork && <>
-            {sectionName(project.sectionId) && <span className="tb-section">{sectionName(project.sectionId)}</span>}
+            {sectionName(project.sectionId) && <button type="button" className="tb-nav tb-section" aria-label="이 섹션의 대화 세션 보기" onClick={() => openOfficeSection(project.sectionId, project.id)}>{sectionName(project.sectionId)}</button>}
             <ProjectMark space={project} size={19} />
             <EditableText key={project.id} as="h1" value={project.name} onSave={(v) => renameSession(project.id, v)} />
             <button type="button" className="iconbtn" title="방울 관리" aria-label="방울 관리" aria-expanded={!!menu}
@@ -399,6 +400,7 @@ export default function App() {
 
         <OfficeDesk hidden={view !== 'home'} overlay={overlay} navigatorPinned={dropPinned} onDrops={showDropNav} onPersona={() => setSettings('agent')} onEngines={() => setSettings('engines')} onNew={() => startNew(undefined, 'folder')} />
         <Home hidden={view !== 'library'} headingRef={libraryHeading} searchRef={librarySearch} onNew={startNew} onAsk={setAsk} />
+        <SectionWorkspace hidden={view !== 'office-section'} overlay={overlay} />
         {inWork ? (
           <div className={`app${docked ? ' with-rail' : ''}${!stageVisible ? ' chat-expanded' : stageOnly ? ' drop-stage-only' : ''}`}>
             {docked && sessionList}

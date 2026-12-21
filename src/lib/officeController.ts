@@ -8,6 +8,7 @@ import type { RunUsage } from './usage';
 import { spaceIdentityFor } from './spaceIdentity';
 import { designGuide, finishDesign } from './designComparison';
 import { planConversation, type RoutingPlan } from './officeRouting';
+import { sectionWorkPlan, type SectionWorkScope } from './sectionSessions';
 
 type Snapshot = { data: OfficeData; ready: boolean; running: string[]; settings: Settings; installed: (provider: Provider) => boolean };
 interface IO {
@@ -181,15 +182,16 @@ export function createOffice(io: IO) {
       return initiallyRunning.filter(r => reachable.has(r.execution!));
     },
     reattach(ready: OfficeRun[]) { for (const r of ready) void execute(r, true); },
-    async submit(text: string, selection?: string | null, attachments: File[] = [], webSearch = false) {
+    async submit(text: string, selection?: string | null, attachments: File[] = [], webSearch = false, section?: SectionWorkScope) {
       if (submitting) throw new Error('앞의 요청을 저장하는 중이에요.');
       if (!io.get().ready || !text.trim()) throw new Error('맡길 일을 적어 주세요.');
       if (text.length > 12_000) throw new Error('한 요청은 12,000자까지 보낼 수 있어요.');
+      if (section && (webSearch || attachments.length || selection !== undefined)) throw new Error('섹션 대화에는 텍스트만 보낼 수 있어요.');
       if (webSearch && (attachments.length || (selection !== undefined && selection !== GENERAL_SCOPE))) {
         throw new Error('웹 검색은 방울이나 첨부 없이 일반 대화에서만 사용할 수 있어요.');
       }
       const previous = io.get().data.office;
-      if (!webSearch && (selection === undefined || selection === GENERAL_SCOPE) && !attachments.length && asksForOfficeStatus(text)) {
+      if (!section && !webSearch && (selection === undefined || selection === GENERAL_SCOPE) && !attachments.length && asksForOfficeStatus(text)) {
         const id = io.issue('turn');
         const summary = summarizeOffice(previous);
         io.commit(d => { (d.office ??= []).push({ id, text: text.trim(), at: time(), runs: [], summary }); });
@@ -199,7 +201,8 @@ export function createOffice(io: IO) {
       // Search never sees project routing, file names, or previous chat data.
       const plan: RoutingPlan = webSearch
         ? { tasks: [{ mode: 'conversation', request: text.trim(), review: false }], holds: [] }
-        : planConversation(text, io.get().data.projects, previous, selection);
+        : section ? sectionWorkPlan(text, io.get().data, section)
+          : planConversation(text, io.get().data.projects, previous, selection);
       if (plan.invalid) throw new Error(plan.invalid === 'too-many' ? '한 번에 여섯 가지 일까지 맡길 수 있어요.' : '선택한 방울을 찾을 수 없어요.');
       if (attachments.length && (plan.holds.length || plan.tasks.length !== 1 || plan.tasks[0].review || plan.tasks[0].mode === 'conversation')) {
         throw new Error('첨부는 작업할 방울 하나를 정한 뒤 보내 주세요. 초안에 그대로 뒀어요.');
@@ -223,7 +226,7 @@ export function createOffice(io: IO) {
         const runs: OfficeRun[] = [];
         for (const [index,item] of plan.tasks.entries()) {
           const target = item.project ? io.get().data.projects.find(p=>p.id===item.project) : undefined;
-          if (item.project && !target) throw new Error('정리하던 방울을 찾을 수 없어요.');
+          if (item.project && (!target || section && target.sectionId !== section.sectionId)) throw new Error('정리하던 방울을 찾을 수 없어요.');
           const files = [];
           if (target) for (const file of attachments) files.push({ name:file.name, path:await saveAttachment(target.dir,file) });
           runs.push({

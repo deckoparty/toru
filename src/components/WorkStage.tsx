@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { browserUrl, inTauri, listFiles, type FileEntry } from '../lib/bridge';
 import { previewKind } from '../lib/preview';
-import { followStage, navigationAt, resolveStage, stageFiles, type Navigation, type Surface } from '../lib/workStage';
+import { followStage, navigationAt, receiptFiles, resolveStage, stageFiles, type Navigation, type Surface } from '../lib/workStage';
 import { useStore } from '../store';
 import type { Project } from '../types';
 import { ChevronIcon, ListIcon, ScreenIcon } from './Icons';
@@ -71,8 +71,8 @@ function useNavigation(projectId: string, busy: boolean, disabled?: boolean) {
   return shared || disabled ? null : page;
 }
 
-function Sources({ files, current, failed, select, officeScope }: {
-  files: FileEntry[]; current: Surface; failed: boolean; select: (s: Surface) => void; officeScope?: boolean;
+function Sources({ files, current, failed, select, officeScope, receiptOnly }: {
+  files: FileEntry[]; current: Surface; failed: boolean; select: (s: Surface) => void; officeScope?: boolean; receiptOnly?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const list = useRef<HTMLDivElement>(null);
@@ -96,7 +96,7 @@ function Sources({ files, current, failed, select, officeScope }: {
         }} />
       {!query && <>
         <button aria-current={current.kind === 'journal'} onClick={() => select({ kind: 'journal' })}>작업 기록</button>
-        {inTauri && <button aria-current={current.kind === 'browser'} onClick={() => select({ kind: 'browser' })}>{officeScope ? '공유 브라우저' : '브라우저'}</button>}
+        {inTauri && !receiptOnly && <button aria-current={current.kind === 'browser'} onClick={() => select({ kind: 'browser' })}>{officeScope ? '공유 브라우저' : '브라우저'}</button>}
       </>}
       {failed && <p role="status">파일 목록을 갱신하지 못했어요.</p>}
       {visible.length ? (
@@ -129,13 +129,18 @@ interface Props {
   journal: ReactNode;
   officeScope?: boolean;
   observation: string;
+  receiptOnly?: boolean;
+  receiptMayShowFiles?: boolean;
 }
 
-export function WorkStage({ project, busy, hidden, journal, officeScope, observation }: Props) {
+export function WorkStage({ project, busy, hidden, journal, officeScope, observation, receiptOnly, receiptMayShowFiles }: Props) {
   const [menu, setMenu] = useState<HTMLButtonElement | null>(null);
   const [pin, setPin] = useState<Surface | null>(null);
   const [showJournal, setShowJournal] = useState(false);
-  const { files, failed } = useStageFiles(project, busy, !!menu, hidden);
+  const filesAllowed = !receiptOnly || !!receiptMayShowFiles;
+  const { files: projectFiles, failed } = useStageFiles(project, busy, !!menu, hidden || !filesAllowed);
+  const files = useMemo(() => !filesAllowed ? [] : receiptOnly ? receiptFiles(project, projectFiles) : projectFiles,
+    [project, projectFiles, receiptOnly, filesAllowed]);
   const navigation = useNavigation(project.id, busy, officeScope);
   const focus = useStore(s => s.browserFocus);
   const previousFocus = useRef(focus);
@@ -198,7 +203,7 @@ export function WorkStage({ project, busy, hidden, journal, officeScope, observa
         </button>}
         {menu && !hidden && (
           <Popover anchor={menu} onClose={closeMenu}>
-            <Sources files={files} current={displayed} failed={failed} officeScope={officeScope}
+            <Sources files={files} current={displayed} failed={filesAllowed && failed} officeScope={officeScope} receiptOnly={receiptOnly}
               select={s => { setShowJournal(s.kind === 'journal'); if (s.kind !== 'journal') setPin(s); closeMenu(); }} />
           </Popover>
         )}

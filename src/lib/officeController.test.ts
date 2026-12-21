@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OfficeData, Project } from '../types';
 import type { ChatRequest } from './bridge';
 import { createOffice } from './officeController';
+import { sectionWorkThreads } from './sectionSessions';
 import { DEFAULT_PROFILE } from './persona';
 import type { Settings } from './settings';
 import type { Provider } from './providers';
@@ -39,6 +40,78 @@ beforeEach(() => {
   runChat.mockReset().mockResolvedValue();
   officeReceipt.mockReset().mockResolvedValue(false);
   readDesignImage.mockReset().mockRejectedValue(new Error('No verified image'));
+});
+
+describe('Section workspace', () => {
+  function fixture() {
+    const a = target('l', '덱코랜드');
+    const b = target('d', '덱코');
+    const c = target('t', '또르');
+    const other = target('school', '수업자료');
+    a.sectionId = b.sectionId = c.sectionId = 'projects';
+    other.sectionId = 'school';
+    const app = setup([a,b,c,other]);
+    app.data.sections = [{id:'projects',name:'프로젝트'},{id:'school',name:'수업'}];
+    return app;
+  }
+
+  it('routes three exact names, keeps the combined turn, and cancels only the selected execution', async () => {
+    const { api, data, tasks } = fixture();
+    const complete = new Map<string, (answer: string) => void>();
+    runChat.mockImplementation(req => new Promise<void>((resolve, reject) => {
+      req.onSession?.('fixture-' + req.project);
+      complete.set(req.project, answer => { req.onText?.(answer); resolve(); });
+      req.signal?.addEventListener('abort', () => reject(new Error('cancelled')), { once: true });
+    }));
+    const first = '덱코랜드 지도 수정.\n덱코 요금제 수정.\n또르 검색 화면 수정.';
+    await api.submit(first, undefined, [], false, { sectionId:'projects' });
+    expect(data.office?.[0].text).toBe(first);
+    expect(tasks().map(r=>[r.project,r.request,r.state])).toEqual([
+      ['l','덱코랜드 지도 수정.','running'],['d','덱코 요금제 수정.','running'],['t','또르 검색 화면 수정.','queued'],
+    ]);
+    await vi.waitFor(() => expect(runChat.mock.calls.map(([r])=>r.project)).toEqual(['projects/l','projects/d']));
+    api.stop(tasks()[0].id);
+    await vi.waitFor(() => expect(tasks().map(r=>r.state)).toEqual(['stopped','running','running']));
+    await vi.waitFor(() => expect(complete.has('projects/t')).toBe(true));
+    complete.get('projects/d')?.('가격 답변');
+    complete.get('projects/t')?.('검색 답변');
+    await vi.waitFor(() => expect(tasks().map(r=>r.state)).toEqual(['stopped','done','done']));
+    expect(sectionWorkThreads(data.projects,data.office ?? [],'school')).toEqual([]);
+    expect(sectionWorkThreads(data.projects,data.office ?? [],'projects').find(t=>t.projectId==='d')?.runs.map(r=>r.answer)).toEqual(['가격 답변']);
+    expect(sectionWorkThreads(data.projects,data.office ?? [],'projects').find(t=>t.projectId==='t')?.runs.map(r=>r.answer)).toEqual(['검색 답변']);
+    const prior = tasks()[1];
+    await api.submit('이어서 가격 문구를 다듬어 줘.', undefined, [], false, { sectionId:'projects',threadId:prior.id });
+    expect(tasks().at(-1)).toMatchObject({ project:'d',continueFrom:prior.id });
+    await vi.waitFor(() => expect(runChat.mock.calls.at(-1)?.[0]).toMatchObject({ project:'projects/d',provider:'claude',resume:prior.session }));
+    complete.get('projects/d')?.('후속 가격 답변');
+    await vi.waitFor(() => expect(tasks().at(-1)?.state).toBe('done'));
+    expect(sectionWorkThreads(data.projects,data.office ?? [],'projects').find(t=>t.id===prior.id)?.runs.map(r=>r.answer)).toEqual(['가격 답변','후속 가격 답변']);
+  });
+
+  it('refuses ambiguous, cross-section, and directly imported work before any request is saved or run', async () => {
+    const { api, data } = fixture();
+    const scope = { sectionId:'projects' };
+    for (const prompt of ['무슨 일이든 해 줘.', '덱코 자료를 정리. 수업자료 페이지 편집.', '덱코에 등록하고 C:\\personal\\draft.txt를 편집.']) {
+      await expect(api.submit(prompt, undefined, [], false, scope)).rejects.toThrow();
+    }
+    expect(runChat).not.toHaveBeenCalled();
+    expect(data.office).toBeUndefined();
+  });
+
+  it('does not route quoted or fenced names, or nest one project under a different receipt', async () => {
+    const { api, data, tasks } = fixture();
+    const scope = { sectionId:'projects' };
+    await api.submit("덱코 문구 '설명; 또르 수정'을 검토해 줘.", undefined, [], false, scope);
+    await vi.waitFor(() => expect(tasks()[0].state).toBe('done'));
+    expect(tasks().map(r=>r.project)).toEqual(['d']);
+    const fence = String.fromCharCode(96).repeat(3);
+    await expect(api.submit(fence + '\n또르 소스 변경\n' + fence, undefined, [], false, scope)).rejects.toThrow();
+    await expect(api.submit('또르 검색 화면 점검.', undefined, [], false, { ...scope,threadId:tasks()[0].id })).rejects.toThrow();
+    const continuation = { ...tasks()[0], id:'different', project:'t', continueFrom:tasks()[0].id };
+    const threads = sectionWorkThreads(data.projects,[...(data.office ?? []),{id:'bad',text:'not projected',at:'now',runs:[continuation]}],'projects');
+    expect(threads.find(t=>t.projectId==='t')?.runs.map(r=>r.id)).toEqual(['different']);
+    expect(threads.find(t=>t.projectId==='d')?.runs.map(r=>r.id)).toEqual([tasks()[0].id]);
+  });
 });
 
 describe('Office worker lifecycle', () => {

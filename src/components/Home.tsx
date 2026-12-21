@@ -119,7 +119,7 @@ interface Props {
 }
 
 export function Home({ hidden, headingRef, searchRef, onNew, onAsk }: Props) {
-  const { data, running, openSession, startWork, addSection, renameSection, deleteSection, moveSession, renameSession, deleteSession } = useStore();
+  const { data, running, openSession, openOfficeSection, startWork, addSection, renameSection, deleteSection, moveSession, renameSession, deleteSession } = useStore();
   const [picked, setPicked] = useState<string[]>([]);
   const [selecting, setSelecting] = useState(false);
   const [editing, edit] = useState<string | null>(null);
@@ -208,6 +208,7 @@ export function Home({ hidden, headingRef, searchRef, onNew, onAsk }: Props) {
                 </label>
                 {query && <IconButton label="검색 지우기" onClick={() => { setQuery(''); searchRef?.current?.focus(); }}><CloseIcon /></IconButton>}
               </div>
+              {group && !selecting && <button type="button" className="desk-open" onClick={() => openOfficeSection(group.id)}>작업 세션 열기</button>}
               {current.length > 0 || selecting ? <button type="button" className="desk-quiet" aria-pressed={selecting}
                 onClick={toggleSelection}>{selecting ? <CloseIcon /> : <SelectMarks />}{selecting ? '선택 끝내기' : '선택'}</button> : null}
             </div>

@@ -43,6 +43,23 @@ function editPath(event: Activity, dir: string, paths: Map<string, string>) {
   return paths.get(path);
 }
 
+/** Restrict an explicit receipt view to files seen in that run's edit events. */
+export function receiptFiles(project: Session, files: FileEntry[]) {
+  const publicFiles = files.filter(f => publicPreviewPath(f.path));
+  const paths = new Map(publicFiles.map(f => [f.path.toLowerCase(), f.path]));
+  const touched = new Set(project.activity.flatMap(event => {
+    const path = editPath(event, project.dir, paths);
+    return path ? [path] : [];
+  }));
+  // A path is not a saved snapshot. Don't show a file modified after the
+  // selected execution, or one whose modification predates that execution.
+  const first = project.activity[0];
+  const last = project.activity.at(-1);
+  const start = first ? Math.floor(Date.parse(first.at) / 1000) : NaN;
+  const end = last && (last.kind === 'done' || last.kind === 'error') ? Math.floor(Date.parse(last.at) / 1000) : Infinity;
+  return publicFiles.filter(f => touched.has(f.path) && f.modified >= start && f.modified <= end);
+}
+
 function autoFile(path: string) {
   return !/^(?:attachments\/|docs\/PROJECT\.md$)|(?:^|\/)(?:node_modules|target|dist|build|coverage|__pycache__)\//i.test(path)
     && !/(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|~\$.*)$/i.test(path)

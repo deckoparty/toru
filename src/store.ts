@@ -9,6 +9,7 @@ import { limitsFor, loadSettings, saveSettings, type Settings } from './lib/sett
 import { allowsDirect, conversationEngine, ENGINES, type EngineId } from './lib/providers';
 import { createOffice } from './lib/officeController';
 import { canReadOffice } from './lib/officeRuns';
+import type { SectionWorkScope } from './lib/sectionSessions';
 import { newSpaceIdentity, readSpaceIdentity, spaceIdentityFor, spaceIdentityKey } from './lib/spaceIdentity';
 
 export const uid = (p: string) => `${p}_${crypto.randomUUID()}`;
@@ -159,12 +160,14 @@ interface Store {
   setSettings: (s: Partial<Settings>) => void;
   init: () => Promise<void>;
   /** Home is the main conversation; the existing library and sessions remain. */
-  view: 'home' | 'work' | 'library';
+  view: 'home' | 'work' | 'library' | 'office-section';
+  officeSection: { id: string; projectId?: string } | null;
+  openOfficeSection: (id: string, projectId?: string) => void;
   workFrom: 'home' | 'library';
   activeId: string | null;
   goHome: () => void;
   goLibrary: () => void;
-  submitOffice: (text: string, selection?: string | null, files?: File[], webSearch?: boolean) => Promise<string>;
+  submitOffice: (text: string, selection?: string | null, files?: File[], webSearch?: boolean, section?: SectionWorkScope) => Promise<string>;
   resumeOffice: (id: string) => Promise<void>;
   stopOffice: (id: string) => void;
   resolveProposal: (turn: string, proposal: string, project?: string) => Promise<void>;
@@ -255,7 +258,7 @@ export const useStore = create<Store>((set, get) => {
   });
 
   const openWork = (activeId: string) => set(s => ({
-    view: 'work', activeId, workFrom: s.view === 'work' ? s.workFrom : s.view,
+    view: 'work', activeId, workFrom: s.view === 'work' ? s.workFrom : s.view === 'office-section' ? 'library' : s.view,
   }));
   let opening: Promise<void> | undefined;
 
@@ -342,6 +345,12 @@ export const useStore = create<Store>((set, get) => {
       return opening ??= loadOffice().finally(() => { opening = undefined; });
     },
 
+    officeSection: null,
+    openOfficeSection(id, projectId) {
+      const data = get().data;
+      if (!data.sections.some(s => s.id === id)) return;
+      set({ view: 'office-section', officeSection: { id, projectId: data.projects.some(p => p.id === projectId && p.sectionId === id) ? projectId : undefined } });
+    },
     goHome: () => set({ view: 'home' }),
     goLibrary: () => set({ view: 'library' }),
     submitOffice: office.submit,

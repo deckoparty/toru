@@ -63,11 +63,12 @@ function WorkNarrative({ pulse, run, prior }: { pulse: WorkPulse; run?: OfficeRu
   </section>;
 }
 
-export function Progress({ project, hidden, run, officeScope }: { project: Project; hidden?: boolean; run?: OfficeRun; officeScope?: boolean }) {
+export function Progress({ project, hidden, run, officeScope, receiptOnly }: { project: Project; hidden?: boolean; run?: OfficeRun; officeScope?: boolean; receiptOnly?: boolean }) {
   const projectBusy = useStore((s) => s.running.includes(project.id));
   const busy = officeScope ? run?.state === 'running' : projectBusy;
   const scoped = useMemo(() => observedRequest(project.activity, run, officeScope), [project.activity, run?.execution, officeScope]);
   const stageProject = useMemo(() => officeScope ? { ...project, activity: scoped } : project, [officeScope, project, scoped]);
+  const receiptMayShowFiles = !!run?.execution && project.activity.at(-1)?.req === run.execution;
   const prior = useMemo(() => officeScope ? [] : previousPulses(project.activity), [officeScope, project.activity]);
   const latestAnswer = project.messages.at(-1)?.role === 'assistant';
   const pulse = workPulse(scoped, busy, run, !officeScope && latestAnswer, !officeScope && !!project.ask?.length);
@@ -76,6 +77,6 @@ export function Progress({ project, hidden, run, officeScope }: { project: Proje
   // Opening a previous view or reconnecting cannot retain a hand-selected
   // artifact from a different run, even when both jobs use the same Drop.
   return <WorkStage key={project.id + ':' + (run?.execution ?? run?.id ?? 'drop')} project={stageProject}
-    busy={busy} hidden={hidden} officeScope={officeScope} observation={context}
+    busy={busy} hidden={hidden} officeScope={officeScope} observation={context} receiptOnly={receiptOnly} receiptMayShowFiles={receiptMayShowFiles}
     journal={<WorkNarrative pulse={pulse} run={run} prior={prior} />} />;
 }

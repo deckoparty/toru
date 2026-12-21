@@ -22,7 +22,7 @@ const existing = /(?:기존|저장된|현재|그\s*파일|지난번|이어서|�
 const conceptual = /(?:무슨\s*뜻|뭐야|뭔가요|어떤\s*(?:게임|앱|제품|서비스)[이인]|설명해|차이가\s*뭐|그냥\s*궁금|\b(?:what is|difference between|how does)\b)/iu;
 const continuation = /(?:^|\s)(?:아까|방금|이어서|그거|그것|그\s*작업|계속|한\s*번\s*더|이어(?:서|가기|가자|가요|가|\s*줘)|다시\s*이어|\b(?:continue|resume|follow up)\b)(?=$|[^\p{L}\p{N}])/iu;
 const importedPath = new RegExp(String.raw`(?:^|[\s"'“‘(:])(?:[a-z]:[\\/]|\.{0,2}/|~/|\\\\)`,'iu');
-const hasImportedPath = (text: string) => importedPath.test(text.replace(/https?:\/\/[^\s]+/gu,' '));
+export const hasImportedPath = (text: string) => importedPath.test(text.replace(/https?:\/\/[^\s]+/gu,' '));
 const contentReply = /(?:농담|이야기|레시피|시를|시 한|자기소개|인사말|아이디어|문장|번역|퀴즈|말장난|글자|설명|뭐\s*(?:먹|하지)|(?:joke|recipe|poem|translate|ideas))/iu;
 const newArtifact = /(?:방울|프로젝트|앱|서비스|프로토타입|도구|사이트|웹\s*페이지|프로그램|(?:app|project|website|prototype|tool))/iu;
 const short = /^(?:안녕[!?]?|고마워(?:요)?|응|좋아|알겠어|그렇구나|오늘\s*뭐해)\s*[.!?]*$/iu;
@@ -34,8 +34,9 @@ const outsideAction = (value: string) => needsReview(value)
 /** The classifier sees no filesystem, credentials, tool output or other thread.
  * It uses only visible names, the user's short project descriptions and explicit
  * current follow-up phrases. Its output is never an execution permission. */
+const ROUTING_LITERALS = /```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]*(?:`|(?=\n|$))|“[^”\n]*(?:”|(?=\n|$))|‘[^’\n]*(?:’|(?=\n|$))|"[^"\n]*(?:"|(?=\n|$))|(?<![\p{L}\p{N}])'[^'\n]*(?:'|(?=\n|$))|https?:\/\/[^\s]+/gu;
 function cleaned(text: string) {
-  return norm(text.replace(/```[\s\S]*?(?:```|$)|`[^`]*`|https?:\/\/[^\s]+|[“"][^”"\n]{1,500}[”"]/gu,' '));
+  return norm(text.replace(ROUTING_LITERALS, ' '));
 }
 function names(clause: string, catalog: Scope[]) {
   const found: { index:number; end:number; project:string; explicit:boolean }[] = [];
@@ -83,13 +84,27 @@ function contextCandidates(clause: string, catalog: Scope[], turns: OfficeTurn[]
   return {ids:[...new Set([...brief,...history])],brief};
 }
 
+/** Keep the original text, but never use punctuation or project names within a
+ * pasted literal as a boundary. Equal-length masks preserve UTF-16 offsets. */
+function splitOutsideLiterals(text: string, separator: RegExp): string[] {
+  const visible = text.replace(ROUTING_LITERALS, value => '\0'.repeat(value.length));
+  let start = 0;
+  const parts: string[] = [];
+  for (const match of visible.matchAll(separator)) {
+    const at = match.index!;
+    parts.push(text.slice(start, at));
+    start = at + match[0].length;
+  }
+  return [...parts, text.slice(start)];
+}
+
 function clauses(text: string, catalog: Scope[]) {
-  if (text.includes(String.fromCharCode(96).repeat(3))) return [text]; // never splice pasted snippets into another project.
+  if (text.includes(String.fromCharCode(96).repeat(3)) || text.includes('~~~')) return [text];
   const heads = catalog.map(p=>p.name.trim()).filter(Boolean).sort((a,b)=>b.length-a.length).slice(0,100).map(esc);
   const namedAfter = heads.length ? new RegExp('(?<=하고)\\s+(?=@?(?:' + heads.join('|') +
     ')(?=$|[^\\p{L}\\p{N}_]|'+particles+'))','igu') : undefined;
-  return text.split(/\n+(?:\s*[-*]\s+)?|;\s*|,\s+(?=\S)|(?<=[.!?])\s+|\s+그리고\s+|\s+그리고나서\s+|\s+also\s*:\s*/iu)
-    .flatMap(part=>namedAfter ? part.split(namedAfter) : [part]).map(v=>v.trim()).filter(Boolean);
+  return splitOutsideLiterals(text, /\n+(?:\s*[-*]\s+)?|;\s*|,\s+(?=\S)|(?<=[.!?])\s+|\s+그리고\s+|\s+그리고나서\s+|\s+also\s*:\s*/igu)
+    .flatMap(part=>namedAfter ? splitOutsideLiterals(part, namedAfter) : [part]).map(v=>v.trim()).filter(Boolean);
 }
 function proposalTitle(text: string) {
   const candidate=text.replace(/^[\s"'“”]*(?:새(?:로운)?\s+|신규\s+|완전히\s+새\s+|새로\s+)?/u,'')

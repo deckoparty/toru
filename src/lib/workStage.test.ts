@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Activity } from '../types';
 import type { FileEntry } from './bridge';
-import { followStage, navigationAt, resolveStage, stageFiles, type Navigation } from './workStage';
+import { followStage, navigationAt, receiptFiles, resolveStage, stageFiles, type Navigation } from './workStage';
 
 function entry(path: string, modified = 1): FileEntry {
   return { path, modified, is_dir: false, size: 10 };
@@ -16,6 +16,16 @@ function follow(events: Activity[], entries: FileEntry[] = [], page: Navigation 
 }
 
 describe('중앙 작업 화면', () => {
+  it('선택한 섹션 실행의 파일 목록은 그 실행이 직접 편집한 공개 산출물만 사용한다', () => {
+    const files = stageFiles([
+      entry('output/one.html',11), entry('output/older.html',9), entry('output/newer.html',16), entry('output/read.ts',12), entry('secret.json',13),
+    ]);
+    const activity = [request, edit(11,'output/one.html'), edit(12,'output/older.html'), edit(12,'output/newer.html'),
+      event(12, { tool: 'Read', detail: 'output/read.ts' }), edit(13, 'secret.json'), event(14,{kind:'done'})];
+    expect(receiptFiles({ dir:'projects/drop', activity }, files).map(f => f.path)).toEqual(['output/one.html']);
+    expect(receiptFiles({ dir:'projects/drop', activity:[request] }, files)).toEqual([]);
+  });
+
   it('담당이 바뀌어도 마지막 편집을 유지하고 읽기와 내부 기록에는 전환하지 않는다', () => {
     const files = ['src/Main.ts', 'docs/PROJECT.md', 'package-lock.json'].map(p => entry(p));
     expect(follow([
