@@ -320,7 +320,7 @@ describe('main execution without a Claude installation', () => {
   it('has no default or fallback, and still handles local status and approval holds', async () => {
     const { api, state, data, tasks } = setup();
     state.settings.engine = null;
-    await expect(api.submit('덱코 문서 수정')).rejects.toThrow('먼저 기본 엔진을 골라');
+    await expect(api.submit('덱코 문서 수정')).rejects.toThrow('먼저 기본 모델을 골라');
     await api.submit('덱코 배포 요청');
     expect(tasks()[0]).toMatchObject({ provider: null, state: 'review' });
     await api.submit('현재 작업 현황');

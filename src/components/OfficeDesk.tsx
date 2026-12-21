@@ -264,7 +264,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
       </button>
       {webSearch && <span id="office-search-disclosure">이번 메시지만 {engine && providerName(engine)}로 검색해요. 파일과 이전 대화는 보내지 않아요.</span>}
     </div>}
-    <Composer fieldRef={field} value={text} onChange={s => { setText(s); if (error) setError(''); }} provider="엔진"
+    <Composer fieldRef={field} value={text} onChange={s => { setText(s); if (error) setError(''); }} provider="모델"
       providerControl={<EnginePicker project={chosenSpace} onOpen={setEngineOpen} onSettings={onEngines} />}
       active={false} sending={sending} pendingWork={busy} pulseTone={pulseColors(profile)} attachments={files} onFiles={add} onRemove={id => setFiles(prev => prev.filter(f => f.id !== id))}
       onSend={() => void submit()} onStop={() => {}} placeholder={draftPrompt(empty)}
@@ -505,7 +505,7 @@ function OfficeTask({ run, space, picked, canPreview, menu, onMenu, onPreview, o
       </div>}
     {menu && hasMenu && <Popover anchor={menu} onClose={() => closeMenu()} align="right" minWidth={198} focusWithin adaptive floating>
       <section className="office-task-options" role="dialog" aria-label={scoped ? `${run.title} 작업 옵션` : '응답 옵션'}>
-        {run.provider && <p><ListIcon /><span>사용한 엔진</span><b>{providerName(run.provider)}</b></p>}
+        {run.provider && <p><ListIcon /><span>사용한 모델</span><b>{providerName(run.provider)}</b></p>}
         {canStage && (canResume || design) && <button type="button" onClick={() => onPreview(run, menu)}><ScreenIcon />작업 화면 보기</button>}
         {canStage && canStop && <button type="button" className="danger" onClick={() => { closeMenu(true); onStop(run.id); }}><StopIcon />이 작업만 중지</button>}
       </section>

@@ -388,7 +388,7 @@ export const useStore = create<Store>((set, get) => {
     renameSession: (id, name) => { if (name.trim()) patch(id, (p) => void (p.name = name.trim())); },
     async setDropEngine(id, engine) {
       const target = get().data.projects.find(p => p.id === id);
-      if (!target || engine !== undefined && !allowsDirect(engine)) throw new Error('이 방울의 엔진을 바꿀 수 없어요.');
+      if (!target || engine !== undefined && !allowsDirect(engine)) throw new Error('이 방울의 모델을 바꿀 수 없어요.');
       if (target.engine === engine) return;
       const before = target.engine;
       const change = Symbol();
@@ -435,7 +435,7 @@ export const useStore = create<Store>((set, get) => {
       checkSection();
       const name = n.title.trim() || titleFrom(n.prompt, linked);
       const goal = needsSessionRun(n.prompt, linked) ? n.prompt.trim() : '';
-      if (goal && !n.background && !get().settings.engine) throw new Error('먼저 기본 엔진을 골라 주세요.');
+      if (goal && !n.background && !get().settings.engine) throw new Error('먼저 기본 모델을 골라 주세요.');
       const dir = linked ?? `projects/${slug(name)}-${id.slice(-6)}`;
       try {
         if (linked && !ABSOLUTE_FOLDER.test(linked)) throw new Error();
@@ -504,7 +504,7 @@ export const useStore = create<Store>((set, get) => {
       if (!project || get().running.includes(projectId) || (!text.trim() && !files.length)) return;
       const state = get();
       const provider = conversationEngine(state.settings.engine, project);
-      if (!provider) throw new Error('먼저 사용할 엔진을 골라 주세요.');
+      if (!provider) throw new Error('먼저 사용할 모델을 골라 주세요.');
       const cfg = { ...state.settings, provider, team: state.settings.team && provider === 'claude' };
       const shown = text.trim() || '(파일을 보냈어요)';
       const ac = new AbortController();

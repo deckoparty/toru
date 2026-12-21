@@ -36,4 +36,4 @@ export const ShieldIcon = () => svg(<path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM8.
 export const StopIcon = () => svg(<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none" />);
 export const MoreIcon = () => svg(<path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="2.7" />);
 
-export const UsageIcon = () => svg(<path d="M6 18v-4m6 4v-8m6 8V6" />);
+export const UsageIcon = () => svg(<><path d="M3.8 18a9 9 0 1 1 16.4 0M12 14l4-5" /><circle cx="12" cy="14" r="1" /></>);

@@ -71,7 +71,7 @@ function useCodexQuota(enabled: boolean, panelOpen: boolean, latestRun?: string)
 }
 
 function TokenDetails({ sample }: { sample?: UsageSnapshot }) {
-  if (!sample) return <p className="usage-empty">이 엔진에서 측정된 요청이 없어요.</p>;
+  if (!sample) return <p className="usage-empty">이 모델에서 측정된 요청이 없어요.</p>;
   const values = [['입력',sample.usage.inputTokens],['출력',sample.usage.outputTokens],['총 토큰',totalTokens(sample.usage)]] as const;
   return <section className="usage-token-detail" aria-label="최근 요청의 토큰">
     <p className="usage-subtitle">최근 요청 · <time dateTime={sample.requestAt}>{time.format(new Date(sample.requestAt))}</time></p>
@@ -145,7 +145,6 @@ export function UsageControl({ onOpenChange }: { onOpenChange?: (open: boolean) 
   const [tokenDetail, setTokenDetail] = useState(false);
   const labelId = useId();
   const selected = filter ?? engine;
-  const chosen = engine ? providerName(engine) : '실행기 선택';
   const { quota, state, refresh } = useCodexQuota(engineReady && (engine === 'codex' || selected === 'codex'), !!anchor, byEngine?.codex?.runId);
   const codexLimits = liveQuota(quota, clock);
   const claudeLimits = Object.values(claudeSource)
@@ -174,9 +173,9 @@ export function UsageControl({ onOpenChange }: { onOpenChange?: (open: boolean) 
     if (restore) anchor?.focus();
     setAnchor(null); setFilter(null);
   };
-  const unavailable = !inTauri ? '미리보기에는 계정 사용량이 없어요.' : !selected ? '먼저 엔진을 선택해 주세요.'
+  const unavailable = !inTauri ? '미리보기에는 계정 사용량이 없어요.' : !selected ? '입력창에서 모델을 먼저 선택해 주세요.'
     : selected === 'codex' ? state === 'loading' ? '한도를 확인하는 중이에요.' : '현재 Codex 계정의 한도를 확인할 수 없어요.'
-    : '이 엔진에서 남은 한도를 제공하지 않았어요.';
+    : '이 모델에서 남은 한도를 제공하지 않았어요.';
   const inspect = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (anchor) { close(); return; }
     setFilter(null); setTokenDetail(false); setAnchor(e.currentTarget);
@@ -184,9 +183,9 @@ export function UsageControl({ onOpenChange }: { onOpenChange?: (open: boolean) 
   };
   return <>
     <button className="usage-trigger" type="button" aria-haspopup="dialog" aria-expanded={!!anchor}
-      aria-label={`사용량 보기 · ${chosen}${featured ? ` · ${featured.name} ${featured.remaining}% 남음` : ''}`}
+      aria-label={`사용량 보기${engine ? ' · ' + providerName(engine) : ''}${featured ? ` · ${featured.name} ${featured.remaining}% 남음` : ''}`}
       title="사용량 보기" onClick={inspect}>
-      <UsageIcon /><span className="usage-trigger-engine">{chosen}</span>
+      <UsageIcon /><span className="usage-trigger-label">사용량 보기</span>
       {featured && <b data-low={(featured.remaining ?? 100) <= 15 || undefined}><span className="usage-trigger-period">{featured.name}</span>{featured.remaining}%<span className="usage-trigger-unit"> 남음</span></b>}
     </button>
     {anchor && <Popover anchor={anchor} onClose={() => close()} align="right" minWidth={324} maxHeight={440} focusWithin adaptive>
@@ -196,8 +195,8 @@ export function UsageControl({ onOpenChange }: { onOpenChange?: (open: boolean) 
             title="새로고침" disabled={state === 'loading'} onClick={() => void refresh(true,true)}><RefreshIcon /></button>}
           <button type="button" className="iconbtn" aria-label="사용량 닫기" onClick={() => close(true)}><CloseIcon /></button>
         </header>
-        {!!realReports.length && <div className="usage-switch" aria-label="사용량 엔진 선택">
-          {engine && <button type="button" aria-pressed={selected === engine} onClick={() => setFilter(null)}>{chosen}</button>}
+        {!!realReports.length && <div className="usage-switch" aria-label="사용량을 볼 모델 선택">
+          {engine && <button type="button" aria-pressed={selected === engine} onClick={() => setFilter(null)}>{providerName(engine)}</button>}
           {realReports.map(p => <button type="button" key={p} aria-pressed={selected === p} onClick={() => { setFilter(p); if (p === 'codex') setTokenDetail(false); }}>{providerName(p)}</button>)}
         </div>}
         {selectedLimits.length > 0 ? <Limits limits={selectedLimits} /> : <p className="usage-empty" role="status">{unavailable}</p>}
