@@ -267,7 +267,9 @@
   .with-stage .office-thread:not(.fresh) .office-compose { overflow-y: auto; max-height: 65%; }
   .with-stage .office-thread .composer { min-height: 0; padding: 6px 8px; }
   .with-stage .office-thread .office-compose textarea { min-height: 32px; max-height: 12cqh; }
-  .with-stage .office-thread .office-messages { padding: 0 18px 6px; }
+  /* Keep the bubble column centered on the composer when replies start scrolling. */
+  .with-stage .office-scroll { scrollbar-gutter: stable both-edges; }
+  .with-stage .office-thread .office-messages { padding: 0 10px 6px; }
   .with-stage .office-turn + .office-turn { margin-top: 10px; }
 
   /* Keep controls in native webviews and file previews clear of the chat layer. */
