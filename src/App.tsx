@@ -398,7 +398,7 @@ export default function App() {
           </>}
         />
 
-        <OfficeDesk hidden={view !== 'home'} overlay={overlay} navigatorPinned={dropPinned} onDrops={showDropNav} onPersona={() => setSettings('agent')} onEngines={() => setSettings('engines')} onNew={() => startNew(undefined, 'folder')} />
+        <OfficeDesk hidden={view !== 'home'} overlay={overlay} navigatorPinned={dropPinned} onDrops={showDropNav} onPersona={() => setSettings('agent')} onEngines={() => setSettings('engines')} onNew={target => startNew(undefined, target)} />
         <Home hidden={view !== 'library'} headingRef={libraryHeading} searchRef={librarySearch} onNew={startNew} onAsk={setAsk} />
         <SectionWorkspace hidden={view !== 'office-section'} overlay={overlay} />
         {inWork ? (

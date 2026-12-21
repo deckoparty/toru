@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { OfficeDesk } from './OfficeDesk';
 import { Home, chooseScope, sessionsInScope } from './Home';
 import { canCreateSpace, NewSessionDialog } from './NewSession';
 import type { Project } from '../types';
@@ -16,6 +17,17 @@ const b = project('2', 's', '서울 OFFICE 행사', 3);
 const c = project('3', 't', '서울 Office 제안서', 2);
 
 describe('작업실', () => {
+  it('offers a workspace from main chat before any drop has run', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    try {
+      const home = renderToStaticMarkup(<OfficeDesk hidden={false} overlay={false}
+        onDrops={vi.fn()} onNew={vi.fn()} onPersona={vi.fn()} onEngines={vi.fn()} />);
+      expect(home).toContain('작업 공간</button>');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('leaves the empty library as a list with an explicit creation action', () => {
     const home = renderToStaticMarkup(<Home onAsk={() => {}} onNew={() => {}} />);
     expect(home).toContain('내 방울</h1>');
