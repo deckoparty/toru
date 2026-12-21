@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { LeadWorkspace } from './LeadWorkspace';
+import type { OfficeRun } from '../lib/officeRuns';
 import { OfficeDesk } from './OfficeDesk';
 import { Home, chooseScope, sessionsInScope } from './Home';
 import { canCreateSpace, NewSessionDialog } from './NewSession';
@@ -26,6 +28,22 @@ describe('작업실', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('shows direct work without a drop, even alongside a delegated task', () => {
+    const main: OfficeRun = { id: 'main', project: null, title: '', request: '계획 정리', provider: 'claude',
+      state: 'running', at: '', answer: '첫 단계' };
+    const render = (runs: OfficeRun[], projects: Project[] = []) => renderToStaticMarkup(
+      <LeadWorkspace turns={[]} runs={runs} projects={projects} direct={[]} onOpen={vi.fn()} />);
+    expect(render([])).toContain('새 요청을 기다리고 있어요.');
+    const alone = render([main]);
+    expect(alone).toContain('직접 처리 · 진행 중');
+    expect(alone).toContain('첫 단계');
+    expect(alone).not.toContain('방울별 작업');
+    const both = render([main, { ...main, id: 'other', project: a.id, request: '일정 확인' }], [a]);
+    expect(both).toContain('계획 정리');
+    expect(both).toContain('일정 확인');
+    expect(render([{ ...main, state: 'done' }])).toContain('최근 작업 · 완료');
   });
 
   it('leaves the empty library as a list with an explicit creation action', () => {

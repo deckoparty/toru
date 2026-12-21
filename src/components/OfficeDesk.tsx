@@ -15,17 +15,18 @@ import { syncConversationFade } from './conversationScroll';
 import { Composer, type Attachment } from './Composer';
 import { Popover } from './Popover';
 import { Progress } from './Progress';
+import { LeadWorkspace } from './LeadWorkspace';
 import { ProjectMark } from './ProjectMark';
 import { readSpaceIdentity, type SpaceIdentitySource } from '../lib/spaceIdentity';
 import { pulseColors } from '../lib/pulseColor';
 import type { AgentMood } from '../lib/persona';
-import { BackIcon, ChevronIcon, CloseIcon, FolderLinkIcon, ListIcon, MessageIcon, MoreIcon, PlusIcon, RefreshIcon, ScreenIcon, SearchIcon, ShieldIcon, StopIcon } from './Icons';
+import { BackIcon, ChevronIcon, CloseIcon, FolderLinkIcon, ListIcon, MessageIcon, MoreIcon, RefreshIcon, ScreenIcon, SearchIcon, ShieldIcon, StopIcon } from './Icons';
 import './OfficeDesk.css';
 
 const withoutTurns: OfficeTurn[] = [];
 
-interface Props { hidden: boolean; overlay: boolean; navigatorPinned?: boolean; onDrops: (source: HTMLElement) => void; onNew: (target?: 'folder') => void; onPersona: () => void; onEngines: () => void }
-interface StageFocus { project: string; task?: string; direct?: boolean; automatic?: boolean; returnTo?: HTMLElement }
+interface Props { hidden: boolean; overlay: boolean; navigatorPinned?: boolean; onDrops: (source: HTMLElement) => void; onNew: () => void; onPersona: () => void; onEngines: () => void }
+interface StageFocus { project: string | null; task?: string; direct?: boolean; automatic?: boolean; returnTo?: HTMLElement }
 
 export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, onPersona, onEngines }: Props) {
   const data = useStore(s => s.data);
@@ -50,7 +51,6 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
   const [dragging, setDragging] = useState(false);
   const [stage, setStage] = useState<StageFocus>();
   const [chatOnly, setChatOnly] = useState(false);
-  const [foldedStage, setFoldedStage] = useState<Pick<StageFocus, 'task'|'project'|'direct'>>();
   const [designView, setDesignView] = useState<{ target: DesignTarget; trigger: HTMLElement; full?: boolean }>();
   const comparing = designView && designRecord(data,designView.target);
   const [stageList, setStageList] = useState<HTMLButtonElement | null>(null);
@@ -61,14 +61,13 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
   const scroll = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const stageClose = useRef<HTMLButtonElement>(null);
-  const [workspaceMenu, setWorkspaceMenu] = useState<HTMLButtonElement | null>(null);
-  useEffect(() => { if (hidden || overlay) setWorkspaceMenu(null); }, [hidden, overlay]);
   const watchButton = useRef<HTMLButtonElement>(null);
   const moving = useRef(false);
   const suppressed = useRef(new Set<string>());
   const directSuppressed = useRef(new Set<string>());
   const current = stage && projects.find(p => p.id === stage.project);
-  const movingStage = !!stage && !!current;
+  const leadStage = stage?.project === null;
+  const movingStage = leadStage || !!current;
   const stageVisible = movingStage || !!comparing;
   const empty = !turns.length && !stageVisible;
   const runs = useMemo(() => turns.flatMap(t => t.runs), [turns]);
@@ -116,7 +115,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
   useEffect(() => {
     if (stage?.automatic && small) { setStage(undefined); setStageList(null); return; }
     for (const id of directSuppressed.current) if (!directProjects.includes(id)) directSuppressed.current.delete(id);
-    if (stage || comparing || chatOnly || !roomy || small || hidden || overlay || workspaceMenu || scopeMenu || engineOpen || taskMenu || routingMenu) return;
+    if (stage || comparing || chatOnly || !roomy || small || hidden || overlay || scopeMenu || engineOpen || taskMenu || routingMenu) return;
     const live = pickLiveRun(turns, new Set(byId.keys()), suppressed.current);
     if (live?.project) setStage({ task: live.id, project: live.project, automatic: true });
     else {
@@ -125,7 +124,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
     }
     // Automatic split never focuses or remounts the composer. Only opting in to
     // a stage on a narrow screen changes focus.
-  }, [stage, roomy, small, hidden, overlay, workspaceMenu, scopeMenu, engineOpen, taskMenu, turns, byId, projectRunning, comparing, chatOnly, routingMenu]);
+  }, [stage, roomy, small, hidden, overlay, scopeMenu, engineOpen, taskMenu, turns, byId, projectRunning, comparing, chatOnly, routingMenu]);
   useEffect(() => {
     if (hidden || !matchMedia('(pointer: fine)').matches) return;
     const frame = requestAnimationFrame(() => {
@@ -153,7 +152,6 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
 
   const closeStage = () => {
     const old = stage?.returnTo;
-    if (stage) setFoldedStage({project:stage.project, task:stage.task, direct:stage.direct});
     setChatOnly(true);
     suppressed.current = new Set(runningTurns.flatMap(run => run.execution ? [run.execution] : []));
     directSuppressed.current = new Set(directProjects);
@@ -263,37 +261,31 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
   const activeDrops = new Set([...directProjects, ...runningTurns.flatMap(r => r.project === null ? [] : [r.project])]).size;
   const statusLabel = mood === 'working' ? activeDrops > 1 ? `방울 ${activeDrops}개 작업 중` : activeDrops ? '작업 중' : '답변 중'
     : mood === 'attention' ? '확인할 일 있음' : '';
-  const live = !movingStage && pickLiveRun(turns, new Set(byId.keys()), new Set());
   const otherDirect = directProjects.filter(id => id !== current?.id);
-  const lastRun = foldedStage?.task && runs.find(r => r.id === foldedStage.task && r.project === foldedStage.project
-    && byId.has(foldedStage.project) && r.state !== 'review');
-  const lastDirect = foldedStage?.direct && byId.has(foldedStage.project) ? foldedStage.project : undefined;
   const switchCount = switchable.length + otherDirect.length;
-  const target = chosenSpace ?? (projects.length === 1 ? projects[0] : undefined);
-  const needsPicker = !live && !otherDirect.length && !target && !lastRun && !lastDirect;
+  const openLead = (source: HTMLElement) => {
+    setStageList(null);
+    setChatOnly(false);
+    setStage({ project: null, returnTo: source });
+    requestAnimationFrame(() => stageClose.current?.focus({ preventScroll: true }));
+  };
   const presence = <ConversationPresence profile={profile} mood={mood} hero={empty} status={statusLabel} settings={onPersona}
     aside={!stageVisible && <button ref={watchButton} type="button"
-      className="office-task-action" aria-haspopup={needsPicker ? 'dialog' : undefined}
-      aria-expanded={needsPicker ? !!workspaceMenu : undefined}
-      onClick={e => {
-        if (live) openStage(live, e.currentTarget);
-        else if (otherDirect[0]) openDirectStage(otherDirect[0], e.currentTarget);
-        else if (lastRun && (!chosenSpace || chosenSpace.id === lastRun.project)) openStage(lastRun, e.currentTarget);
-        else if (target) openDirectStage(target.id, e.currentTarget);
-        else if (lastDirect) openDirectStage(lastDirect, e.currentTarget);
-        else setWorkspaceMenu(workspaceMenu ? null : e.currentTarget);
-      }}><ScreenIcon />작업 공간</button>} />;
+      className="office-task-action" onClick={e => openLead(e.currentTarget)}><ScreenIcon />작업 공간</button>} />;
   return <main hidden={hidden} className={'office-desk' + (stageVisible ? ' with-stage' : '') + (chatHidden ? ' stage-full' : '')} aria-label="메인 대화">
     {designView && comparing && <DesignStage key={designView.target.id} target={designView.target} projectName={comparing.project.name}
       design={comparing.design} onClose={closeDesign}
       expand={small ? undefined : { full: !!designView.full, toggle: () => setDesignView(d => d && ({...d, full: !d.full})) }} />}
-    {movingStage && current && <section hidden={!!comparing} className="office-preview" aria-label={`${current.name} 작업 화면`}>
-      <header className="office-preview-title"><ProjectMark space={current} /><b>{current.name}</b>
-        {switchCount > 0 && <button type="button" className="office-stage-secondary" aria-label={`다른 진행 작업 ${switchCount}개`}
+    {movingStage && <section hidden={!!comparing} className="office-preview" aria-label={current ? `${current.name} 작업 화면` : '메인 작업 공간'}>
+      <header className="office-preview-title">
+        {current ? <><button type="button" className="office-stage-secondary" aria-label="메인 작업 공간으로 돌아가기"
+          title="메인 작업 공간" onClick={e => openLead(e.currentTarget)}><BackIcon /></button>
+          <ProjectMark space={current} /><b>{current.name}</b></> : <b>메인 작업 공간</b>}
+        {current && switchCount > 0 && <button type="button" className="office-stage-secondary" aria-label={`다른 진행 작업 ${switchCount}개`}
           aria-haspopup="dialog" aria-expanded={!!stageList} onClick={e => setStageList(stageList ? null : e.currentTarget)}><ListIcon /><span>다른 작업</span></button>}
         {stagedRun && (runState === 'running' || runState === 'queued') && <button className="office-stage-secondary" type="button"
           aria-label="이 작업 중지" disabled={stagedRun.note === '중지 중…'} onClick={() => stopOffice(stagedRun.id)}><StopIcon /><span>중지</span></button>}
-        {stage?.direct && directProjects.includes(current.id) && <button className="office-stage-secondary" type="button"
+        {current && stage?.direct && directProjects.includes(current.id) && <button className="office-stage-secondary" type="button"
           aria-label="이 작업 중지" onClick={() => useStore.getState().stop(current.id)}><StopIcon /><span>중지</span></button>}
         {stagedRun && mayResumeStage && <button className="office-stage-secondary" type="button"
           onClick={() => void resumeOffice(stagedRun.id)}><RefreshIcon /><span>{runState === 'error' ? '다시 시도' : '작업 이어가기'}</span></button>}
@@ -320,7 +312,13 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
           })}
         </div>
       </Popover>}
-      <Progress project={current} hidden={hidden || overlay || !!scopeMenu || engineOpen || !!taskMenu || !!stageList || !!comparing || routingMenu} run={stagedRun} officeScope={!stage?.direct} />
+      {current ? <Progress project={current} hidden={hidden || overlay || !!scopeMenu || engineOpen || !!taskMenu || !!stageList || !!comparing || routingMenu} run={stagedRun} officeScope={!stage?.direct} />
+        : <LeadWorkspace runs={runs} turns={turns} projects={projects} direct={directProjects}
+            onOpen={(project, source, run) => {
+              if (run) openStage(run, source);
+              else openDirectStage(project, source);
+              stageClose.current?.focus({ preventScroll: true });
+            }} />}
     </section>}
     <section hidden={chatHidden} className={`chat office-thread${empty ? ' fresh' : ''}`} aria-label="메인 대화와 작업">
       {empty ? <div className="office-start">
@@ -366,19 +364,6 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
         {draft}
       </>}
     </section>
-    {workspaceMenu && !hidden && !overlay && !stageVisible && <Popover anchor={workspaceMenu} align="right" adaptive focusWithin
-      minWidth={246} onClose={() => setWorkspaceMenu(null)}>
-      <div className="office-project-picker">
-        <p>{projects.length ? '작업을 지켜볼 방울을 선택하세요.' : '방울을 만들면 작업 과정을 실시간으로 볼 수 있어요.'}</p>
-        {projects.map(p => <button type="button" key={p.id} onClick={() => {
-          setWorkspaceMenu(null);
-          openDirectStage(p.id, workspaceMenu);
-        }}><ProjectMark space={p} />{p.name}</button>)}
-        {!projects.length && <button type="button" onClick={() => {
-          workspaceMenu.focus(); setWorkspaceMenu(null); onNew();
-        }}><PlusIcon />새 방울</button>}
-      </div>
-    </Popover>}
     {scopeMenu && !hidden && !chatHidden && <Popover anchor={scopeMenu} onClose={() => setScopeMenu(null)} minWidth={246} focusWithin>
       <div className="office-project-picker">
         <label><SearchIcon /><input type="search" aria-label="방울 찾기" value={scopeFilter} onChange={e => setScopeFilter(e.target.value)}
@@ -390,7 +375,7 @@ export function OfficeDesk({ hidden, overlay, navigatorPinned, onDrops, onNew, o
         {projects.filter(p => p.name.toLocaleLowerCase().includes(scopeFilter.trim().toLocaleLowerCase())).map(p =>
           <button type="button" key={p.id} aria-current={scope === p.id} onClick={() => pick(p.id)}><ProjectMark space={p} />{p.name}</button>)}
         {!scopeFilter && <div className="office-scope-utilities">
-          <button type="button" onClick={() => { scopeMenu?.focus(); setScopeMenu(null); onNew('folder'); }}><FolderLinkIcon />기존 폴더 연결<ChevronIcon /></button>
+          <button type="button" onClick={() => { scopeMenu?.focus(); setScopeMenu(null); onNew(); }}><FolderLinkIcon />기존 폴더 연결<ChevronIcon /></button>
         </div>}
         {!!scopeFilter && !projects.some(p => p.name.toLocaleLowerCase().includes(scopeFilter.trim().toLocaleLowerCase())) && <p>이 이름의 방울이 없어요.</p>}
       </div>
