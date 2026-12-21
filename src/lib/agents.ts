@@ -19,6 +19,11 @@ export function handleCodex(ev: Ev, req: ChatRequest): string | undefined {
       if (typeof ev.thread_id === 'string') req.onSession?.(ev.thread_id);
       return;
     case 'item.completed':
+      if (item?.type === 'web_search') {
+        const query = item.query || item.action?.query;
+        req.onTool?.(typeof query === 'string' && query.trim()
+          ? describeTool('WebSearch', { query }) : { tool: 'WebSearch', label: '웹 검색 완료' });
+      }
       if (item?.type === 'agent_message' && String(item.text ?? '').trim()) req.onText?.(String(item.text));
       if (item?.type === 'file_change') {
         for (const c of item.changes ?? []) req.onTool?.(describeTool(c.kind === 'add' ? 'Write' : 'Edit', { file_path: c.path }));
@@ -26,7 +31,7 @@ export function handleCodex(ev: Ev, req: ChatRequest): string | undefined {
       return;
     case 'item.started':
       if (item?.type === 'command_execution') req.onTool?.(describeTool('Bash', { command: innerCommand(String(item.command ?? '')) }));
-      if (item?.type === 'web_search') req.onTool?.(describeTool('WebSearch', { query: item.query }));
+      if (item?.type === 'web_search') req.onTool?.({ tool: 'WebSearch', label: '웹 검색 중' });
       return;
     case 'turn.completed': {
       const usage = decodeUsage('codex', ev.usage);

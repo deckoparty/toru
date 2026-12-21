@@ -47,6 +47,9 @@ export function LeadWorkspace({ turns, runs, projects, direct, onOpen }: Props) 
             {active(run) ? '직접 처리' : '최근 작업'} · {officeStatus[run.state]}
           </div>
           <h3>{run.request}</h3>
+          {run.searchSteps?.filter(step => step !== '웹 검색 중').map((step, index) =>
+            <p key={index} dir="auto">{step}</p>)}
+          {run.state === 'running' && run.searchSteps?.at(-1) === '웹 검색 중' && <p role="status">웹 검색 중</p>}
           {note && <p>{note}</p>}
           {run.answer && <div className="lead-output" dir="auto">{run.answer}</div>}
         </article>;

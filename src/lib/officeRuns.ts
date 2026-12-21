@@ -14,6 +14,7 @@ export interface OfficeRun {
   engineIssue?: boolean;
   /** Explicit, single use search in a fresh general conversation. */
   webSearch?: true;
+  searchSteps?: string[];
   state: OfficeState;
   at: string;
   execution?: string;
@@ -97,6 +98,8 @@ export function canReadOffice(value: unknown): value is OfficeTurn[] {
     && Object.hasOwn(officeStatus, r.state) && (allowsDirect(r.provider) || (r.provider === null && !r.execution && !r.session
       && (r.reviewOnly === true && (r.state === 'review' || r.state === 'stopped') || r.engineIssue === true && r.state === 'error')))
     && (r.engineIssue === undefined || typeof r.engineIssue === 'boolean')
+    && (r.searchSteps === undefined || (r.project === null && Array.isArray(r.searchSteps)
+      && r.searchSteps.length <= 6 && r.searchSteps.every((s: unknown) => typeof s === 'string' && s.length <= 120)))
     && optional(r.answer) && optional(r.note) && optional(r.session) && optional(r.execution)
     && (r.routedBy === undefined || ['named','pinned','brief','history','continued','confirmed'].includes(r.routedBy))
     && optional(r.continueFrom) && (r.independent === undefined || typeof r.independent === 'boolean')
