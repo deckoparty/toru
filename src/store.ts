@@ -221,6 +221,14 @@ export const useStore = create<Store>((set, get) => {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => { void persist().catch(() => {}); }, 250);
   };
+  const retireSession = (id: string) => {
+    get().cancelBrowserLogin(id);
+    get().stop(id);
+    const scope = projectBrowser(id);
+    // Retry only the handles whose native close failed.
+    void disposeBrowser(scope).catch(() => disposeBrowser(scope))
+      .catch(() => console.warn('세션 브라우저를 닫지 못했습니다.'));
+  };
   const patch = (id: string, fn: (p: Project) => void) =>
     commit((d) => {
       const p = d.projects.find((x) => x.id === id);
@@ -386,7 +394,7 @@ export const useStore = create<Store>((set, get) => {
     renameSection: (id, name) => commit((d) => { const x = d.sections.find((sec) => sec.id === id); if (x && name.trim()) x.name = name.trim(); }),
     deleteSection(id) {
       const gone = get().data.projects.filter((p) => p.sectionId === id).map((p) => p.id);
-      gone.forEach((g) => get().stop(g));
+      gone.forEach(retireSession);
       commit((d) => {
         d.sections = d.sections.filter((x) => x.id !== id);
         d.projects = d.projects.filter((p) => p.sectionId !== id); // 폴더의 파일은 지우지 않는다
@@ -502,9 +510,7 @@ export const useStore = create<Store>((set, get) => {
     },
 
     deleteSession(id) {
-      get().cancelBrowserLogin(id);
-      void disposeBrowser(projectBrowser(id)).catch(() => console.warn('세션 브라우저를 닫지 못했습니다.'));
-      get().stop(id);
+      retireSession(id);
       commit((d) => { d.projects = d.projects.filter((p) => p.id !== id); d.today = d.today.filter((t) => t !== id); });
       if (get().activeId === id) set({ activeId: get().data.today[0] ?? null });
       if (get().view === 'work' && !get().activeId) set({ view: get().workFrom });
@@ -553,8 +559,9 @@ export const useStore = create<Store>((set, get) => {
           return undefined;
         }) : undefined;
         if (ac.signal.aborted) throw new Error('중지됨');
-        const browserNote = target?.port ? `\n\n(브라우저 사용 시 이번 요청의 앱 탭 ${target.id}, 포트 ${target.port}만 사용한다. 이전 연결·다른 탭·새 창 사용 금지.)` : inTauri ? '\n\n(이번 요청은 브라우저 연결 불가. 이전 연결이나 다른 창을 사용하지 않는다.)' : '';
+        const browserNote = inTauri && !target ? '\n\n(이번 요청은 브라우저 연결 불가. 이전 연결이나 다른 창을 사용하지 않는다.)' : '';
         await runChat({
+          browserTarget: target && { id: target.id, project: target.project },
           runId, provider: cfg.provider, prompt: `${opts?.prompt ?? text}${attached}${browserNote}`, project: project.dir, allowed: ALLOWED,
           tools: cfg.team ? `${TOOLS},Agent` : TOOLS, effort, maxBudget,
           guide: buildGuide(project.imported, { ...cfg, target }) + designGuide(shown, req),
@@ -604,7 +611,7 @@ export const useStore = create<Store>((set, get) => {
           const message = p.messages.find(m => m.id === replyId);
           if (message) { message.text = resolved.text; message.design = resolved.design; }
         });
-        if (loginRequested && replyId && target?.port) {
+        if (loginRequested && replyId && target) {
           set({ browserLogins: { ...get().browserLogins, [projectId]: replyId } });
         }
         log({ kind: 'done', who: 'lead', label: '이번 요청을 마쳤습니다', detail: resolved.text.slice(0, 600) });

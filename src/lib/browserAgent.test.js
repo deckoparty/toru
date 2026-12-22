@@ -1,9 +1,22 @@
 import { expect, it, vi } from 'vitest';
-import { target, execute } from '../../src-tauri/resources/toru-browser.cjs';
+import { EventEmitter } from 'node:events';
+import { target, execute, endpoint } from '../../src-tauri/resources/toru-browser.cjs';
 
 const id = 'f6331cab-7742-4d86-b178-f32391f2c443';
 const page = marker => ({ evaluate: async () => marker, setDefaultTimeout: vi.fn() });
 const chromium = pages => ({ connectOverCDP: vi.fn(async () => ({ contexts: () => [{ pages: () => pages }] })) });
+
+it('reads only the local Toru worker pipe and acknowledges a split endpoint response', async () => {
+  const socket = Object.assign(new EventEmitter(), { setTimeout: vi.fn(), end: vi.fn() });
+  const connect = vi.fn(() => socket);
+  await expect(endpoint('other', connect)).rejects.toThrow();
+  expect(connect).not.toHaveBeenCalled();
+  const response = endpoint(String.raw`\\.\pipe\toru-browser-${id}`, connect);
+  socket.emit('data', '8412 ');
+  socket.emit('data', id + '\n');
+  await expect(response).resolves.toEqual(['8412', id]);
+  expect(socket.end).toHaveBeenCalledWith('1');
+});
 
 it('connects to the exact tagged page, not the first available CDP target', async () => {
   const selected = page(id);

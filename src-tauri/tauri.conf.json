@@ -18,7 +18,8 @@
     "targets": ["nsis"],
     "resources": {
       "../src/lib/orca/NOTICE.txt": "licenses/orca.txt",
-      "resources/toru-browser.cjs": "toru-browser.cjs"
+      "resources/toru-browser.cjs": "toru-browser.cjs",
+      "../node_modules/playwright-core/": "browser-runtime/playwright-core/"
     },
     "icon": ["icons/icon.ico", "icons/icon.png"]
   }

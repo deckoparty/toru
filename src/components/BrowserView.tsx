@@ -134,7 +134,7 @@ export function BrowserView({ scope = officeBrowser }: { scope?: string }) {
             {workspace.agentPageId === page.id ? <span>작업 중</span> :
               <IconButton label={`${name} 닫기`} onClick={() => {
                 setCloseError(false);
-                void closeTab(scope, page.id)?.catch(() => setCloseError(true));
+                void closeTab(scope, page.id).catch(() => setCloseError(true));
               }}><CloseIcon /></IconButton>}
           </div>;
         })}

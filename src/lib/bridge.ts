@@ -20,6 +20,7 @@ export interface ChatRequest {
   tools: string;
   allowed: string;
   guide: string;
+  browserTarget?: { id: string; project: string };
   webSearch?: true;
   resume?: string;
   effort: string;
@@ -127,12 +128,19 @@ export async function watchBrowser(receive: (event: BrowserChange) => void) {
 }
 
 // Preserve mount/hide/close order even when the native view takes time to start.
-let pending = Promise.resolve();
+const pending = new Map<string, Promise<void>>();
+export async function browserHelper() {
+  if (!navigator.userAgent.includes('Windows')) throw new Error('Windows에서만 브라우저 자동화를 지원합니다.');
+  const { resolveResource } = await import('@tauri-apps/api/path');
+  return resolveResource('toru-browser.cjs');
+}
 export function browserCommand<T = void>(
-  cmd: 'open' | 'show' | 'hide' | 'go' | 'action' | 'close', id: string, args = {},
+  cmd: 'open' | 'show' | 'hide' | 'go' | 'action' | 'close' | 'idle', id: string, args = {},
 ): Promise<T> {
-  const result = pending.then(() => call<T>('browser_' + cmd, { id, ...args }));
-  pending = result.then(() => {}, () => {});
+  const result = (pending.get(id) ?? Promise.resolve()).then(() => call<T>('browser_' + cmd, { id, ...args }));
+  const done = result.then(() => {}, () => {});
+  pending.set(id, done);
+  void done.then(() => { if (pending.get(id) === done) pending.delete(id); });
   return result;
 }
 
@@ -243,6 +251,7 @@ export async function runChat(req: ChatRequest): Promise<void> {
   if (!inTauri) return (await import('./mock')).mockChat(req);
   const { invoke, Channel } = await import('@tauri-apps/api/core');
   const args = {
+    browserTarget: req.browserTarget ?? null,
     runId: req.runId, provider: req.provider, prompt: req.prompt, project: req.project, tools: req.tools,
     allowed: req.allowed, appendPrompt: req.guide, webSearch: req.webSearch ?? false, resume: req.resume ?? null, effort: req.effort, maxBudget: req.maxBudget,
   };

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { activeTab, disposeBrowser, projectBrowser, useBrowsers } from './browser';
 
 const mem = new Map<string, string>();
 vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) });
@@ -31,6 +32,16 @@ describe('삭제', () => {
     const s = useStore.getState();
     expect(s.data.projects).toHaveLength(0);
     expect(s.view).toBe('home');
+  });
+  it('섹션 삭제는 소속 세션의 탭과 로그인 인계만 정리한다', async () => {
+    const [a, b, c] = ['a', 'b', 'c'].map(projectBrowser);
+    [a, b, c].forEach(activeTab);
+    useStore.setState({ browserLogins: { a: 'first', b: 'second', c: 'third' } });
+    useStore.getState().deleteSection('s1');
+    expect(useStore.getState().browserLogins).toEqual({ c: 'third' });
+    await vi.waitFor(() => expect(Object.keys(useBrowsers.getState())).toEqual([c]));
+    await disposeBrowser(c);
+    useStore.setState({ browserLogins: {} });
   });
   it('섹션을 지우면 그 안의 세션과 오늘 목록 항목도 함께 없어진다', () => {
     useStore.getState().deleteSection('s1');
