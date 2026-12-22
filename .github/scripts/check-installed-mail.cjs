@@ -3,6 +3,7 @@
 const { chromium } = require('playwright-core');
 const { spawn, execFileSync } = require('node:child_process');
 const { once } = require('node:events');
+const net = require('node:net');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -16,20 +17,45 @@ function oneFile(dir, suffix) {
   return path.resolve(dir, matches[0]);
 }
 
-// Watch only this app's new WebView2 profile, with a random local debugging port.
-function watchBrowser(profile, signal) {
+// WebView2 does not reliably create Chromium's DevToolsActivePort file on Windows.
+// Start this isolated instance on an unused loopback port, then attach when its
+// profile is initialized. Never attach to another browser or a user profile.
+async function freePort() {
+  const server = net.createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const { port } = server.address();
+  await new Promise(resolve => server.close(resolve));
+  return port;
+}
+
+function watchBrowser(profile, port, signal) {
+  const origin = 'http://127.0.0.1:' + port;
   return new Promise((resolve, reject) => {
-    const watcher = fs.watch(profile, { recursive: true, signal }, (_, file) => {
-      if (!file || path.basename(file) !== 'DevToolsActivePort') return;
+    let checking = false;
+    let activity = false;
+    let versionAvailable = false;
+    async function onActivity() {
+      if (checking || signal.aborted) return;
+      checking = true;
       try {
-        const [port, endpoint] = fs.readFileSync(path.join(profile, file), 'utf8').split(/\r?\n/);
-        if (!/^\d+$/.test(port) || !/^\/devtools\/browser\/[a-f0-9-]{36}$/i.test(endpoint)) return;
+        const response = await fetch(origin + '/json/version', { signal, redirect: 'error' });
+        const version = await response.json();
+        versionAvailable = true;
+        if (!version.webSocketDebuggerUrl?.startsWith('ws://127.0.0.1:' + port + '/devtools/browser/')) return;
         watcher.close();
-        resolve('ws://127.0.0.1:' + port + endpoint);
-      } catch { /* The file may still be open for writing. */ }
+        resolve(version.webSocketDebuggerUrl);
+      } catch { /* WebView2 may still be initializing. */ }
+      finally { checking = false; }
+    }
+    const watcher = fs.watch(profile, { recursive: true, signal }, () => {
+      activity = true;
+      void onActivity();
     });
     watcher.on('error', reject);
-    signal.addEventListener('abort', () => reject(new Error('WebView2 timed out')), { once: true });
+    signal.addEventListener('abort', () => {
+      console.error('WebView2 diagnostic: profile activity=%s, version available=%s', activity, versionAvailable);
+      reject(new Error('WebView2 timed out'));
+    }, { once: true });
   });
 }
 
@@ -46,18 +72,21 @@ async function checkInstalled() {
   execFileSync(installer, ['/S', '/D=' + install], { stdio: 'ignore', timeout: 180000, windowsVerbatimArguments: true });
   const exe = oneFile(install, 'claude-office.exe');
   stage = 'installed WebView2 launch';
+  const port = await freePort();
   const env = { ...process.env, WEBVIEW2_USER_DATA_FOLDER: profile,
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=0' };
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=' + port };
   delete env.TORU_GOOGLE_CLIENT_ID;
   delete env.TORU_GOOGLE_CLIENT_SECRET;
   delete env.TORU_BUNDLED_GOOGLE_DESKTOP;
   const signal = AbortSignal.timeout(60000);
-  const endpoint = watchBrowser(profile, signal);
+  const endpoint = watchBrowser(profile, port, signal);
   const app = spawn(exe, [], { env, stdio: 'ignore', cwd: install });
   let browser;
   try {
     const ws = await Promise.race([endpoint, once(app, 'exit').then(() => { throw new Error('Unexpected exit'); })]);
+    stage = 'WebView2 connection';
     browser = await chromium.connectOverCDP(ws, { timeout: 30000 });
+    stage = 'WebView2 page';
     const context = browser.contexts()[0];
     const page = context.pages()[0] ?? await context.waitForEvent('page', { timeout: 30000 });
     page.setDefaultTimeout(20000);
