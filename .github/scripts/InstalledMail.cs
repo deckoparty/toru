@@ -24,9 +24,10 @@ public static class InstalledMail {
                 T value = find();
                 if (value != null) return value;
             } catch (ElementNotAvailableException) { }
-        } while (Changed.WaitOne(Math.Max(0, 25000 - (int)elapsed.ElapsedMilliseconds)) &&
-                 elapsed.ElapsedMilliseconds < 25000);
-        throw new TimeoutException();
+            var remaining = 15000 - (int)elapsed.ElapsedMilliseconds;
+            if (remaining <= 0) throw new TimeoutException();
+            Changed.WaitOne(remaining);
+        } while (true);
     }
 
     static AutomationElement Find(string name) {
@@ -96,6 +97,8 @@ public static class InstalledMail {
             Automation.AddStructureChangedEventHandler(window, TreeScope.Subtree, (o, e) => Changed.Set());
             Automation.AddAutomationPropertyChangedEventHandler(window, TreeScope.Subtree, (o, e) => Changed.Set(),
                 AutomationElement.NameProperty, AutomationElement.IsEnabledProperty, ValuePattern.ValueProperty);
+            Automation.AddAutomationFocusChangedEventHandler((o, e) => Changed.Set());
+            try { window.SetFocus(); } catch (InvalidOperationException) { }
             Click("도구 상자");
             Click("메일");
             string link = Start();
@@ -111,6 +114,13 @@ public static class InstalledMail {
             Wait(() => Find("Google로 로그인"));
             Console.WriteLine("Installed Toru: clean Gmail start, PKCE, denial, retry and cancellation passed.");
         } catch (Exception error) {
+            if (window != null) {
+                var all = window.FindAll(TreeScope.Descendants, Condition.TrueCondition);
+                var buttons = window.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
+                var docs = window.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document));
+                Console.WriteLine("UI diagnostic: app={0}, elements={1}, buttons={2}, documents={3}, toolbox={4}",
+                    window.Current.Name.Contains("또르"), all.Count, buttons.Count, docs.Count, Find("도구 상자") != null);
+            }
             throw new Exception("Installed Toru check failed at: " + stage + " (" + error.GetType().Name + ")");
         } finally {
             Automation.RemoveAllEventHandlers();

@@ -21,7 +21,8 @@ const install = path.join(dir, 'app');
 const installer = oneFile('src-tauri/target/release/bundle/nsis', 'x64-setup.exe');
 execFileSync(installer, ['/S', '/D=' + install], { stdio: 'ignore', timeout: 180000, windowsVerbatimArguments: true });
 const exe = oneFile(install, 'claude-office.exe');
-const env = { ...process.env, WEBVIEW2_USER_DATA_FOLDER: path.join(dir, 'webview') };
+const env = { ...process.env, WEBVIEW2_USER_DATA_FOLDER: path.join(dir, 'webview'),
+  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--force-renderer-accessibility' };
 delete env.TORU_GOOGLE_CLIENT_ID;
 delete env.TORU_GOOGLE_CLIENT_SECRET;
 delete env.TORU_BUNDLED_GOOGLE_DESKTOP;
