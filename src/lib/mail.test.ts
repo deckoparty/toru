@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { connectGoogle, googleMode, briefText, filterInbox, highlights, mail, mailIntent } from './mail';
+import { connectGoogle, googleMode, dragGoogleLogin, briefText, filterInbox, highlights, mail, mailIntent } from './mail';
 
 describe('mail commands', () => {
   it('opens local mail filters without consuming unrelated work', () => {
@@ -21,6 +21,16 @@ describe('mail commands', () => {
     expect(highlights('안녕하세요.\n월요일까지 회신 부탁해요.\n> 기한은 일요일')).toEqual(['월요일까지 회신 부탁해요.']);
     const text = '가'.repeat(11999) + '𠮷';
     expect(briefText(text + 'not included')).toBe(text);
+  });
+  it('offers the same one-use address to browser tabs and address bars', () => {
+    const formats = new Map<string, string>();
+    const drag: Pick<DataTransfer, 'effectAllowed' | 'setData'> = {
+      effectAllowed: 'none', setData: (type, value) => formats.set(type, value),
+    };
+    const link = 'http://127.0.0.1:45431/start/' + 'a'.repeat(43);
+    dragGoogleLogin(drag, link);
+    expect(drag.effectAllowed).toBe('copyLink');
+    expect(Object.fromEntries(formats)).toEqual({ 'text/uri-list': link, 'text/plain': link });
   });
   it('never connects or sends to Claude in the browser preview', async () => {
     await expect(googleMode()).rejects.toThrow('데스크톱');

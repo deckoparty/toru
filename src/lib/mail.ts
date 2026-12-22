@@ -45,6 +45,12 @@ export function briefText(body: string) { return Array.from(body).slice(0, 12000
 
 export type GoogleMode = 'direct' | 'file';
 
+export function dragGoogleLogin(data: Pick<DataTransfer, 'effectAllowed' | 'setData'>, address: string) {
+  data.effectAllowed = 'copyLink';
+  data.setData('text/uri-list', address);
+  data.setData('text/plain', address);
+}
+
 export async function googleMode(): Promise<GoogleMode> {
   if (!inTauri) throw new Error('Google 로그인은 데스크톱 앱에서만 사용할 수 있어요.');
   const { invoke } = await import('@tauri-apps/api/core');
