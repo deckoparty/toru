@@ -24,7 +24,7 @@ describe('mail commands', () => {
   });
   it('never connects or sends to Claude in the browser preview', async () => {
     await expect(googleMode()).rejects.toThrow('데스크톱');
-    for (const mode of ['direct', 'relay', 'file'] as const) {
+    for (const mode of ['direct', 'file'] as const) {
       await expect(connectGoogle(new AbortController().signal, () => {}, mode)).rejects.toThrow('데스크톱');
     }
     await expect(mail.connectICloud('preview@icloud.com', '')).rejects.toThrow('데스크톱');

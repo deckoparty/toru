@@ -43,7 +43,7 @@ const examples = [
 const preview = examples.map(({ sender, subject }, uid) => ({ uid, sender, subject, date: Math.floor(Date.now() / 1000) - 3600 * (uid + 1), seen: uid > 1 }));
 export function briefText(body: string) { return Array.from(body).slice(0, 12000).join(''); }
 
-export type GoogleMode = 'direct' | 'relay' | 'file';
+export type GoogleMode = 'direct' | 'file';
 
 export async function googleMode(): Promise<GoogleMode> {
   if (!inTauri) throw new Error('Google 로그인은 데스크톱 앱에서만 사용할 수 있어요.');
