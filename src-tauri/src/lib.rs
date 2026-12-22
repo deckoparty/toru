@@ -10,6 +10,7 @@ mod run_receipts;
 mod engines;
 mod codex_quota;
 mod design_images;
+mod mail;
 use design_images::read_design_image;
 use codex_quota::{codex_quota, UsageState};
 use engines::{codex_office_args, safe_session_id, Engine};
@@ -647,8 +648,9 @@ pub fn run() {
         .manage(Runs::default())
         .manage(Receipts::default())
         .manage(UsageState::default())
+        .manage(mail::Mail::default())
         .invoke_handler(tauri::generate_handler![
-            agent_status, codex_quota, load_state, save_state, ensure_project_dir, list_files, read_text,
+            mail::mail_request, mail::mail_brief, agent_status, codex_quota, load_state, save_state, ensure_project_dir, list_files, read_text,
             open_path, open_url, save_attachment, read_data_url, read_design_image, run_agent, cancel_agent, office_progress,
             browser_info, browser_show, browser_hide, browser_go, browser_action, browser_url, set_space_icon
         ])

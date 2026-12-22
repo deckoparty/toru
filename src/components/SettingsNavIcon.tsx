@@ -12,6 +12,10 @@ export function SettingsNavIcon({ section }: { section: SettingsTab }) {
       <path d="M11.95 2.25a9.75 9.75 0 1 0 .1 19.5 9.75 9.75 0 0 0-.1-19.5Z" />
       <path d="m12.9 6.45-5.35 6.48h3.72l-.33 4.75 5.51-6.86h-3.73l.18-4.37Z" fill="var(--icon-detail)" />
     </>}
+    {section === 'mail' && <>
+      <rect x="2" y="4.5" width="20" height="15" rx="3" />
+      <path d="m4 7 8 6 8-6" fill="none" stroke="var(--icon-detail)" strokeWidth="1.7" />
+    </>}
     {section === 'general' && <>
       <rect x="2.4" y="4.55" width="19.2" height="12.85" rx="3.1" />
       <path d="M8.3 21h7.4v-1.5H8.3z" />

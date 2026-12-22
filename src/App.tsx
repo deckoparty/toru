@@ -13,6 +13,7 @@ import { ProjectMark } from './components/ProjectMark';
 import type { OfficeTurn } from './lib/officeRuns';
 import { APP_NAME } from './lib/brand';
 import { toruThemeStyle } from './lib/toruTheme';
+import type { mailIntent } from './lib/mail';
 import { Settings, type ColorMode, type SettingsTab } from './components/Settings';
 import { NewSessionDialog } from './components/NewSession';
 import { SectionWorkspace } from './components/SectionWorkspace';
@@ -137,6 +138,7 @@ export default function App() {
   const librarySearch = useRef<HTMLInputElement>(null);
   const libraryHeading = useRef<HTMLHeadingElement>(null);
   const [settings, setSettings] = useState<SettingsTab | null>(null);
+  const [mailQuery, setMailQuery] = useState<ReturnType<typeof mailIntent>>();
   const confirmedClose = useRef(false);
   const closePrompt = useRef(false);
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -332,7 +334,7 @@ export default function App() {
   const closeModal = () => {
     if (modal === 'confirm') { setAsk(null); closePrompt.current = false; }
     if (modal === 'new') setNewSpace(null);
-    if (modal === 'settings') setSettings(null);
+    if (modal === 'settings') { setSettings(null); setMailQuery(undefined); }
     if (modal === 'information' && project) dismissAsk(project.id);
   };
   const sessionList = inWork && (
@@ -401,7 +403,7 @@ export default function App() {
           </>}
         />
 
-        <OfficeDesk workspaceHost={workspaceHost} hidden={view !== 'home'} overlay={overlay} navigatorPinned={dropPinned} onDrops={showDropNav} onPersona={() => setSettings('agent')} onEngines={() => setSettings('engines')} onNew={() => startNew(undefined, 'folder')} />
+        <OfficeDesk workspaceHost={workspaceHost} hidden={view !== 'home'} overlay={overlay} navigatorPinned={dropPinned} onDrops={showDropNav} onPersona={() => setSettings('agent')} onEngines={() => setSettings('engines')} onMail={query => { setMailQuery(query); setSettings('mail'); }} onNew={() => startNew(undefined, 'folder')} />
         <Home hidden={view !== 'library'} headingRef={libraryHeading} searchRef={librarySearch} onNew={startNew} onAsk={setAsk} />
         <SectionWorkspace hidden={view !== 'office-section'} overlay={overlay} />
         {inWork ? (
@@ -438,7 +440,7 @@ export default function App() {
           if (dropDrawer) requestAnimationFrame(() => document.querySelector<HTMLElement>('.tb-title h1')?.focus({ preventScroll: true }));
         }} />
       {modal && <ModalScope key={modal} close={closeModal} restore={lastShellFocus.current}>
-        {modal === 'settings' && settings && <Settings close={closeModal} theme={theme} setTheme={setTheme} initial={settings} />}
+        {modal === 'settings' && settings && <Settings close={closeModal} theme={theme} setTheme={setTheme} initial={settings} mailQuery={mailQuery} />}
         {modal === 'information' && project && <AskDialog key={`${project.id}:${project.ask?.map(f => f.label).join('|')}`} project={project} />}
         {modal === 'confirm' && ask && <Confirm ask={ask} close={closeModal} />}
         {modal === 'new' && newSpace && <NewSessionDialog sectionId={newSpace.section} focusTarget={newSpace.target}

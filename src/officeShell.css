@@ -153,10 +153,12 @@
   align-items: center; display: flex; gap: 8px; min-width: 0; min-height: 40px; padding: 7px 8px;
 }
 .settings-nav-icon { flex: none; color: var(--icon-color); }
+.settings-nav-icon[data-icon=mail]    { --icon-color: #357e8a; --icon-detail: #ebfafb; }
 .settings-nav-icon[data-icon=agent]   { --icon-color: #3c9182; --icon-detail: #f6fdf6; }
 .settings-nav-icon[data-icon=engines] { --icon-color: #a17649; --icon-detail: #fff3d9; }
 .settings-nav-icon[data-icon=general] { --icon-color: #4d80a3; --icon-detail: #eaf1fb; }
 .settings-nav-icon[data-icon=store]   { --icon-color: #7866a1; --icon-detail: #f9f1ff; }
+:root[data-theme=dark] .settings-nav-icon[data-icon=mail]    { --icon-color: #79c4cc; --icon-detail: #21484c; }
 :root[data-theme=dark] .settings-nav-icon[data-icon=agent]   { --icon-color: #76cdb7; --icon-detail: #1d4c45; }
 :root[data-theme=dark] .settings-nav-icon[data-icon=engines] { --icon-color: #e3b878; --icon-detail: #594623; }
 :root[data-theme=dark] .settings-nav-icon[data-icon=general] { --icon-color: #80b8dd; --icon-detail: #d7edfc; }

@@ -8,13 +8,16 @@ import { EngineSettings } from './EngineSettings';
 import { SettingSwitch, SettingTick } from './SettingControls';
 import { BackIcon, ChevronIcon, CloseIcon, FolderIcon } from './Icons';
 import { SettingsNavIcon } from './SettingsNavIcon';
+import { MailPanel } from './MailPanel';
+import type { mailIntent } from '../lib/mail';
 import './SpaceSettings.css';
 
 const TABS = [
   { id: 'agent', name: '내 에이전트' }, { id: 'engines', name: '모델' },
+  { id: 'mail', name: '메일' },
   { id: 'general', name: '일반' }, { id: 'store', name: '저장·복구' },
 ] as const;
-const GROUPS = [TABS.slice(0, 2), TABS.slice(2)] as const;
+const GROUPS = [TABS.slice(0, 3), TABS.slice(3)] as const;
 export type SettingsTab = (typeof TABS)[number]['id'];
 export type ColorMode = 'system' | 'light' | 'dark';
 const THEMES: { id: ColorMode; name: string }[] = [
@@ -23,7 +26,7 @@ const THEMES: { id: ColorMode; name: string }[] = [
 
 const settingsWidth = '(max-width: 759px)';
 
-export function Settings({ close, theme, setTheme, initial = 'general' }: { close: () => void; theme: ColorMode; setTheme: (t: ColorMode) => void; initial?: SettingsTab }) {
+export function Settings({ close, theme, setTheme, initial = 'general', mailQuery }: { mailQuery?: ReturnType<typeof mailIntent>; close: () => void; theme: ColorMode; setTheme: (t: ColorMode) => void; initial?: SettingsTab }) {
   const { data, settings, setSettings, goHome } = useStore();
   const [compact, setCompact] = useState(() => window.matchMedia(settingsWidth).matches);
   const [selected, setSelected] = useState<SettingsTab | null>(() => initial === 'general' ? null : initial);
@@ -52,7 +55,7 @@ export function Settings({ close, theme, setTheme, initial = 'general' }: { clos
   const value = (id: SettingsTab) => id === 'agent' ? agentName(settings.persona)
     : id === 'engines' ? settings.engine ? providerName(settings.engine) : '미선택'
       : id === 'general' ? THEMES.find(t => t.id === theme)?.name
-        : pending ? `복구 ${pending}개` : undefined;
+        : id === 'store' && pending ? `복구 ${pending}개` : undefined;
   const select = (id: SettingsTab) => { returnTo.current = id; transition.current = true; setSelected(id); };
   const back = () => { returnTo.current = tab; transition.current = true; setSelected(null); };
 
@@ -85,6 +88,7 @@ export function Settings({ close, theme, setTheme, initial = 'general' }: { clos
         <div className="settings-panel" data-group={tab} key={tab}>
           {tab === 'agent' && <AgentSettings profile={settings.persona} save={persona => setSettings({ persona })} close={close} />}
           {tab === 'engines' && <EngineSettings />}
+          {tab === 'mail' && <MailPanel initial={mailQuery} />}
           {tab === 'general' && <section className="space-general">
             <h4>일반</h4>
             <h5 id="appearance-heading">화면 모드</h5>
