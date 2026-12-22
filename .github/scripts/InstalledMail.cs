@@ -72,7 +72,16 @@ public static class InstalledMail {
             var item = Find(name);
             return item != null && item.Current.IsEnabled ? item : null;
         });
-        ((InvokePattern)control.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+        object action;
+        if (control.TryGetCurrentPattern(InvokePattern.Pattern, out action)) {
+            ((InvokePattern)action).Invoke();
+        } else if (control.TryGetCurrentPattern(ExpandCollapsePattern.Pattern, out action)) {
+            ((ExpandCollapsePattern)action).Expand();
+        } else {
+            Console.WriteLine("UI diagnostic: control={0}, patterns={1}", control.Current.ControlType.ProgrammaticName,
+                String.Join(",", Array.ConvertAll(control.GetSupportedPatterns(), p => p.ProgrammaticName)));
+            throw new InvalidOperationException();
+        }
     }
 
     static string Start() {
