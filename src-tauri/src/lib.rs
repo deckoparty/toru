@@ -242,85 +242,8 @@ fn open_url(url: String) -> Result<(), String> {
     Ok(())
 }
 
-/// 앱 안에 끼워 넣는 브라우저. 미리보기 영역 위에 겹쳐 그려지고, 사용자가 직접 조작할 수 있다(로그인 등).
-/// 같은 브라우저를 Claude 가 CDP 로 조작하므로, 하는 일이 그대로 미리보기에 보인다.
-const BROWSER: &str = "browser";
-static CDP_PORT: std::sync::OnceLock<u16> = std::sync::OnceLock::new();
-
-fn ensure_browser(app: &tauri::AppHandle) -> Result<tauri::Webview, String> {
-    if let Some(w) = app.get_webview(BROWSER) {
-        return Ok(w);
-    }
-    let win = app.get_window("main").ok_or("메인 창을 찾을 수 없습니다")?;
-    let builder = tauri::webview::WebviewBuilder::new(BROWSER, tauri::WebviewUrl::External("about:blank".parse::<tauri::Url>().map_err(|e| e.to_string())?));
-    let wv = win
-        .add_child(builder, tauri::LogicalPosition::new(0.0, 0.0), tauri::LogicalSize::new(8.0, 8.0))
-        .map_err(|e| e.to_string())?;
-    let _ = wv.hide();
-    Ok(wv)
-}
-
-#[derive(Serialize)]
-struct BrowserInfo {
-    /** Claude 가 붙을 디버그 포트 (이 PC 안에서만 열림) */
-    port: u16,
-}
-
-#[tauri::command]
-fn browser_info() -> BrowserInfo {
-    BrowserInfo { port: CDP_PORT.get().copied().unwrap_or(0) }
-}
-
-/// 브라우저를 주어진 영역(창 안 논리 좌표)에 보여 준다.
-#[tauri::command]
-async fn browser_show(app: tauri::AppHandle, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
-    let wv = ensure_browser(&app)?;
-    wv.set_bounds(tauri::Rect {
-        position: tauri::LogicalPosition::new(x, y).into(),
-        size: tauri::LogicalSize::new(w.max(8.0), h.max(8.0)).into(),
-    })
-    .map_err(|e| e.to_string())?;
-    wv.show().map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-async fn browser_hide(app: tauri::AppHandle) -> Result<(), String> {
-    if let Some(wv) = app.get_webview(BROWSER) {
-        wv.hide().map_err(|e| e.to_string())?;
-        // The same child view is reused; do not carry a recent click into another stage.
-        let _ = wv.eval("document.documentElement?.querySelector(':scope > [data-claude-office-agent-pointer]')?.remove()");
-    }
-    Ok(())
-}
-
-/// 주소 이동 · 뒤로 · 새로고침.
-#[tauri::command]
-async fn browser_go(app: tauri::AppHandle, url: String) -> Result<(), String> {
-    let t = url.trim();
-    let full = if t.starts_with("http://") || t.starts_with("https://") { t.to_string() } else { format!("https://{t}") };
-    let parsed: tauri::Url = full.parse().map_err(|_| "열 수 없는 주소입니다.".to_string())?;
-    ensure_browser(&app)?.navigate(parsed).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-async fn browser_action(app: tauri::AppHandle, action: String) -> Result<(), String> {
-    let js = match action.as_str() {
-        "back" => "history.back()",
-        "forward" => "history.forward()",
-        "reload" => "location.reload()",
-        _ => return Err("알 수 없는 동작".into()),
-    };
-    ensure_browser(&app)?.eval(js).map_err(|e| e.to_string())
-}
-
-/// 지금 브라우저가 보고 있는 주소.
-#[tauri::command]
-async fn browser_url(app: tauri::AppHandle) -> Result<String, String> {
-    match app.get_webview(BROWSER) {
-        Some(wv) => wv.url().map(|u| u.to_string()).map_err(|e| e.to_string()),
-        None => Ok("about:blank".into()),
-    }
-}
+mod browser;
+use browser::*;
 
 #[tauri::command]
 fn open_path(app: tauri::AppHandle, project: Option<String>) -> Result<(), String> {
@@ -642,17 +565,8 @@ async fn set_space_icon(webview: tauri::Webview, rgba: Vec<u8>, png: String) -> 
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // Claude 가 앱 안의 브라우저에 붙을 수 있게 디버그 포트를 연다. 실행할 때마다 임시 포트를 쓰고 이 PC(127.0.0.1) 안에서만 열린다.
-    let port = std::net::TcpListener::bind("127.0.0.1:0").ok().and_then(|l| l.local_addr().ok()).map(|a| a.port()).unwrap_or(9333);
-    let _ = CDP_PORT.set(port);
-    std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", format!("--remote-debugging-port={port}"));
     tauri::Builder::default()
-        .setup(|_app| {
-            // Only WebView2 needs a prewarmed CDP target. Create other platforms' child views on demand.
-            #[cfg(windows)]
-            let _ = ensure_browser(_app.handle());
-            Ok(())
-        })
+        .manage(BrowserManager::default())
         .plugin(tauri_plugin_dialog::init())
         .manage(Runs::default())
         .manage(Receipts::default())
@@ -663,7 +577,7 @@ pub fn run() {
             mail::google_auth::google_connect, mail::google_auth::google_cancel,
             mail::mail_request, mail::mail_brief, agent_status, codex_quota, load_state, save_state, ensure_project_dir, list_files, read_text,
             open_path, open_url, save_attachment, read_data_url, read_design_image, run_agent, cancel_agent, office_progress,
-            browser_info, browser_show, browser_hide, browser_go, browser_action, browser_url, set_space_icon
+            browser_open, browser_show, browser_hide, browser_go, browser_action, browser_close, set_space_icon
         ])
         .build(tauri::generate_context!())
         .expect("Claude Office 를 시작하지 못했습니다")

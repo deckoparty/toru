@@ -16,6 +16,10 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "resources": {
+      "../src/lib/orca/NOTICE.txt": "licenses/orca.txt",
+      "resources/toru-browser.cjs": "toru-browser.cjs"
+    },
     "icon": ["icons/icon.ico", "icons/icon.png"]
   }
 }

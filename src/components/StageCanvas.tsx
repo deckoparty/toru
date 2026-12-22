@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } fro
 import type { FileEntry } from '../lib/bridge';
 import type { Surface } from '../lib/workStage';
 import type { Project } from '../types';
+import { projectBrowser } from '../lib/browser';
 import { BrowserView } from './BrowserView';
 import { StagePreview } from './StagePreview';
 
@@ -17,6 +18,7 @@ interface CanvasProps {
   path: string;
   web: string;
   browser: boolean;
+  officeScope?: boolean;
   journal: ReactNode;
   pinned: boolean;
   onPresented: (surface: Surface) => void;
@@ -25,7 +27,7 @@ interface CanvasProps {
 /** Wait for decoded content, not just a filename. The old surface remains
  * behind a single incoming fade and never takes focus while it is retiring.
  * Same-file changes update in place without restarting the reveal. */
-export function StageCanvas({ project, files, busy, hidden, path, web, browser, journal, pinned, onPresented }: CanvasProps) {
+export function StageCanvas({ project, files, busy, hidden, path, web, browser, officeScope, journal, pinned, onPresented }: CanvasProps) {
   const target = path || (browser ? browserKey : journalKey);
   const [scene, setScene] = useState({ front: journalKey, back: '', arriving: false });
   const reveal = useCallback(() => {
@@ -59,7 +61,7 @@ export function StageCanvas({ project, files, busy, hidden, path, web, browser, 
   // immediately and never let an outgoing page cover the next session.
   return (
     <>
-      {browser && !hidden && <BrowserView />}
+      {browser && !hidden && <BrowserView scope={officeScope ? undefined : projectBrowser(project.id)} />}
       <div className="stage-canvas" hidden={browser} aria-busy={pending}>
         {layers.map(source => {
           if (!source || source === browserKey || (source !== journalKey && !files.some(f => f.path === source))) return null;

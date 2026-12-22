@@ -118,25 +118,24 @@ export async function openUrl(url: string): Promise<void> {
   if (inTauri) await call('open_url', { url });
   else window.open(url, '_blank');
 }
-/** 앱 안 브라우저 (미리보기에 겹쳐 그려진다). 브라우저 미리보기에서는 동작하지 않는다. */
-export async function browserInfo(): Promise<{ port: number }> {
-  return inTauri ? call('browser_info') : { port: 0 };
+export type BrowserChange = {
+  id: string; kind: 'title' | 'url' | 'start' | 'finish' | 'popup'; value: string;
+};
+export async function watchBrowser(receive: (event: BrowserChange) => void) {
+  const { getCurrentWebview } = await import('@tauri-apps/api/webview');
+  return getCurrentWebview().listen<BrowserChange>('browser-change', event => receive(event.payload));
 }
-export async function browserShow(x: number, y: number, w: number, h: number): Promise<void> {
-  if (inTauri) await call('browser_show', { x, y, w, h });
+
+// Preserve mount/hide/close order even when the native view takes time to start.
+let pending = Promise.resolve();
+export function browserCommand<T = void>(
+  cmd: 'open' | 'show' | 'hide' | 'go' | 'action' | 'close', id: string, args = {},
+): Promise<T> {
+  const result = pending.then(() => call<T>('browser_' + cmd, { id, ...args }));
+  pending = result.then(() => {}, () => {});
+  return result;
 }
-export async function browserHide(): Promise<void> {
-  if (inTauri) await call('browser_hide');
-}
-export async function browserGo(url: string): Promise<void> {
-  if (inTauri) await call('browser_go', { url });
-}
-export async function browserAction(action: 'back' | 'forward' | 'reload'): Promise<void> {
-  if (inTauri) await call('browser_action', { action });
-}
-export async function browserUrl(): Promise<string> {
-  return inTauri ? call('browser_url') : 'about:blank';
-}
+
 export async function openPath(project?: string): Promise<void> {
   if (inTauri) await call('open_path', { project: project ?? null });
 }
