@@ -25,9 +25,35 @@ pub(super) struct ClientConfig {
     secret: String,
 }
 impl ClientConfig {
-    fn load() -> Result<Self> {
-        let id = std::env::var("TORU_GOOGLE_CLIENT_ID").map_err(|_| CONFIG)?;
-        let secret = std::env::var("TORU_GOOGLE_CLIENT_SECRET").map_err(|_| CONFIG)?;
+    fn load(webview: &tauri::Webview) -> Result<Self> {
+        match (
+            std::env::var_os("TORU_GOOGLE_CLIENT_ID"),
+            std::env::var_os("TORU_GOOGLE_CLIENT_SECRET"),
+        ) {
+            (None, None) => Self::from_json(&crate::google_desktop_config(webview).ok_or(CONFIG)?),
+            (Some(id), Some(secret)) => Self::new(
+                id.into_string().map_err(|_| CONFIG)?,
+                secret.into_string().map_err(|_| CONFIG)?,
+            ),
+            _ => Err(CONFIG),
+        }
+    }
+
+    fn from_json(bytes: &[u8]) -> Result<Self> {
+        #[derive(Deserialize)]
+        struct Desktop {
+            installed: Credentials,
+        }
+        #[derive(Deserialize)]
+        struct Credentials {
+            client_id: String,
+            client_secret: String,
+        }
+        let desktop: Desktop = serde_json::from_slice(bytes).map_err(|_| CONFIG)?;
+        Self::new(desktop.installed.client_id, desktop.installed.client_secret)
+    }
+
+    fn new(id: String, secret: String) -> Result<Self> {
         if !id.ends_with(".apps.googleusercontent.com") || secret.trim().is_empty() {
             return Err(CONFIG);
         }
@@ -196,8 +222,11 @@ async fn receive_callback(
     Ok((socket, code))
 }
 
-async fn login(mail: &Mail, launch: tauri::ipc::Channel<String>) -> Result<u32> {
-    let config = ClientConfig::load()?;
+async fn login(
+    mail: &Mail,
+    launch: tauri::ipc::Channel<String>,
+    config: ClientConfig,
+) -> Result<u32> {
     let listener = TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
         .await
         .map_err(|_| AUTH)?;
@@ -257,12 +286,13 @@ pub async fn google_connect(
     if webview.label() != "main" {
         return Err(AUTH);
     }
+    let config = ClientConfig::load(&webview)?;
     let (send, receive) = oneshot::channel();
     *pending.0.lock().map_err(|_| AUTH)? = Some((attempt.clone(), send));
     let result = tokio::select! {
         biased;
         _ = receive => Err(CANCELLED),
-        result = timeout(Duration::from_secs(180), login(&mail, launch)) => result.unwrap_or(Err(EXPIRED)),
+        result = timeout(Duration::from_secs(180), login(&mail, launch, config)) => result.unwrap_or(Err(EXPIRED)),
     };
     let mut current = pending.0.lock().map_err(|_| AUTH)?;
     if current.as_ref().is_some_and(|(id, _)| id == &attempt) {
@@ -293,6 +323,22 @@ pub fn google_cancel(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn reads_only_desktop_json_without_using_custom_endpoints() {
+        let config = ClientConfig::from_json(br#"{"installed":{"client_id":"sample.apps.googleusercontent.com","client_secret":"fixture","auth_uri":"https://example.invalid"}}"#).unwrap();
+        assert_eq!(config.id, "sample.apps.googleusercontent.com");
+        for invalid in [
+            r#"{"web":{"client_id":"sample.apps.googleusercontent.com","client_secret":"fixture"}}"#,
+            r#"{"installed":{"client_id":"sample.apps.googleusercontent.com","client_secret":""}}"#,
+            "not JSON",
+        ] {
+            assert!(matches!(
+                ClientConfig::from_json(invalid.as_bytes()),
+                Err(CONFIG)
+            ));
+        }
+    }
+
     #[test]
     fn desktop_flow_uses_bound_port_and_pkce() {
         let flow = Login::new(51443).unwrap();

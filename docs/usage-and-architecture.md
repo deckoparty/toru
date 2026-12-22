@@ -37,7 +37,7 @@ pi는 [공식 RPC](https://github.com/earendil-works/pi/blob/main/packages/codin
 
 ### 개발용 Google 설정
 
-Google Cloud 프로젝트에서 Gmail API를 활성화하고 OAuth 동의 화면과 테스트 사용자를 설정한 뒤 **데스크톱 앱** 유형의 클라이언트를 만드세요. 네이티브 앱 실행 환경에 `TORU_GOOGLE_CLIENT_ID`와 `TORU_GOOGLE_CLIENT_SECRET`을 설정합니다. 프런트엔드 환경 변수, 저장소, 대화 기록에 설정값을 넣지 마세요. 값이 없으면 연결 요청을 시작하지 않습니다. `npm run dev`만으로는 인증할 수 없습니다.
+Google Cloud 프로젝트에서 Gmail API를 활성화하고 OAuth 동의 화면과 테스트 사용자를 설정한 뒤 **데스크톱 앱** 유형의 클라이언트를 만드세요. Google에서 내려받은 데스크톱 클라이언트 JSON을 앱 설정 폴더의 `oauth/google-desktop.json`에 본인만 읽을 수 있도록 저장합니다(macOS: `~/Library/Application Support/com.chaering.claudeoffice/`, Windows: `%APPDATA%\\com.chaering.claudeoffice\\`). 이 파일에는 앱 등록 정보만 들어가고 메일 계정 토큰은 저장하지 않습니다. 네이티브 앱 실행 환경에 `TORU_GOOGLE_CLIENT_ID`와 `TORU_GOOGLE_CLIENT_SECRET`을 함께 지정하면 로컬 파일보다 우선합니다. 둘 중 하나만 지정하면 연결하지 않습니다. 프런트엔드 환경 변수, 저장소, 대화 기록에 설정값을 넣지 마세요. 값이 없으면 연결 요청을 시작하지 않습니다. `npm run dev`만으로는 인증할 수 없습니다.
 
 Rust에서 임시 `127.0.0.1` 포트로 리디렉션을 받고 요청별 state와 PKCE(S256)를 검증합니다. 받은 메일 조회와 읽음 변경에 [제한 권한 `gmail.modify`](https://developers.google.com/workspace/gmail/api/auth/scopes)를 사용합니다. 이 권한은 발송 등도 허용하지만 앱에는 발송·삭제 동작이 없습니다. 공개 배포 전 Google 제한 권한 검증 및 외부 AI 전송에 대한 데이터 정책 검토가 필요합니다.
 

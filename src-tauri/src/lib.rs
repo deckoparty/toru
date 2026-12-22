@@ -11,6 +11,13 @@ mod engines;
 mod codex_quota;
 mod design_images;
 mod mail;
+
+fn google_desktop_config(webview: &tauri::Webview) -> Option<Vec<u8>> {
+    let path = webview.path().app_config_dir().ok()?.join("oauth/google-desktop.json");
+    let metadata = path.symlink_metadata().ok()?;
+    if !metadata.is_file() || metadata.len() > 16 * 1024 { return None; }
+    std::fs::read(path).ok()
+}
 use design_images::read_design_image;
 use codex_quota::{codex_quota, UsageState};
 use engines::{codex_office_args, safe_session_id, Engine};
