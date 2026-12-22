@@ -55,13 +55,13 @@ export interface RunOptions {
 }
 
 /** 모델에게 주는 안내. 짧을수록 매 요청의 입력 토큰이 줄어든다. */
-export function buildGuide(linked: boolean, o: RunOptions & { target?: { port: number; id: string; helper: string } }): string {
+export function buildGuide(linked: boolean, o: RunOptions & { target?: { id: string; helper: string } }): string {
   const team = o.team
     ? `\n- 서로 독립적이고 큰 일만 Agent 도구로 팀원에게 맡긴다. description 은 반드시 "역할명: 할 일"(역할: ${ROLES.map((r) => r.name).join(', ')}). 작은 일은 직접 한다.`
     : '';
-  const browser = o.target?.port
-    ? `- 브라우저 작업은 앱의 지정 탭에서만 한다. Node와 작업 폴더의 playwright-core를 사용한다. 명령: node "${o.target.helper}" ${o.target.port} ${o.target.id} <동작> [인자]. 동작: open URL, title, snapshot, click selector, fill selector text, press key, screenshot path, back, forward, reload. 지정 탭이 없으면 중단한다. 새 창·새 탭·headless 실행 및 브라우저 종료 금지.
-- 복합 조작은 Node에서 const page = await require(${JSON.stringify(o.target.helper)}).target(require('playwright-core').chromium, ${o.target.port}, '${o.target.id}'); 로 연결한다.
+  const browser = o.target
+    ? `- 브라우저 작업은 앱의 지정 탭에서만 한다. 명령: node "${o.target.helper}" <동작> [인자]. 동작: open URL, title, snapshot, click selector, fill selector text, press key, screenshot path, back, forward, reload. 지정 탭이 없으면 중단한다. 새 창·새 탭·headless 실행 및 브라우저 종료 금지.
+- 복합 조작은 Node에서 const page = await require(${JSON.stringify(o.target.helper)}).currentPage(); 로 연결한다. 작업 폴더에 패키지를 설치하지 않는다.
 - 로그인이 필요하면 로그인 화면을 열고 자동화를 종료한다. 사용자에게 앱 브라우저에서 직접 로그인하도록 안내하고 응답 맨 끝에 [[LOGIN]]을 붙인다. 사용자가 완료를 알리면 그 탭에서 이어간다. 로그인 정보·인증번호·쿠키를 요청하거나 읽지 않는다.
 - 화면 안에서 실제 클릭 위치를 보여 주려면 Node Playwright 스크립트에서 아래 함수를 그대로 정의하고, 확인된 뷰포트 좌표를 await agentClick(page, x, y)로 한 번만 클릭한다. 키보드·주소 이동·사용자 조작에는 커서 표시를 추가하지 않는다. 좌표를 확인할 수 없으면 기존 locator 조작을 유지한다. 스크립트를 파일로 남겨 둘 필요는 없다.
 ${agentCursorGuide()}

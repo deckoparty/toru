@@ -334,6 +334,7 @@ async fn run_agent(
     tools: String,
     allowed: String,
     append_prompt: String,
+    browser_target: Option<browser::AgentTarget>,
     resume: Option<String>,
     effort: String,
     max_budget: f64,
@@ -430,6 +431,15 @@ async fn run_agent(
 {prompt}"); }
         }
     }
+    // Only direct work may request the embedded browser. The pipe lives exactly
+    // as long as this run; neither its address nor a debugging port enters chat history.
+    cmd.env_remove("TORU_BROWSER_PIPE");
+    #[cfg(windows)]
+    let _browser = if !office {
+        browser_target.and_then(|target| browser::agent::bind(&app, &mut cmd, target).ok())
+    } else { None };
+    #[cfg(not(windows))]
+    let _ = browser_target;
     cmd.current_dir(&cwd).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
 
     let receipt = if office { Some(receipts.add(&run_id, cwd)?) } else { None };
@@ -577,7 +587,7 @@ pub fn run() {
             mail::google_auth::google_connect, mail::google_auth::google_cancel,
             mail::mail_request, mail::mail_brief, agent_status, codex_quota, load_state, save_state, ensure_project_dir, list_files, read_text,
             open_path, open_url, save_attachment, read_data_url, read_design_image, run_agent, cancel_agent, office_progress,
-            browser_open, browser_show, browser_hide, browser_go, browser_action, browser_close, set_space_icon
+            browser_open, browser_show, browser_hide, browser_go, browser_action, browser_close, browser_idle, set_space_icon
         ])
         .build(tauri::generate_context!())
         .expect("Claude Office 를 시작하지 못했습니다")

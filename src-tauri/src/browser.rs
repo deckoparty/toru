@@ -1,4 +1,9 @@
 //! Native half of Toru's BrowserBackend. No guest shares the shell's data directory or debugger.
+#[cfg(windows)]
+pub(crate) mod agent;
+#[cfg(windows)]
+mod windows;
+
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::{collections::HashMap, sync::Mutex};
@@ -15,6 +20,8 @@ pub struct BrowserManager(Mutex<Registry>);
 struct Registry {
     pages: HashMap<String, Page>,
     visible: Option<String>,
+    #[cfg(windows)]
+    runs: HashMap<String, uuid::Uuid>,
 }
 struct Page {
     profile: String,
@@ -87,39 +94,48 @@ fn observe_source(view: &Webview, app: AppHandle, id: String) -> Result<()> {
     .map_err(|e| e.to_string())
 }
 
-#[derive(Serialize)]
-pub struct BrowserTarget {
-    port: u16,
-    helper: std::path::PathBuf,
+#[derive(serde::Deserialize)]
+#[cfg_attr(not(windows), allow(dead_code))]
+pub struct AgentTarget {
+    id: String,
+    project: String,
 }
 
 #[tauri::command]
 pub async fn browser_open(
     app: AppHandle,
     webview: Webview,
-    manager: State<'_, BrowserManager>,
     id: String,
     project: String,
-) -> Result<BrowserTarget> {
+) -> Result<()> {
     owner(&webview)?;
-    let helper = app
-        .path()
-        .resource_dir()
-        .map_err(|e| e.to_string())?
-        .join("toru-browser.cjs");
-    let name = label(&id)?;
+    open_page(&app, &webview, &id, &project, None).map(|_| ())
+}
+
+fn open_page(
+    app: &AppHandle,
+    webview: &Webview,
+    id: &str,
+    project: &str,
+    #[cfg(windows)] run: Option<uuid::Uuid>,
+    #[cfg(not(windows))] _run: Option<()>,
+) -> Result<u16> {
+    let name = label(id)?;
+    let manager = app.state::<BrowserManager>();
     let mut registry = manager.0.lock().map_err(|e| e.to_string())?;
+    #[cfg(windows)]
+    if run.is_some() && registry.runs.get(id).copied() != run {
+        return Err("종료된 작업입니다.".into());
+    }
     let digest = Sha256::digest(project.as_bytes());
     let profile: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
-    if let Some(page) = registry.pages.get(&id) {
-        return if page.profile == profile {
-            Ok(BrowserTarget {
-                port: page.port,
-                helper,
-            })
-        } else {
-            Err("다른 세션의 탭입니다.".into())
-        };
+    if let Some(page) = registry.pages.get(id) {
+        if page.profile != profile {
+            return Err("다른 세션의 탭입니다.".into());
+        }
+        #[cfg(windows)]
+        windows::idle(&page.view, false)?;
+        return Ok(page.port);
     }
     // A WebView2 user-data folder has one browser process and one debugging endpoint.
     #[cfg(windows)]
@@ -136,6 +152,7 @@ pub async fn browser_open(
     };
     #[cfg(not(windows))]
     let port = 0;
+    let id = id.to_owned();
     let title_id = id.clone();
     let load_id = id.clone();
     let popup_id = id.clone();
@@ -149,11 +166,19 @@ pub async fn browser_open(
         "Object.defineProperty(window,'__toruPage',{{value:'{id}'}});"
     ))
     .on_navigation(|url| url.as_str() == "about:blank" || allowed(url))
-    .on_new_window(move |url, _| {
-        if allowed(&url) {
-            notify(&handle, &popup_id, "popup", url.as_str());
+    .on_new_window(move |url, features| {
+        #[cfg(windows)]
+        {
+            windows::popup(&handle, &popup_id, &url, features).unwrap_or(NewWindowResponse::Deny)
         }
-        NewWindowResponse::Deny
+        #[cfg(not(windows))]
+        {
+            let _ = features;
+            if allowed(&url) {
+                notify(&handle, &popup_id, "popup", url.as_str());
+            }
+            NewWindowResponse::Deny
+        }
     })
     .on_document_title_changed(move |view, title| {
         notify(view.app_handle(), &title_id, "title", &title)
@@ -186,8 +211,9 @@ pub async fn browser_open(
         .window()
         .add_child(
             builder,
-            tauri::LogicalPosition::new(-8., -8.),
-            tauri::LogicalSize::new(8., 8.),
+            // Give the worker a useful layout before the first preview is shown.
+            tauri::LogicalPosition::new(-1280., -800.),
+            tauri::LogicalSize::new(1280., 800.),
         )
         .map_err(|e| e.to_string())?;
     if let Err(e) = view.hide() {
@@ -195,7 +221,7 @@ pub async fn browser_open(
         return Err(e.to_string());
     }
     #[cfg(windows)]
-    if let Err(e) = observe_source(&view, app, id.clone()) {
+    if let Err(e) = observe_source(&view, app.clone(), id.clone()) {
         let _ = view.close();
         return Err(e);
     }
@@ -207,7 +233,7 @@ pub async fn browser_open(
             view,
         },
     );
-    Ok(BrowserTarget { port, helper })
+    Ok(port)
 }
 
 impl Registry {
@@ -222,6 +248,10 @@ impl Registry {
             let view = self.get(id)?;
             view.hide().map_err(|e| e.to_string())?;
             self.visible = None;
+            #[cfg(windows)]
+            if let Some(popup) = windows::child(&view, id) {
+                let _ = popup.hide();
+            }
             let _ = view.eval("document.documentElement?.querySelector(':scope > [data-claude-office-agent-pointer]')?.remove()");
         }
         Ok(())
@@ -248,7 +278,13 @@ pub async fn browser_show(
     })
     .map_err(|e| e.to_string())?;
     if registry.visible.as_ref() != Some(&id) {
+        #[cfg(windows)]
+        windows::idle(&view, false)?;
         view.show().map_err(|e| e.to_string())?;
+        #[cfg(windows)]
+        if let Some(popup) = windows::child(&view, &id) {
+            let _ = popup.show();
+        }
         registry.visible = Some(id);
     }
     Ok(())
@@ -271,12 +307,40 @@ pub async fn browser_close(
     owner(&webview)?;
     let mut registry = manager.0.lock().map_err(|e| e.to_string())?;
     registry.hide(&id)?;
+    #[cfg(windows)]
+    registry.runs.remove(&id);
     if let Some(page) = registry.pages.get(&id) {
+        #[cfg(windows)]
+        if let Some(popup) = windows::child(&page.view, &id) {
+            popup.destroy().map_err(|e| e.to_string())?;
+        }
         page.view.close().map_err(|e| e.to_string())?;
         registry.pages.remove(&id);
     }
     Ok(())
 }
+#[tauri::command]
+pub async fn browser_idle(
+    webview: Webview,
+    manager: State<'_, BrowserManager>,
+    id: String,
+) -> Result<()> {
+    owner(&webview)?;
+    let registry = manager.0.lock().map_err(|e| e.to_string())?;
+    if registry.visible.as_ref() == Some(&id) {
+        return Ok(());
+    }
+    #[cfg(windows)]
+    if !registry.runs.contains_key(&id) {
+        if let Some(page) = registry.pages.get(&id) {
+            if windows::child(&page.view, &id).is_none() {
+                windows::idle(&page.view, true)?;
+            }
+        }
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn browser_go(
     webview: Webview,

@@ -1,17 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   activeTab, applyBrowserChange, browserAddress, closeTab, createTab, disposeBrowser,
-  navigateTab, officeBrowser, prepareAgent, projectBrowser, releaseAgent, selectTab, showTab, useBrowsers,
+  hideTab, navigateTab, officeBrowser, prepareAgent, projectBrowser, releaseAgent, selectTab, showTab, useBrowsers,
 } from './browser';
 
-const invoke = vi.hoisted(() => vi.fn(async (_cmd: string, _id: string, _args?: unknown) => ({ port: 8123, helper: 'helper' })));
-vi.mock('./bridge', () => ({ browserCommand: invoke, watchBrowser: async () => () => {} }));
+const invoke = vi.hoisted(() => vi.fn(async (_cmd: string, _id: string, _args?: unknown) => {}));
+vi.mock('./bridge', () => ({ browserCommand: invoke, browserHelper: async () => 'helper', watchBrowser: async () => () => {} }));
 const a = projectBrowser('one'), b = projectBrowser('two');
 const state = (scope: string) => useBrowsers.getState()[scope];
 
 afterEach(async () => {
   await Promise.all(Object.keys(useBrowsers.getState()).map(disposeBrowser));
   invoke.mockClear();
+  vi.useRealTimers();
 });
 
 describe('session browser', () => {
@@ -31,19 +32,19 @@ describe('session browser', () => {
     expect(activeTab(b)).toBe(other);
   });
 
-  it('closes to the right, then left, and replaces the last page with a fresh blank', () => {
+  it('closes to the right, then left, and replaces the last page with a fresh blank', async () => {
     const left = activeTab(a), middle = createTab(a), right = createTab(a);
     selectTab(a, middle);
-    closeTab(a, middle);
+    await closeTab(a, middle);
     expect(activeTab(a)).toBe(right);
-    closeTab(a, right);
+    await closeTab(a, right);
     expect(activeTab(a)).toBe(left);
-    closeTab(a, left);
+    await closeTab(a, left);
     expect(activeTab(a)).not.toBe(left);
     expect(state(a).pages).toHaveLength(1);
   });
 
-  it('does not drop the followed browser when switching or closing tabs', () => {
+  it('does not drop the followed browser when switching or closing tabs', async () => {
     const id = activeTab(a);
     applyBrowserChange({ id, kind: 'url', value: 'http://localhost:8080/' });
     const activity = state(a).navigation;
@@ -51,7 +52,7 @@ describe('session browser', () => {
     const second = createTab(a);
     expect(state(a).navigation).toEqual(activity);
     selectTab(a, id);
-    closeTab(a, second);
+    await closeTab(a, second);
     expect(state(a).navigation).toEqual(activity);
   });
 
@@ -59,10 +60,11 @@ describe('session browser', () => {
     const first = activeTab(a);
     const [one, two] = await Promise.all([prepareAgent(a), prepareAgent(b)]);
     expect(one.id).not.toBe(two.id);
-    expect(invoke).toHaveBeenCalledWith('open', first, { project: a });
-    expect(invoke).toHaveBeenCalledWith('open', two.id, { project: b });
+    expect(one.project).toBe(a);
+    expect(two.project).toBe(b);
+    expect(invoke).not.toHaveBeenCalled();
     const next = createTab(a);
-    closeTab(a, first);
+    await closeTab(a, first);
     expect(await prepareAgent(a)).toEqual(one);
     expect(activeTab(a)).toBe(first);
     releaseAgent(a);
@@ -70,6 +72,46 @@ describe('session browser', () => {
     expect(activeTab(a)).toBe(next);
     expect(invoke).toHaveBeenCalledWith('close', first);
     expect(state(b).agentPageId).toBe(two.id);
+  });
+
+  it('keeps a failed close reachable for retry', async () => {
+    const id = activeTab(a);
+    await navigateTab(id, 'example.org');
+    invoke.mockRejectedValueOnce(new Error('native close failed'));
+    await expect(closeTab(a, id)).rejects.toThrow('native close failed');
+    expect(activeTab(a)).toBe(id);
+    await closeTab(a, id);
+    expect(activeTab(a)).not.toBe(id);
+    expect(invoke.mock.calls.filter(([cmd]) => cmd === 'close')).toHaveLength(2);
+  });
+
+  it('allows a popup in the visible session without changing the login target', async () => {
+    const { id } = await prepareAgent(a);
+    applyBrowserChange({ id, kind: 'popup', value: 'https://example.org/login' });
+    const popup = activeTab(a);
+    expect(popup).not.toBe(id);
+    expect(state(a).agentPageId).toBe(id);
+    await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('go', popup, { url: 'https://example.org/login' }));
+    await closeTab(a, popup);
+    expect(activeTab(a)).toBe(id);
+  });
+
+  it('suspends only after the tab stays hidden and any agent handoff ends', async () => {
+    vi.useFakeTimers();
+    const id = activeTab(a);
+    await showTab(id, [0, 0, 400, 300], () => true);
+    await hideTab(id);
+    await vi.advanceTimersByTimeAsync(89_999);
+    await showTab(id, [0, 0, 400, 300], () => true);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(invoke).not.toHaveBeenCalledWith('idle', id);
+    await prepareAgent(a);
+    await hideTab(id);
+    await vi.advanceTimersByTimeAsync(100_000);
+    expect(invoke).not.toHaveBeenCalledWith('idle', id);
+    releaseAgent(a);
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(invoke).toHaveBeenCalledWith('idle', id);
   });
 
   it('creates once, drops stale show requests and forwards only normalized addresses', async () => {

@@ -25,10 +25,12 @@ beforeEach(() => {
 describe('정보 요청 표식', () => {
   it('offers a browser handoff instead of a credential form, only after the worker finishes', async () => {
     expect(parseMarkers('[[LOGIN]] 예시').login).toBeUndefined();
-    const target = vi.spyOn(browser, 'prepareAgent').mockResolvedValue({ port: 8123, id: 'page-a', helper: 'toru-browser.cjs' });
+    const target = vi.spyOn(browser, 'prepareAgent').mockResolvedValue({ project: 'project:a', id: 'page-a', helper: 'toru-browser.cjs' });
     const environment = vi.spyOn(bridge, 'inTauri', 'get').mockReturnValue(true);
     const run = vi.spyOn(bridge, 'runChat').mockImplementation(async req => {
-      expect(req.guide).toContain('node "toru-browser.cjs" 8123 page-a');
+      expect(req.guide).toContain('node "toru-browser.cjs" <동작>');
+      expect(req.browserTarget).toEqual({ id: 'page-a', project: 'project:a' });
+      expect(req.prompt).not.toContain('page-a');
       req.onText?.('브라우저에서 로그인해 주세요.\n[[ASK: 비밀번호!]]\n[[LOGIN]]');
       expect(useStore.getState().browserLogins.a).toBeUndefined();
     });

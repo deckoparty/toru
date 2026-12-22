@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { browserCommand, watchBrowser, type BrowserChange } from './bridge';
+import { browserCommand, browserHelper, watchBrowser, type BrowserChange } from './bridge';
 import { clearBrowserAddressBarEditSession } from './orca/addressEdit';
 import { classifySchemeLessLocalDevAddress, isHttpDefaultLocalHostname } from './orca/localAddress';
 import { navigationAt, type Navigation } from './workStage';
@@ -14,8 +14,23 @@ export const useBrowsers = create<Record<string, Workspace>>(() => ({}));
 const get = (scope: string) => useBrowsers.getState()[scope];
 const put = (scope: string, state: Workspace) => useBrowsers.setState({ [scope]: state });
 const owners = new Map<string, string>();
-type Endpoint = { port: number; helper: string };
-const native = new Map<string, Promise<Endpoint>>();
+const native = new Map<string, Promise<void>>();
+const closing = new Map<string, Promise<void>>();
+const idle = new Map<string, ReturnType<typeof setTimeout>>();
+const reserved = new Set<string>();
+function cancelIdle(id: string) {
+  clearTimeout(idle.get(id));
+  idle.delete(id);
+}
+function scheduleIdle(id: string) {
+  cancelIdle(id);
+  const scope = owners.get(id);
+  if (!scope || get(scope)?.agentPageId === id) return;
+  idle.set(id, setTimeout(() => {
+    idle.delete(id);
+    if (owners.has(id) && get(scope)?.agentPageId !== id) void browserCommand('idle', id).catch(() => {});
+  }, 90_000));
+}
 let watching: ReturnType<typeof watchBrowser> | undefined;
 
 export function browserAddress(input: string) {
@@ -48,15 +63,28 @@ export function selectTab(scope: string, id: string) {
   }
 }
 function release(id: string) {
-  owners.delete(id);
-  clearBrowserAddressBarEditSession(id);
+  const pending = closing.get(id);
+  if (pending) return pending;
   const ready = native.get(id);
-  native.delete(id);
-  return ready?.then(() => browserCommand('close', id), () => {});
+  const done = (async () => {
+    // Pipe-activated pages can exist before the user opens the preview.
+    if (ready) await ready.catch(() => {});
+    if (ready || reserved.has(id)) await browserCommand('close', id);
+    cancelIdle(id);
+    owners.delete(id);
+    clearBrowserAddressBarEditSession(id);
+    native.delete(id);
+    reserved.delete(id);
+  })().finally(() => closing.delete(id));
+  closing.set(id, done);
+  return done;
 }
-export function closeTab(scope: string, id: string) {
+export async function closeTab(scope: string, id: string) {
+  if (owners.get(id) !== scope || get(scope)?.agentPageId === id || closing.has(id)) return;
+  // Keep the tab and its native handle reachable if WebView2 rejects close.
+  await release(id);
   const workspace = get(scope);
-  if (!workspace || owners.get(id) !== scope || workspace.agentPageId === id) return;
+  if (!workspace) return;
   const currentPages = workspace.pages;
   const nextPages = currentPages.filter(entry => entry.id !== id);
   const closedIdx = currentPages.findIndex(entry => entry.id === id);
@@ -65,22 +93,28 @@ export function closeTab(scope: string, id: string) {
     : workspace.activePageId;
   put(scope, { ...workspace, pages: nextPages, activePageId: nextActivePageId });
   if (!nextActivePageId) createTab(scope);
-  return release(id);
 }
-export function disposeBrowser(scope: string) {
-  const { [scope]: workspace, ...rest } = useBrowsers.getState();
+export async function disposeBrowser(scope: string) {
+  const workspace = get(scope);
+  if (!workspace) return;
+  const results = await Promise.allSettled(workspace.pages.map(page => release(page.id)));
+  const remaining = workspace.pages.filter((_, i) => results[i].status === 'rejected');
+  if (remaining.length) {
+    put(scope, { ...workspace, pages: remaining, activePageId: remaining[0].id, agentPageId: undefined });
+    throw new Error('세션 탭을 닫지 못했습니다.');
+  }
+  const { [scope]: _, ...rest } = useBrowsers.getState();
   useBrowsers.setState(rest, true);
-  return Promise.all(workspace?.pages.map(page => release(page.id)) ?? []);
 }
 
 export function applyBrowserChange({ id, kind, value }: BrowserChange) {
   const scope = owners.get(id);
-  if (!scope) return;
+  if (!scope || closing.has(id)) return;
   const workspace = get(scope);
   if (kind === 'popup') {
-    if (workspace.activePageId === id && !workspace.agentPageId) {
+    if (workspace.activePageId === id) {
       const tab = createTab(scope);
-      void navigateTab(tab, value).catch(() => closeTab(scope, tab));
+      void navigateTab(tab, value).catch(() => closeTab(scope, tab)).catch(() => {});
     }
     return;
   }
@@ -95,13 +129,16 @@ export function applyBrowserChange({ id, kind, value }: BrowserChange) {
   put(scope, { ...workspace, pages, navigation });
 }
 
-function ensurePage(id: string): Promise<Endpoint> {
+function observe() {
+  watching ??= watchBrowser(applyBrowserChange).catch(error => { watching = undefined; throw error; });
+  return watching;
+}
+function ensurePage(id: string): Promise<void> {
   const project = owners.get(id);
-  if (!project) return Promise.reject(new Error('이미 닫힌 탭입니다.'));
+  if (!project || closing.has(id)) return Promise.reject(new Error('이미 닫힌 탭입니다.'));
   const existing = native.get(id);
   if (existing) return existing;
-  watching ??= watchBrowser(applyBrowserChange).catch(error => { watching = undefined; throw error; });
-  const ready = watching.then(() => browserCommand<Endpoint>('open', id, { project })).catch(error => {
+  const ready = observe().then(() => browserCommand('open', id, { project })).catch(error => {
     native.delete(id);
     throw error;
   });
@@ -110,9 +147,14 @@ function ensurePage(id: string): Promise<Endpoint> {
 }
 export async function showTab(id: string, bounds: number[], current: () => boolean) {
   await ensurePage(id);
-  if (current() && owners.has(id)) await browserCommand('show', id, { bounds });
+  if (!current() || !owners.has(id) || closing.has(id)) return;
+  cancelIdle(id);
+  await browserCommand('show', id, { bounds });
 }
-export function hideTab(id: string) { return browserCommand('hide', id); }
+export function hideTab(id: string) {
+  scheduleIdle(id);
+  return browserCommand('hide', id);
+}
 export async function navigateTab(id: string, input: string) {
   const url = browserAddress(input);
   await ensurePage(id);
@@ -123,13 +165,20 @@ export async function tabAction(id: string, action: 'back' | 'forward' | 'reload
   if (owners.has(id)) await browserCommand('action', id, { action });
 }
 export function releaseAgent(scope: string) {
-  if (get(scope)) put(scope, { ...get(scope), agentPageId: undefined });
+  const workspace = get(scope);
+  if (!workspace?.agentPageId) return;
+  put(scope, { ...workspace, agentPageId: undefined });
+  scheduleIdle(workspace.agentPageId);
 }
 export async function prepareAgent(scope: string) {
   const id = get(scope)?.agentPageId ?? activeTab(scope);
+  if (closing.has(id)) throw new Error('닫는 중인 탭입니다.');
+  cancelIdle(id);
   selectTab(scope, id);
   put(scope, { ...get(scope), agentPageId: id });
-  const endpoint = await ensurePage(id);
-  if (!owners.has(id)) throw new Error('이미 닫힌 세션입니다.');
-  return { ...endpoint, id };
+  // Reserve only a logical target. The first helper invocation opens WebView2.
+  const [helper] = await Promise.all([browserHelper(), observe()]);
+  if (!owners.has(id) || closing.has(id)) throw new Error('이미 닫힌 세션입니다.');
+  reserved.add(id);
+  return { helper, project: scope, id };
 }
