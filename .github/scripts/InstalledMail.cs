@@ -69,19 +69,16 @@ public static class InstalledMail {
     static void Click(string name) {
         stage = name;
         var control = Wait(() => {
-            var item = Find(name);
-            return item != null && item.Current.IsEnabled && !item.Current.IsOffscreen ? item : null;
+            var item = window.FindFirst(TreeScope.Descendants, new AndCondition(
+                new PropertyCondition(AutomationElement.NameProperty, name),
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)));
+            return item != null && item.Current.IsEnabled ? item : null;
         });
-        if (control.Current.IsKeyboardFocusable) control.SetFocus();
         object action;
         if (control.TryGetCurrentPattern(InvokePattern.Pattern, out action)) {
             ((InvokePattern)action).Invoke();
-        } else if (control.TryGetCurrentPattern(ExpandCollapsePattern.Pattern, out action)) {
-            ((ExpandCollapsePattern)action).Expand();
         } else {
-            Console.WriteLine("UI diagnostic: control={0}, patterns={1}", control.Current.ControlType.ProgrammaticName,
-                String.Join(",", Array.ConvertAll(control.GetSupportedPatterns(), p => p.ProgrammaticName)));
-            throw new InvalidOperationException();
+            ((ExpandCollapsePattern)control.GetCurrentPattern(ExpandCollapsePattern.Pattern)).Expand();
         }
     }
 
@@ -137,8 +134,10 @@ public static class InstalledMail {
                 AutomationElement.NameProperty, AutomationElement.IsEnabledProperty, ValuePattern.ValueProperty);
             Automation.AddAutomationFocusChangedEventHandler((o, e) => Changed.Set());
             try { window.SetFocus(); } catch (InvalidOperationException) { }
-            Click("도구 상자");
+            // The settings route stays visible if the runner changes window focus.
+            Click("설정");
             Click("메일");
+            Click("메일 열기");
             stage = "mail account screen";
             Wait(() => Find("메일 계정 추가"));
             Console.WriteLine("UI state: mailbox opened");
