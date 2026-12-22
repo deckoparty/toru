@@ -120,7 +120,7 @@ public static class InstalledMail {
         }
     }
 
-    public static void Run(string exe, bool baseline) {
+    public static void Run(string exe) {
         Process app = null;
         try {
             Automation.AddAutomationEventHandler(WindowPattern.WindowOpenedEvent, AutomationElement.RootElement,
@@ -139,10 +139,6 @@ public static class InstalledMail {
             Click("도구 상자");
             Click("메일");
             string link = Start();
-            if (baseline) {
-                Console.WriteLine("Previous release: login request ready");
-                return;
-            }
             stage = "address handoff button";
             Wait(() => Find("로그인 주소 복사 또는 끌기"));
             Deny(link);

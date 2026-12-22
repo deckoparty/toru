@@ -19,34 +19,6 @@ on:
 permissions: {}
 
 jobs:
-  baseline:
-    if: github.event_name == 'pull_request'
-    name: Compare WebView2 launch with v0.2.1
-    runs-on: windows-2025
-    timeout-minutes: 6
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Check startup on previous release
-        shell: pwsh
-        env:
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
-          TORU_BASELINE: "1"
-        run: |
-          $dir = New-Item -Type Directory -Force src-tauri/target/release/bundle/nsis
-          $target = Join-Path $dir 'Toru_0.2.1_x64-setup.exe'
-          Invoke-WebRequest -Uri 'https://github.com/deckoparty/toru/releases/download/v0.2.1/Toru_0.2.1_x64-setup.exe' -OutFile $target
-          if ((Get-FileHash $target).Hash -ne 'e540ac1dfbbe04afd352e076fbc81d9fe132874094e5b287dbb7a40c0cf99b0b') { throw 'Baseline artifact mismatch.' }
-          node .github/scripts/check-installed-mail.cjs
-
   smoke:
     name: Smoke-build the Windows installer
     if: github.event_name == 'pull_request'
