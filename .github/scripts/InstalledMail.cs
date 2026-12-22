@@ -5,6 +5,8 @@ using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Automation;
 
 // Hosted Windows test only. Wait on accessibility changes, not fixed delays.
@@ -12,6 +14,35 @@ public static class InstalledMail {
     static readonly AutoResetEvent Changed = new AutoResetEvent(false);
     static AutomationElement window;
     static string stage = "window";
+    delegate bool WindowCallback(IntPtr hwnd, IntPtr data);
+    [DllImport("user32.dll")]
+    static extern bool EnumWindows(WindowCallback callback, IntPtr data);
+    [DllImport("user32.dll")]
+    static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+    static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int max);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+    static extern int GetClassName(IntPtr hwnd, StringBuilder text, int max);
+
+    static AutomationElement AppWindow(int processId, bool diagnose) {
+        IntPtr handle = IntPtr.Zero;
+        EnumWindows((hwnd, data) => {
+            uint owner;
+            GetWindowThreadProcessId(hwnd, out owner);
+            if (owner != processId) return true;
+            var title = new StringBuilder(128);
+            GetWindowText(hwnd, title, title.Capacity);
+            bool matches = title.ToString().Contains("또르");
+            if (diagnose) {
+                var name = new StringBuilder(64);
+                GetClassName(hwnd, name, name.Capacity);
+                Console.WriteLine("UI diagnostic: class={0}, title length={1}, matches={2}", name, title.Length, matches);
+            }
+            if (matches) handle = hwnd;
+            return true;
+        }, IntPtr.Zero);
+        return handle == IntPtr.Zero ? null : AutomationElement.FromHandle(handle);
+    }
 
     static void Require(bool condition) {
         if (!condition) throw new InvalidOperationException();
@@ -89,10 +120,7 @@ public static class InstalledMail {
                 UseShellExecute = false, WorkingDirectory = System.IO.Path.GetDirectoryName(exe)
             });
             app.WaitForInputIdle(20000);
-            window = Wait(() => {
-                app.Refresh();
-                return app.MainWindowHandle == IntPtr.Zero ? null : AutomationElement.FromHandle(app.MainWindowHandle);
-            });
+            window = Wait(() => AppWindow(app.Id, false));
             Automation.RemoveAllEventHandlers();
             Automation.AddStructureChangedEventHandler(window, TreeScope.Subtree, (o, e) => Changed.Set());
             Automation.AddAutomationPropertyChangedEventHandler(window, TreeScope.Subtree, (o, e) => Changed.Set(),
@@ -114,6 +142,7 @@ public static class InstalledMail {
             Wait(() => Find("Google로 로그인"));
             Console.WriteLine("Installed Toru: clean Gmail start, PKCE, denial, retry and cancellation passed.");
         } catch (Exception error) {
+            if (app != null) AppWindow(app.Id, true);
             if (window != null) {
                 var all = window.FindAll(TreeScope.Descendants, Condition.TrueCondition);
                 var buttons = window.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
