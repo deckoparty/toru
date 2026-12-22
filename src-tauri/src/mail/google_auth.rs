@@ -303,10 +303,10 @@ async fn login(
         )
     }
     .await;
-    let message = if result.is_ok() {
-        "또루에 Gmail을 연결했습니다. 이 탭을 닫고 앱으로 돌아가세요."
-    } else {
-        "Gmail을 연결하지 못했습니다. 또루에서 다시 시도하세요."
+    let message = match result {
+        Ok(_) => "또루에 Gmail을 연결했습니다. 이 탭을 닫아도 됩니다.",
+        Err(CANCELLED) => "Google 로그인을 취소했습니다. 이 탭을 닫아도 됩니다.",
+        Err(_) => "Gmail을 연결하지 못했습니다. 또루에서 다시 시도하세요.",
     };
     reply(&mut socket, "200 OK", "", message).await;
     result
@@ -346,7 +346,10 @@ pub async fn google_connect(
         current.take();
     }
     if result.is_ok() {
-        let _ = webview.window().set_focus();
+        let window = webview.window();
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
     }
     result
 }

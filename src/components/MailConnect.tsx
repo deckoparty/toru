@@ -44,12 +44,16 @@ export function MailConnect({ busy, back, connect }: Props) {
   if (provider === 'google') return <section className="mail-connect">
     <h2>Google 로그인 대기 중</h2>
     {address && <>
-      <p>이 기기의 기본 브라우저에 아래 주소를 붙여 넣으세요. Google에서 계정을 선택하고 권한을 허용하면 받은 메일함이 자동으로 열립니다.</p>
+      <p>아래 버튼을 이 PC의 브라우저 주소창으로 끌어 놓거나, 클릭해서 주소를 복사한 뒤 붙여 넣으세요. Google에서 권한을 허용하면 또루로 돌아옵니다.</p>
       <label>일회용 로그인 주소 · 10분간 유효<input ref={url} readOnly value={address} onFocus={event => event.target.select()} /></label>
-      <button className="primary" onClick={async () => {
+      <button className="primary mail-login-link" draggable onDragStart={event => {
+        event.dataTransfer.effectAllowed = 'copyLink';
+        event.dataTransfer.setData('text/uri-list', address);
+        event.dataTransfer.setData('text/plain', address);
+      }} onClick={async () => {
         try { await navigator.clipboard.writeText(address); setCopied(true); }
         catch { url.current?.focus(); url.current?.select(); }
-      }}>{copied ? '주소 복사됨' : '로그인 주소 복사'}</button>
+      }}>{copied ? '주소 복사됨' : '로그인 주소 복사 또는 끌기'}</button>
     </>}
     <button onClick={() => attempt.current?.abort()}>로그인 취소</button>
   </section>;

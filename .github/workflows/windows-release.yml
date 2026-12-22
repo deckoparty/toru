@@ -7,6 +7,7 @@ on:
       - .github/workflows/windows-release.yml
       - .github/scripts/windows-release.ps1
       - .github/scripts/check-desktop-client.cjs
+      - .github/scripts/check-installed-mail.cjs
       - src-tauri/tauri.conf.json
   workflow_run:
     workflows: [Toru verification]
@@ -50,6 +51,11 @@ jobs:
           if ($installers.Count -ne 1 -or $installers[0].Length -eq 0 -or $installers[0].Name -notlike '*x64-setup.exe') {
             throw 'Expected one Windows x64 NSIS installer.'
           }
+      - name: Check Gmail in the installed app without a Google account
+        timeout-minutes: 6
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: node .github/scripts/check-installed-mail.cjs
 
   release:
     name: Draft the verified Windows release
@@ -103,6 +109,12 @@ jobs:
           npm run tauri -- build --ci --bundles nsis
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node .github/scripts/check-desktop-client.cjs --built
+      - name: Check Gmail in the installed app without a Google account
+        if: steps.plan.outputs.eligible == 'true'
+        timeout-minutes: 6
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: node .github/scripts/check-installed-mail.cjs
       - name: Attach the installer and checksum to an unpublished draft
         if: steps.plan.outputs.eligible == 'true'
         shell: pwsh

@@ -19,6 +19,8 @@
 .mail-panel .mail-connect h2 { margin: 0; }
 .mail-connect label { display: grid; gap: 6px; font-weight: 550; }
 .mail-connect input { font-weight: 400; }
+.mail-panel .mail-login-link { cursor: grab; user-select: none; -webkit-user-drag: element; }
+.mail-panel .mail-login-link:active { cursor: grabbing; }
 .mail-panel .mail-connect button { min-height: 40px; font-size: 14px; }
 .mail-bar { justify-content: space-between; }
 .mail-panel :is([role=status],[role=alert]) { padding: 8px 22px; }
