@@ -647,8 +647,10 @@ pub fn run() {
     let _ = CDP_PORT.set(port);
     std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", format!("--remote-debugging-port={port}"));
     tauri::Builder::default()
-        .setup(|app| {
-            let _ = ensure_browser(app.handle()); // 숨겨 둔 채로 미리 만들어 둬야 Claude 가 바로 붙을 수 있다
+        .setup(|_app| {
+            // Only WebView2 needs a prewarmed CDP target. Create other platforms' child views on demand.
+            #[cfg(windows)]
+            let _ = ensure_browser(_app.handle());
             Ok(())
         })
         .plugin(tauri_plugin_dialog::init())
