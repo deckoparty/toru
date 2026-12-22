@@ -43,7 +43,7 @@
   --edge-radius: 19px; --action-size: 36px; display: flex; flex-direction: column;
   margin: 0; min-height: 119px; padding: 12px 13px 11px;
 }
-.office-thread .hero-compose .composer { --edge-radius: 23px; --action-size: 40px; min-height: 122px; padding: 13px 13px 10px; box-shadow: var(--quiet-shadow); }
+.office-thread .hero-compose .composer { --edge-radius: 23px; --action-size: 40px; min-height: 122px; padding: 13px 13px 10px; }
 .office-thread .office-compose.dropping .composer { border-color: var(--accent); }
 .office-thread .office-compose textarea { font-size: 15px; flex: 1 1 auto; min-height: 47px; padding: 4px 5px; background: transparent; }
 .office-thread .hero-compose textarea { font-size: 16px; min-height: 52px; }
@@ -98,7 +98,7 @@
 }
 .office-preview[data-lead] .stage-resize {
   inset: 12px 12px auto auto; width: 36px; height: 36px; border-radius: 50%;
-  color: var(--dim); background: var(--raise); box-shadow: 0 2px 9px rgb(0 0 0 / 10%);
+  color: var(--dim); background: var(--raise); border: 1px solid var(--hair-2);
 }
 .office-preview[data-lead] .stage-resize:hover { color: var(--text); background: var(--user); }
 .office-preview-title > .iconbtn:last-child { margin-left: 36px; }
@@ -113,7 +113,6 @@
 .office-desk.with-canvas { --overlay-chat: 1; }
 .with-canvas .office-preview[data-lead] { border: 0; }
 .with-canvas .office-thread { width: min(100%, 800px); justify-self: center; }
-.with-stage .office-preview:not([data-lead]) { background: linear-gradient(var(--bg), var(--sunk) 96px); }
 @container shared-stage (width >= 820px) {
   .with-stage:not(.with-canvas) .office-preview[data-lead] { border-inline-end: 1px solid var(--hair); }
 }
@@ -301,7 +300,7 @@
   position: absolute; inset: var(--pip-gap) var(--pip-gap) auto auto; z-index: 3;
   width: var(--pip-width);
   height: var(--pip-height); padding: 0; overflow: hidden;
-  border-radius: 12px; background: var(--raise); box-shadow: 0 4px 18px rgb(0 0 0 / 15%);
+  border-radius: 12px; background: var(--raise); border: 1px solid var(--hair-2);
 }
 .with-pip .office-preview-title,
 .with-pip .office-preview :is(.stage-bar, .browserbar, .work-pulse-prior, .lead-workspace h2, .lead-workspace button > svg:last-child) {

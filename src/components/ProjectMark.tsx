@@ -29,16 +29,16 @@ export function ProjectMark({ space, size = 23 }: { space: SpaceIdentitySource; 
     aria-hidden="true" focusable="false" data-tone={tone} data-motif={motif} data-small={size < 20 || undefined}
     onPointerMove={moveReflection} onPointerLeave={restReflection} onPointerCancel={restReflection}>
     <defs>
-      <radialGradient id={volume} cx="34%" cy="28%" r="79%">
-        <stop offset="0" stopColor="var(--stamp-face)" />
-        <stop offset=".55" stopColor="var(--stamp-paper)" />
-        <stop offset=".83" stopColor="var(--stamp-basin)" />
-        <stop offset="1" stopColor="var(--stamp-edge)" />
+      <radialGradient id={volume} cx="50%" cy="50%" r="50%">
+        <stop offset="0" stopColor="var(--stamp-face)" stopOpacity=".04" />
+        <stop offset=".68" stopColor="var(--stamp-paper)" stopOpacity=".12" />
+        <stop offset=".91" stopColor="var(--stamp-basin)" stopOpacity=".42" />
+        <stop offset="1" stopColor="var(--stamp-edge)" stopOpacity=".72" />
       </radialGradient>
       <linearGradient id={film} x1="7%" y1="0%" x2="73%" y2="100%">
         <stop offset="0" stopColor="var(--stamp-glint)" stopOpacity=".88" />
-        <stop offset=".33" stopColor="var(--stamp-rim)" stopOpacity=".35" />
-        <stop offset=".66" stopColor="var(--stamp-celadon)" stopOpacity=".68" />
+        <stop offset=".33" stopColor="var(--stamp-rim)" stopOpacity=".82" />
+        <stop offset=".66" stopColor="var(--stamp-celadon)" stopOpacity=".94" />
         <stop offset="1" stopColor="var(--stamp-prism)" />
       </linearGradient>
       <clipPath id={inner}><circle cx="12" cy="12" r="9.5" /></clipPath>

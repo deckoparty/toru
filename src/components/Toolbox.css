@@ -3,7 +3,7 @@
 .toolbox-list {
   position: absolute; z-index: 100; inset: 100% auto auto 0;
   width: 202px; padding: 6px; background: var(--raise); color: var(--text);
-  border-radius: 12px; border: 1px solid var(--hair-2); box-shadow: var(--shadow);
+  border-radius: 12px; border: 1px solid var(--hair-2);
 }
 .toolbox-list strong { display: block; padding: 6px 9px; font-size: 12px; font-weight: 600; color: var(--dim); }
 .toolbox-list button {
