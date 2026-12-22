@@ -15,28 +15,108 @@ use tokio::{
 const SCOPE: &str = "https://www.googleapis.com/auth/gmail.modify";
 const TOKEN: &str = "https://oauth2.googleapis.com/token";
 const CONFIG: &str =
-    "이 앱에 Google 로그인 설정이 없습니다. 앱 관리자에게 데스크톱 OAuth 설정을 요청하세요.";
+    "Google 데스크톱 OAuth 설정이 올바르지 않아요. 데스크톱 앱용 JSON 파일을 확인하세요.";
 const AUTH: &str = "Google 인증에 실패했어요. 앱 설정과 계정 권한을 확인하고 다시 연결하세요.";
 const CANCELLED: &str = "Google 로그인을 취소했어요.";
 const EXPIRED: &str = "Google 로그인 시간이 지났어요. 다시 시작하세요.";
 
+const SERVICE: &str =
+    "또루 인증 서버에 연결할 수 없어요. 잠시 후 다시 시도하거나 Google 설정 파일을 선택하세요.";
+
+#[derive(Clone, Copy, PartialEq, Eq, serde::Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum GoogleMode {
+    Direct,
+    Relay,
+    File,
+}
+
+enum Exchange {
+    Direct(String),
+    Relay(Url),
+}
+
 pub(super) struct ClientConfig {
     id: String,
-    secret: String,
+    exchange: Exchange,
 }
+
+// Only the trusted release build selects the relay, never IPC or an imported file.
+fn relay_origin(value: Option<&str>) -> Result<Option<Url>> {
+    let Some(origin) = value.filter(|s| !s.is_empty()) else {
+        return Ok(None);
+    };
+    let url = Url::parse(origin).map_err(|_| SERVICE)?;
+    if url.scheme() != "https"
+        || url.domain().is_none()
+        || url.origin().ascii_serialization() != origin
+    {
+        return Err(SERVICE);
+    }
+    Ok(Some(url))
+}
+
+fn relay() -> Result<Option<Url>> {
+    relay_origin(option_env!("TORU_GOOGLE_RELAY_ORIGIN"))
+}
+
+#[tauri::command]
+pub fn google_mode(webview: tauri::Webview) -> Result<GoogleMode> {
+    if webview.label() != "main" {
+        return Err(AUTH);
+    }
+    if ClientConfig::local(&webview)?.is_some() {
+        return Ok(GoogleMode::Direct);
+    }
+    Ok(if relay()?.is_some() {
+        GoogleMode::Relay
+    } else {
+        GoogleMode::File
+    })
+}
+
 impl ClientConfig {
-    fn load(webview: &tauri::Webview) -> Result<Self> {
+    fn local(webview: &tauri::Webview) -> Result<Option<Self>> {
         match (
             std::env::var_os("TORU_GOOGLE_CLIENT_ID"),
             std::env::var_os("TORU_GOOGLE_CLIENT_SECRET"),
         ) {
-            (None, None) => Self::from_json(&crate::google_desktop_config(webview).ok_or(CONFIG)?),
+            (None, None) => crate::google_desktop_config(webview, false)?
+                .as_deref()
+                .map(Self::from_json)
+                .transpose(),
             (Some(id), Some(secret)) => Self::new(
                 id.into_string().map_err(|_| CONFIG)?,
                 secret.into_string().map_err(|_| CONFIG)?,
-            ),
-            _ => Err(CONFIG),
+            )
+            .map(Some),
+            _ => Err("Google 설정 환경 변수 두 개를 함께 지정하거나 모두 해제하세요."),
         }
+    }
+
+    async fn managed(client: &Client) -> Result<Self> {
+        #[derive(Deserialize)]
+        struct PublicClient {
+            client_id: String,
+        }
+        let origin = relay()?.ok_or(SERVICE)?;
+        let info: PublicClient = client
+            .get(origin.join("client").map_err(|_| SERVICE)?)
+            .send()
+            .await
+            .map_err(|_| SERVICE)?
+            .error_for_status()
+            .map_err(|_| SERVICE)?
+            .json()
+            .await
+            .map_err(|_| SERVICE)?;
+        if !info.client_id.ends_with(".apps.googleusercontent.com") {
+            return Err(SERVICE);
+        }
+        Ok(Self {
+            id: info.client_id,
+            exchange: Exchange::Relay(origin.join("token").map_err(|_| SERVICE)?),
+        })
     }
 
     fn from_json(bytes: &[u8]) -> Result<Self> {
@@ -57,17 +137,32 @@ impl ClientConfig {
         if !id.ends_with(".apps.googleusercontent.com") || secret.trim().is_empty() {
             return Err(CONFIG);
         }
-        Ok(Self { id, secret })
+        Ok(Self {
+            id,
+            exchange: Exchange::Direct(secret),
+        })
+    }
+
+    fn token_request<'a>(
+        &'a self,
+        grant: &[(&'a str, &'a str)],
+    ) -> (&'a str, Vec<(&'a str, &'a str)>) {
+        let mut form = grant.to_vec();
+        form.push(("client_id", &self.id));
+        let endpoint = match &self.exchange {
+            Exchange::Direct(secret) => {
+                form.push(("client_secret", secret));
+                TOKEN
+            }
+            Exchange::Relay(url) => url.as_str(),
+        };
+        (endpoint, form)
     }
 
     pub(super) async fn exchange(&self, client: &Client, grant: &[(&str, &str)]) -> Result<Tokens> {
-        let mut form = grant.to_vec();
-        form.extend([
-            ("client_id", self.id.as_str()),
-            ("client_secret", self.secret.as_str()),
-        ]);
+        let (endpoint, form) = self.token_request(grant);
         let tokens: Tokens = client
-            .post(TOKEN)
+            .post(endpoint)
             .form(&form)
             .send()
             .await
@@ -225,8 +320,18 @@ async fn receive_callback(
 async fn login(
     mail: &Mail,
     launch: tauri::ipc::Channel<String>,
-    config: ClientConfig,
+    local: Option<ClientConfig>,
 ) -> Result<u32> {
+    let client = Client::builder()
+        .https_only(true)
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(20))
+        .build()
+        .map_err(|_| AUTH)?;
+    let config = match local {
+        Some(config) => config,
+        None => ClientConfig::managed(&client).await?,
+    };
     let listener = TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
         .await
         .map_err(|_| AUTH)?;
@@ -239,12 +344,6 @@ async fn login(
     drop(listener);
     let result = async {
         let code = code?;
-        let client = Client::builder()
-            .https_only(true)
-            .redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_secs(20))
-            .build()
-            .map_err(|_| AUTH)?;
         let tokens = config
             .exchange(
                 &client,
@@ -281,12 +380,25 @@ pub async fn google_connect(
     mail: tauri::State<'_, Mail>,
     pending: tauri::State<'_, GoogleLogin>,
     attempt: String,
+    mode: GoogleMode,
     launch: tauri::ipc::Channel<String>,
 ) -> Result<u32> {
     if webview.label() != "main" {
         return Err(AUTH);
     }
-    let config = ClientConfig::load(&webview)?;
+    let config = match mode {
+        GoogleMode::Direct => Some(ClientConfig::local(&webview)?.ok_or(CONFIG)?),
+        GoogleMode::File => {
+            let bytes = crate::google_desktop_config(&webview, true)?.ok_or(CONFIG)?;
+            Some(ClientConfig::from_json(&bytes)?)
+        }
+        GoogleMode::Relay => {
+            if google_mode(webview.clone())? != GoogleMode::Relay {
+                return Err(CONFIG);
+            }
+            None
+        }
+    };
     let (send, receive) = oneshot::channel();
     *pending.0.lock().map_err(|_| AUTH)? = Some((attempt.clone(), send));
     let result = tokio::select! {
@@ -336,6 +448,46 @@ mod tests {
                 ClientConfig::from_json(invalid.as_bytes()),
                 Err(CONFIG)
             ));
+        }
+    }
+
+    #[test]
+    fn release_relay_requires_a_canonical_https_origin() {
+        assert!(relay_origin(None).unwrap().is_none());
+        for invalid in [
+            "http://example.org",
+            "https://user@example.org",
+            "https://example.org/path",
+            "https://example.org?x",
+            "https://example.org#",
+        ] {
+            assert!(relay_origin(Some(invalid)).is_err());
+        }
+        assert!(relay_origin(Some("https://auth.example.org"))
+            .unwrap()
+            .is_some());
+    }
+
+    #[test]
+    fn local_and_relay_grants_do_not_mix() {
+        let direct =
+            ClientConfig::new("sample.apps.googleusercontent.com".into(), "fixture".into())
+                .unwrap();
+        let relay = ClientConfig {
+            id: direct.id.clone(),
+            exchange: Exchange::Relay(Url::parse("https://auth.example.org/token").unwrap()),
+        };
+        for kind in ["authorization_code", "refresh_token"] {
+            let grant = [("grant_type", kind)];
+            let (endpoint, fields) = direct.token_request(&grant);
+            assert_eq!(endpoint, TOKEN);
+            assert!(fields.contains(&("client_secret", "fixture")));
+            let (endpoint, fields) = relay.token_request(&grant);
+            assert_eq!(endpoint, "https://auth.example.org/token");
+            assert_eq!(
+                fields,
+                [("grant_type", kind), ("client_id", direct.id.as_str())]
+            );
         }
     }
 

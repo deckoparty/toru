@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { connectGoogle, briefText, filterInbox, highlights, mail, mailIntent } from './mail';
+import { connectGoogle, googleMode, briefText, filterInbox, highlights, mail, mailIntent } from './mail';
 
 describe('mail commands', () => {
   it('opens local mail filters without consuming unrelated work', () => {
@@ -23,7 +23,10 @@ describe('mail commands', () => {
     expect(briefText(text + 'not included')).toBe(text);
   });
   it('never connects or sends to Claude in the browser preview', async () => {
-    await expect(connectGoogle(new AbortController().signal, () => {})).rejects.toThrow('데스크톱');
+    await expect(googleMode()).rejects.toThrow('데스크톱');
+    for (const mode of ['direct', 'relay', 'file'] as const) {
+      await expect(connectGoogle(new AbortController().signal, () => {}, mode)).rejects.toThrow('데스크톱');
+    }
     await expect(mail.connectICloud('preview@icloud.com', '')).rejects.toThrow('데스크톱');
     await expect(mail.connectICloud('preview@gmail.com', '')).rejects.toThrow('Google 로그인');
     await expect(mail.brief('example')).rejects.toThrow('데스크톱');

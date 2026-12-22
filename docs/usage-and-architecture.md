@@ -33,11 +33,13 @@ pi는 [공식 RPC](https://github.com/earendil-works/pi/blob/main/packages/codin
 
 - **Google로 로그인**: 또루에 Gmail 주소나 비밀번호를 입력하지 않습니다. 표시된 3분짜리 일회용 주소를 복사해 같은 컴퓨터의 기본 브라우저에서 열면 Google 로그인 화면으로 이동합니다. 계정을 선택하고 Gmail 권한을 허용하면 또루의 메일함으로 돌아옵니다. 대기 중에는 메일 화면을 열어 두세요. 취소하거나 닫으면 대기가 중단됩니다. [Google 데스크톱 인증](https://developers.google.com/identity/protocols/oauth2/native-app)은 내장 웹뷰를 지원하지 않으며, 현재 앱의 브라우저 정책상 시스템 브라우저를 자동으로 열지는 않습니다.
 - **iCloud Mail 연결**: Apple 계정의 2단계 인증 후 [Apple 앱 암호](https://support.apple.com/ko-kr/102654)를 발급받아 입력합니다. 일반 계정 비밀번호는 입력하지 마세요. IMAP/TLS 연결이 만료되면 다시 연결해야 합니다.
-- 계정 연결과 Google 토큰은 앱 프로세스 메모리에만 유지합니다. **연결 해제**는 앱의 연결만 없앱니다. Google 접근 권한이나 Apple 앱 암호를 폐기하려면 해당 제공사 계정에서 취소하세요. Outlook은 아직 지원하지 않습니다.
+- **또루 인증 서버**: 서버 안내가 보이는 경우 Google 로그인 시 인증 코드, PKCE 검증값, 액세스·갱신 토큰을 또루 서버가 처리합니다. 서버는 이 값을 저장하지 않습니다. 메일은 앱이 Google에서 직접 가져옵니다. 중계를 원하지 않으면 **설정 파일로 Google에 직접 연결**을 선택하세요.
+- **설정 파일로 Google에 직접 연결**: 설정 폴더를 찾거나 파일명을 바꿀 필요 없이 Google 데스크톱 OAuth JSON을 선택합니다. 앱은 파일을 복사하지 않고 현재 연결에만 사용합니다. 인증 서버가 지정되지 않은 빌드에서 로컬 설정도 없으면 이 방법만 표시됩니다.
+- 앱은 계정 연결과 Google 토큰을 프로세스 메모리에만 유지합니다. **연결 해제**는 앱의 연결만 없앱니다. Google 접근 권한이나 Apple 앱 암호를 폐기하려면 해당 제공사 계정에서 취소하세요. Outlook은 아직 지원하지 않습니다.
 
 ### 개발용 Google 설정
 
-Google Cloud 프로젝트에서 Gmail API를 활성화하고 OAuth 동의 화면과 테스트 사용자를 설정한 뒤 **데스크톱 앱** 유형의 클라이언트를 만드세요. Google에서 내려받은 데스크톱 클라이언트 JSON을 앱 설정 폴더의 `oauth/google-desktop.json`에 본인만 읽을 수 있도록 저장합니다(macOS: `~/Library/Application Support/com.chaering.claudeoffice/`, Windows: `%APPDATA%\\com.chaering.claudeoffice\\`). 이 파일에는 앱 등록 정보만 들어가고 메일 계정 토큰은 저장하지 않습니다. 네이티브 앱 실행 환경에 `TORU_GOOGLE_CLIENT_ID`와 `TORU_GOOGLE_CLIENT_SECRET`을 함께 지정하면 로컬 파일보다 우선합니다. 둘 중 하나만 지정하면 연결하지 않습니다. 프런트엔드 환경 변수, 저장소, 대화 기록에 설정값을 넣지 마세요. 값이 없으면 연결 요청을 시작하지 않습니다. `npm run dev`만으로는 인증할 수 없습니다.
+Google Cloud 프로젝트에서 Gmail API를 활성화하고 OAuth 동의 화면과 테스트 사용자를 설정한 뒤 **데스크톱 앱** 유형의 클라이언트를 만드세요. Google에서 내려받은 데스크톱 클라이언트 JSON을 앱 설정 폴더의 `oauth/google-desktop.json`에 본인만 읽을 수 있도록 저장합니다(macOS: `~/Library/Application Support/com.chaering.claudeoffice/`, Windows: `%APPDATA%\\com.chaering.claudeoffice\\`). 이 파일에는 앱 등록 정보만 들어가고 메일 계정 토큰은 저장하지 않습니다. 네이티브 앱 실행 환경에 `TORU_GOOGLE_CLIENT_ID`와 `TORU_GOOGLE_CLIENT_SECRET`을 함께 지정하면 로컬 파일보다 우선합니다. 둘 중 하나만 지정하면 연결하지 않습니다. 프런트엔드 환경 변수, 저장소, 대화 기록에 설정값을 넣지 마세요. 로컬 설정이 있으면 인증 서버를 사용하지 않습니다. 로컬 설정이 잘못된 경우 자동으로 서버에 연결하지 않습니다. 배포 설정은 [Windows 릴리스](windows-release.md)를 참고하세요. `npm run dev`만으로는 인증할 수 없습니다.
 
 Rust에서 임시 `127.0.0.1` 포트로 리디렉션을 받고 요청별 state와 PKCE(S256)를 검증합니다. 받은 메일 조회와 읽음 변경에 [제한 권한 `gmail.modify`](https://developers.google.com/workspace/gmail/api/auth/scopes)를 사용합니다. 이 권한은 발송 등도 허용하지만 앱에는 발송·삭제 동작이 없습니다. 공개 배포 전 Google 제한 권한 검증 및 외부 AI 전송에 대한 데이터 정책 검토가 필요합니다.
 

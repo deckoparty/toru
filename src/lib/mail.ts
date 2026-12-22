@@ -43,7 +43,15 @@ const examples = [
 const preview = examples.map(({ sender, subject }, uid) => ({ uid, sender, subject, date: Math.floor(Date.now() / 1000) - 3600 * (uid + 1), seen: uid > 1 }));
 export function briefText(body: string) { return Array.from(body).slice(0, 12000).join(''); }
 
-export async function connectGoogle(signal: AbortSignal, showLogin: (address: string) => void) {
+export type GoogleMode = 'direct' | 'relay' | 'file';
+
+export async function googleMode(): Promise<GoogleMode> {
+  if (!inTauri) throw new Error('Google 로그인은 데스크톱 앱에서만 사용할 수 있어요.');
+  const { invoke } = await import('@tauri-apps/api/core');
+  return invoke<GoogleMode>('google_mode');
+}
+
+export async function connectGoogle(signal: AbortSignal, showLogin: (address: string) => void, mode: GoogleMode) {
   if (!inTauri) throw new Error('Google 로그인은 데스크톱 앱에서만 사용할 수 있어요.');
   const { Channel, invoke } = await import('@tauri-apps/api/core');
   signal.throwIfAborted();
@@ -55,7 +63,7 @@ export async function connectGoogle(signal: AbortSignal, showLogin: (address: st
   const cancel = () => { void invoke('google_cancel', { attempt }).catch(() => {}); };
   signal.addEventListener('abort', cancel, { once: true });
   try {
-    return await invoke<number>('google_connect', { attempt, launch });
+    return await invoke<number>('google_connect', { attempt, launch, mode });
   } finally {
     signal.removeEventListener('abort', cancel);
   }

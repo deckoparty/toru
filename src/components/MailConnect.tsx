@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { inTauri } from '../lib/bridge';
-import { connectGoogle, mail } from '../lib/mail';
+import { connectGoogle, googleMode, type GoogleMode, mail } from '../lib/mail';
 
 type Props = {
   busy: boolean;
@@ -16,13 +16,24 @@ export function MailConnect({ busy, back, connect }: Props) {
   const url = useRef<HTMLInputElement>(null);
   useEffect(() => () => attempt.current?.abort(), []);
 
-  const google = () => {
+  const [mode, setMode] = useState<GoogleMode>();
+  const [configError, setConfigError] = useState('');
+  useEffect(() => {
+    if (!inTauri) return;
+    let active = true;
+    googleMode().then(value => { if (active) setMode(value); }, reason => {
+      if (active) { setConfigError(String(reason)); setMode('file'); }
+    });
+    return () => { active = false; };
+  }, []);
+
+  const google = (source: GoogleMode) => {
     setProvider('google'); setCopied(false);
     const controller = new AbortController();
     attempt.current = controller;
     connect(async () => {
       try {
-        return await connectGoogle(controller.signal, setAddress);
+        return await connectGoogle(controller.signal, setAddress, source);
       } finally {
         attempt.current = null;
         setAddress(''); setProvider(undefined);
@@ -62,7 +73,12 @@ export function MailConnect({ busy, back, connect }: Props) {
   return <section className="mail-connect">
     <h2>메일 계정 추가</h2>
     <p>Gmail은 Google에서 직접 로그인하세요. 또루는 메일을 조회하고 읽음 상태를 변경합니다. 발송하거나 삭제하지 않아요.</p>
-    <button disabled={busy || !inTauri} className="primary" onClick={google}>Google로 로그인</button>
+    {configError && <p role="alert">{configError}</p>}
+    {mode === 'relay' && <p>Google로 로그인하면 또루 인증 서버가 인증 코드와 토큰을 처리합니다. 서버는 토큰을 저장하지 않으며, 메일은 앱이 Google에서 직접 가져옵니다.</p>}
+    {mode === 'file' && <p>Google Cloud에서 받은 데스크톱 앱용 OAuth JSON 파일을 선택하세요. 파일은 이 연결에만 사용하고 복사하지 않습니다.</p>}
+    {mode !== 'file' && <button disabled={busy || !mode} className="primary" onClick={() => mode && google(mode)}>Google로 로그인</button>}
+    {(mode === 'file' || mode === 'relay') && <button disabled={busy} className={mode === 'file' ? 'primary' : undefined}
+      onClick={() => google('file')}>설정 파일로 Google에 직접 연결</button>}
     <button disabled={busy || !inTauri} onClick={() => setProvider('icloud')}>iCloud Mail 연결</button>
     <p>{inTauri ? '연결 정보는 앱을 종료하면 사라집니다. 메일 본문은 Claude 요약을 직접 승인할 때만 Claude에 보냅니다.' : '브라우저 미리보기에서는 실제 계정에 로그인할 수 없어요. 데스크톱 앱에서 연결하세요.'}</p>
     <button disabled={busy} onClick={back}>취소</button>

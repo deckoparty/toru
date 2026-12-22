@@ -86,7 +86,19 @@ jobs:
         if: steps.plan.outputs.eligible == 'true'
       - name: Build the Windows installer
         if: steps.plan.outputs.eligible == 'true'
-        run: npm run tauri -- build --ci --bundles nsis
+        env:
+          TORU_GOOGLE_RELAY_ORIGIN: ${{ vars.TORU_GOOGLE_RELAY_ORIGIN }}
+        shell: pwsh
+        run: |
+          $origin = $env:TORU_GOOGLE_RELAY_ORIGIN
+          if ($origin -cnotmatch '^https://[a-z0-9.-]+$') {
+            throw 'Set TORU_GOOGLE_RELAY_ORIGIN to the approved HTTPS origin before drafting a release.'
+          }
+          $info = Invoke-RestMethod -Uri "$origin/client" -MaximumRedirection 0 -TimeoutSec 15
+          if ($info.client_id -notmatch '^[a-z0-9-]+\.apps\.googleusercontent\.com$') {
+            throw 'The Google relay is not ready.'
+          }
+          npm run tauri -- build --ci --bundles nsis
       - name: Attach the installer and checksum to an unpublished draft
         if: steps.plan.outputs.eligible == 'true'
         shell: pwsh

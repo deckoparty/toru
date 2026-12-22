@@ -12,11 +12,22 @@ mod codex_quota;
 mod design_images;
 mod mail;
 
-fn google_desktop_config(webview: &tauri::Webview) -> Option<Vec<u8>> {
-    let path = webview.path().app_config_dir().ok()?.join("oauth/google-desktop.json");
-    let metadata = path.symlink_metadata().ok()?;
-    if !metadata.is_file() || metadata.len() > 16 * 1024 { return None; }
-    std::fs::read(path).ok()
+fn google_desktop_config(webview: &tauri::Webview, pick: bool) -> Result<Option<Vec<u8>>, &'static str> {
+    use tauri_plugin_dialog::DialogExt;
+    let error = "Google 설정 파일을 읽을 수 없어요. 데스크톱 앱용 JSON 파일을 확인하세요.";
+    let path = if pick {
+        webview.dialog().file().set_title("Google 데스크톱 OAuth 설정 선택")
+            .add_filter("Google OAuth", &["json"]).blocking_pick_file()
+            .ok_or("설정 파일 선택을 취소했어요.")?.into_path().map_err(|_| error)?
+    } else {
+        webview.path().app_config_dir().map_err(|_| error)?.join("oauth/google-desktop.json")
+    };
+    let metadata = match path.symlink_metadata() {
+        Err(e) if !pick && e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        result => result.map_err(|_| error)?,
+    };
+    if !metadata.is_file() || metadata.len() > 16 * 1024 { return Err(error); }
+    std::fs::read(path).map(Some).map_err(|_| error)
 }
 use design_images::read_design_image;
 use codex_quota::{codex_quota, UsageState};
@@ -584,7 +595,7 @@ pub fn run() {
         .manage(mail::Mail::default())
         .manage(mail::google_auth::GoogleLogin::default())
         .invoke_handler(tauri::generate_handler![
-            mail::google_auth::google_connect, mail::google_auth::google_cancel,
+            mail::google_auth::google_mode, mail::google_auth::google_connect, mail::google_auth::google_cancel,
             mail::mail_request, mail::mail_brief, agent_status, codex_quota, load_state, save_state, ensure_project_dir, list_files, read_text,
             open_path, open_url, save_attachment, read_data_url, read_design_image, run_agent, cancel_agent, office_progress,
             browser_open, browser_show, browser_hide, browser_go, browser_action, browser_close, browser_idle, set_space_icon
