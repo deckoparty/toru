@@ -8,6 +8,8 @@ on:
       - .github/scripts/windows-release.ps1
       - .github/scripts/check-desktop-client.cjs
       - .github/scripts/check-installed-mail.cjs
+      - .github/scripts/installed-ui.ps1
+      - .github/scripts/InstalledMail.cs
       - src-tauri/tauri.conf.json
   workflow_run:
     workflows: [Toru verification]

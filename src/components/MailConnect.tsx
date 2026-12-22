@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { inTauri } from '../lib/bridge';
-import { connectGoogle, googleMode, type GoogleMode, mail } from '../lib/mail';
+import { connectGoogle, googleMode, dragGoogleLogin, type GoogleMode, mail } from '../lib/mail';
 
 type Props = {
   busy: boolean;
@@ -46,11 +46,8 @@ export function MailConnect({ busy, back, connect }: Props) {
     {address && <>
       <p>아래 버튼을 이 PC의 브라우저 주소창으로 끌어 놓거나, 클릭해서 주소를 복사한 뒤 붙여 넣으세요. Google에서 권한을 허용하면 또루로 돌아옵니다.</p>
       <label>일회용 로그인 주소 · 10분간 유효<input ref={url} readOnly value={address} onFocus={event => event.target.select()} /></label>
-      <button className="primary mail-login-link" draggable onDragStart={event => {
-        event.dataTransfer.effectAllowed = 'copyLink';
-        event.dataTransfer.setData('text/uri-list', address);
-        event.dataTransfer.setData('text/plain', address);
-      }} onClick={async () => {
+      <button className="primary mail-login-link" draggable onDragStart={event => dragGoogleLogin(event.dataTransfer, address)}
+        onClick={async () => {
         try { await navigator.clipboard.writeText(address); setCopied(true); }
         catch { url.current?.focus(); url.current?.select(); }
       }}>{copied ? '주소 복사됨' : '로그인 주소 복사 또는 끌기'}</button>
