@@ -8,8 +8,6 @@ import { EngineSettings } from './EngineSettings';
 import { SettingSwitch, SettingTick } from './SettingControls';
 import { BackIcon, ChevronIcon, CloseIcon, FolderIcon } from './Icons';
 import { SettingsNavIcon } from './SettingsNavIcon';
-import { MailPanel } from './MailPanel';
-import type { mailIntent } from '../lib/mail';
 import './SpaceSettings.css';
 
 const TABS = [
@@ -26,7 +24,7 @@ const THEMES: { id: ColorMode; name: string }[] = [
 
 const settingsWidth = '(max-width: 759px)';
 
-export function Settings({ close, theme, setTheme, initial = 'general', mailQuery }: { mailQuery?: ReturnType<typeof mailIntent>; close: () => void; theme: ColorMode; setTheme: (t: ColorMode) => void; initial?: SettingsTab }) {
+export function Settings({ close, theme, setTheme, initial = 'general', onMail }: { onMail: () => void; close: () => void; theme: ColorMode; setTheme: (t: ColorMode) => void; initial?: SettingsTab }) {
   const { data, settings, setSettings, goHome } = useStore();
   const [compact, setCompact] = useState(() => window.matchMedia(settingsWidth).matches);
   const [selected, setSelected] = useState<SettingsTab | null>(() => initial === 'general' ? null : initial);
@@ -88,7 +86,11 @@ export function Settings({ close, theme, setTheme, initial = 'general', mailQuer
         <div className="settings-panel" data-group={tab} key={tab}>
           {tab === 'agent' && <AgentSettings profile={settings.persona} save={persona => setSettings({ persona })} close={close} />}
           {tab === 'engines' && <EngineSettings />}
-          {tab === 'mail' && <MailPanel initial={mailQuery} />}
+          {tab === 'mail' && <section className="space-storage">
+            <h4>메일</h4>
+            <p>도구 상자에서 메일을 열어 Gmail과 iCloud Mail 계정을 연결하거나 해제할 수 있어요.</p>
+            <button type="button" onClick={onMail}>메일 열기</button>
+          </section>}
           {tab === 'general' && <section className="space-general">
             <h4>일반</h4>
             <h5 id="appearance-heading">화면 모드</h5>
