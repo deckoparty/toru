@@ -1,41 +1,32 @@
 import { useId } from 'react';
+import { GearIcon, ScreenIcon } from './Icons';
 
-/** Small satin controls, with the same light source across the title bar. */
-export function ToolbarIcon({ name }: { name: 'drop' | 'screen' | 'settings' | 'tools' }) {
-  const id = useId();
-  const metal = `url(#${id}-metal)`;
-  const glass = `url(#${id}-glass)`;
-  return <svg aria-hidden="true" className="toolbar-icon" viewBox="0 0 24 24" width="22" height="22" fill="none">
+function DropIcon() {
+  const film = useId();
+  return <svg viewBox="0 0 24 24" fill="none">
     <defs>
-      <linearGradient id={`${id}-metal`} x2="0" y2="1">
-        <stop stopColor="#e2e8e8" /><stop offset=".52" stopColor="#a3adae" /><stop offset="1" stopColor="#778284" />
-      </linearGradient>
-      <linearGradient id={`${id}-glass`} x2=".4" y2="1">
-        <stop stopColor="#596767" /><stop offset="1" stopColor="#263031" />
-      </linearGradient>
-      <radialGradient id={`${id}-drop`} cx=".32" cy=".22" r=".8">
-        <stop stopColor="#b8eee3" /><stop offset=".6" stopColor="#65b9aa" /><stop offset="1" stopColor="#39887d" />
+      <radialGradient id={film}>
+        <stop stopColor="#65b9aa" stopOpacity=".04" />
+        <stop offset=".72" stopColor="#65b9aa" stopOpacity=".14" />
+        <stop offset="1" stopColor="#65b9aa" stopOpacity=".55" />
       </radialGradient>
     </defs>
-    {name === 'drop' && <>
-      <circle cx="12" cy="12" r="9.5" fill={`url(#${id}-drop)`} stroke="#255b5644" />
-      <path d="M6 10a6.5 6.5 0 0 1 4-4" stroke="#fff" opacity=".8" strokeWidth="1.65" strokeLinecap="round" />
-    </>}
-    {name === 'tools' && <>
-      <path d="M8 7V5a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 16 5v2" stroke={metal} strokeWidth="2" />
-      <rect x="1.5" y="6" width="21" height="14.5" rx="3" fill={metal} />
-      <path d="M2 12h20" stroke={glass} strokeWidth="1.4" />
-      <rect x="9.5" y="10.25" width="5" height="4.5" rx="1" fill={glass} stroke={metal} />
-    </>}
-    {name === 'screen' && <>
-      <path fill={metal} d="M10 16h4v3l3 1v1H7v-1l3-1z" />
-      <rect x="1.5" y="3.5" width="21" height="14.5" rx="2.6" fill={metal} />
-      <rect x="3" y="5" width="18" height="11" rx="1.3" fill={glass} />
-      <path d="M4 6h12L4 12z" fill="#ffffff17" />
-    </>}
-    {name === 'settings' && <>
-      <path fill={metal} fillRule="evenodd" d="M10 1.5h4l.65 2.55 1.15.47L18.1 3.2l2.8 2.8-1.4 2.25.5 1.15 2.5.6v4l-2.5.65-.5 1.15 1.4 2.25-2.8 2.8-2.3-1.35-1.15.48L14 22.5h-4l-.65-2.52-1.15-.48-2.3 1.35-2.8-2.8 1.4-2.25-.5-1.15L1.5 14v-4L4 9.4l.5-1.15L3.1 6l2.8-2.8 2.3 1.32 1.15-.47zM12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10" />
-      <circle cx="12" cy="12" r="4.8" stroke={glass} strokeWidth="1.5" />
-    </>}
+    <circle cx="12" cy="12" r="9.5" fill={`url(#${film})`} stroke="var(--accent)" strokeOpacity=".78" />
+    <path d="M6 10a6.5 6.5 0 0 1 4-4" stroke="white" strokeWidth="1.65" strokeLinecap="round" />
+    <path d="M14 19a7.3 7.3 0 0 0 5-5" stroke="#ab9bd9" strokeLinecap="round" />
   </svg>;
+}
+
+export function ToolbarIcon({ name }: { name: 'drop' | 'screen' | 'settings' | 'tools' }) {
+  return <span aria-hidden="true" className="toolbar-icon">
+    {name === 'drop' && <DropIcon />}
+    {name === 'screen' && <ScreenIcon />}
+    {name === 'settings' && <GearIcon />}
+    {name === 'tools' && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+      <path d="M8 7V5a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 16 5v2" />
+      <rect x="2" y="7" width="20" height="13" rx="2.4" />
+      <path d="M2 12h8m4 0h8" />
+      <rect x="10" y="11" width="4" height="3.5" rx=".7" />
+    </svg>}
+  </span>;
 }
