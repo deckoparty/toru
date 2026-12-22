@@ -15,9 +15,11 @@
   border: 1px solid var(--hair-2); border-radius: 7px; padding: 8px 10px;
 }
 .mail-panel select { padding-block: 6px; max-width: min(34vw, 360px); font-size: 13px; }
-.mail-panel form { display: grid; gap: 18px; width: min(440px, 100%); padding: 26px; margin: auto; overflow: auto; }
-.mail-panel form label { display: grid; gap: 6px; font-weight: 550; }
-.mail-panel form input { font-weight: 400; }
+.mail-panel .mail-connect { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: min(440px, 100%); padding: 26px; margin: auto; overflow: auto; }
+.mail-panel .mail-connect h2 { margin: 0; }
+.mail-connect label { display: grid; gap: 6px; font-weight: 550; }
+.mail-connect input { font-weight: 400; }
+.mail-panel .mail-connect button { min-height: 40px; font-size: 14px; }
 .mail-bar { justify-content: space-between; }
 .mail-panel :is([role=status],[role=alert]) { padding: 8px 22px; }
 .mail-panel [role=alert] { color: var(--err); }

@@ -43,6 +43,24 @@ const examples = [
 const preview = examples.map(({ sender, subject }, uid) => ({ uid, sender, subject, date: Math.floor(Date.now() / 1000) - 3600 * (uid + 1), seen: uid > 1 }));
 export function briefText(body: string) { return Array.from(body).slice(0, 12000).join(''); }
 
+export async function connectGoogle(signal: AbortSignal, showLogin: (address: string) => void) {
+  if (!inTauri) throw new Error('Google 로그인은 데스크톱 앱에서만 사용할 수 있어요.');
+  const { Channel, invoke } = await import('@tauri-apps/api/core');
+  signal.throwIfAborted();
+  const attempt = crypto.randomUUID();
+  const launch = new Channel<string>();
+  launch.onmessage = address => {
+    if (!signal.aborted) showLogin(address);
+  };
+  const cancel = () => { void invoke('google_cancel', { attempt }).catch(() => {}); };
+  signal.addEventListener('abort', cancel, { once: true });
+  try {
+    return await invoke<number>('google_connect', { attempt, launch });
+  } finally {
+    signal.removeEventListener('abort', cancel);
+  }
+}
+
 export const mail = {
   brief: async (body: string): Promise<string> => {
     if (!inTauri) throw new Error('Claude 요약은 데스크톱 앱에서만 사용할 수 있어요.');
@@ -50,7 +68,10 @@ export const mail = {
     return invoke<string>('mail_brief', { text: briefText(body) });
   },
   accounts: async (): Promise<Account[]> => inTauri ? invokeMail({ op: 'accounts' }) : [{ id: 0, email: '예시 메일함' }],
-  connect: (email: string, password: string) => invokeMail<number>({ op: 'connect', email, password }),
+  connectICloud: async (email: string, password: string) => {
+    if (!/^[^@\s]+@(?:icloud|me|mac)\.com$/i.test(email.trim())) throw new Error('iCloud Mail 주소를 입력하세요. Gmail은 Google 로그인으로 연결하세요.');
+    return invokeMail<number>({ op: 'connect', email, password });
+  },
   disconnect: (id: number) => invokeMail<null>({ op: 'disconnect', id }),
   inbox: async (id: number): Promise<Inbox> => inTauri ? invokeMail({ op: 'inbox', id }) : { validity: 1, messages: preview.map(m => ({ ...m })) },
   body: async (id: number, validity: number, uid: number): Promise<string> => inTauri ? invokeMail({ op: 'body', id, validity, uid }) : examples[uid].body,

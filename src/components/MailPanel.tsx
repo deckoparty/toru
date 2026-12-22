@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { inTauri } from '../lib/bridge';
 import { filterInbox, highlights, mail, needsAction, type Account, type Inbox, type MailFilter } from '../lib/mail';
+import { MailConnect } from './MailConnect';
 import { MailIcon } from './Toolbox';
 import './MailPanel.css';
 
@@ -81,26 +82,13 @@ export function MailPanel({ initial, onClose }: { onClose: () => void; initial?:
         <button disabled={busy} onClick={() => void run(() => select(id))}>새로고침</button>
         <button disabled={busy} onClick={() => void run(async () => { await mail.disconnect(id); await refresh(); })}>연결 해제</button>
       </div>}
-      {inTauri && !adding && <button disabled={busy} onClick={() => { setError(''); setDetail(undefined); setAdding(true); }}>계정 추가</button>}
+      {!adding && <button disabled={busy} onClick={() => { setError(''); setDetail(undefined); setAdding(true); }}>계정 추가</button>}
     </header>
     {error && <p role="alert">{error}</p>}
-    {busy && <p role="status">처리 중…</p>}
-    {adding ? <form autoComplete="off" onSubmit={event => {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const email = form.elements.namedItem('email') as HTMLInputElement;
-      const password = form.elements.namedItem('password') as HTMLInputElement;
-      const pending = mail.connect(email.value, password.value);
-      password.value = '';
-      void run(async () => refresh(await pending));
-    }}>
-      <p>개인 Gmail 또는 iCloud Mail을 연결하세요. 2단계 인증을 켠 뒤 Google 계정의 ‘앱 비밀번호’ 또는 Apple 계정의 ‘앱 암호’를 발급받으세요.</p>
-      <label>메일 주소<input name="email" type="email" required disabled={busy} autoComplete="off" /></label>
-      <label>앱 전용 비밀번호<input name="password" type="password" required disabled={busy} autoComplete="new-password" placeholder="계정 비밀번호는 입력하지 마세요" /></label>
-      <p>비밀번호는 저장하지 않아요. 연결이 끊기거나 앱을 종료하면 다시 연결해야 합니다. Claude 요약을 직접 승인할 때만 본문을 외부로 보내요.</p>
-      <div className="mail-bar">{accounts.length > 0 && <button type="button" disabled={busy} onClick={() => { setAdding(false); setError(''); }}>취소</button>}
-        <button type="submit" className="primary" disabled={busy}>연결</button></div>
-    </form> : id !== undefined && inbox && <div className="mail-columns">
+    {busy && !adding && <p role="status">처리 중…</p>}
+    {adding ? <MailConnect busy={busy}
+      back={() => { setError(''); if (accounts.length) setAdding(false); else onClose(); }}
+      connect={request => void run(async () => refresh(await request()))} /> : id !== undefined && inbox && <div className="mail-columns">
       <section className="mail-list" aria-label="메일 목록">
         <input aria-label="보낸 사람 또는 제목 검색" type="search" value={query} placeholder="보낸 사람 또는 제목 검색" disabled={busy} onChange={e => { setQuery(e.target.value); setDetail(undefined); setError(''); }} />
         <div className="mail-filters">{(Object.keys(filters) as MailFilter[]).map(f =>

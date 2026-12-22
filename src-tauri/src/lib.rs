@@ -649,7 +649,9 @@ pub fn run() {
         .manage(Receipts::default())
         .manage(UsageState::default())
         .manage(mail::Mail::default())
+        .manage(mail::google_auth::GoogleLogin::default())
         .invoke_handler(tauri::generate_handler![
+            mail::google_auth::google_connect, mail::google_auth::google_cancel,
             mail::mail_request, mail::mail_brief, agent_status, codex_quota, load_state, save_state, ensure_project_dir, list_files, read_text,
             open_path, open_url, save_attachment, read_data_url, read_design_image, run_agent, cancel_agent, office_progress,
             browser_info, browser_show, browser_hide, browser_go, browser_action, browser_url, set_space_icon

@@ -1,4 +1,6 @@
-//! Session-only IMAP. No credentials, message bodies or provider errors in app storage/logs.
+//! Session-only Gmail API and iCloud IMAP. No credentials, message bodies or provider errors in app storage/logs.
+mod gmail;
+pub mod google_auth;
 use imap::{types::Flag, Client, Session};
 use mail_parser::MessageParser;
 use native_tls::{TlsConnector, TlsStream};
@@ -21,7 +23,11 @@ pub struct Mail(Arc<Mutex<Accounts>>);
 #[derive(Default)]
 struct Accounts {
     next: u32,
-    sessions: BTreeMap<u32, (String, Arc<Mutex<Connection>>)>,
+    sessions: BTreeMap<u32, (String, Arc<Backend>)>,
+}
+enum Backend {
+    Imap(Mutex<Connection>),
+    Google(tokio::sync::Mutex<gmail::Gmail>),
 }
 
 #[derive(Deserialize)]
@@ -69,9 +75,8 @@ fn provider(email: &str) -> Result<&'static str> {
         return Err("메일 주소를 확인하세요.");
     }
     match domain {
-        "gmail.com" | "googlemail.com" => Ok("imap.gmail.com"),
         "icloud.com" | "me.com" | "mac.com" => Ok("imap.mail.me.com"),
-        _ => Err("개인 Gmail 또는 iCloud Mail 주소를 입력하세요."),
+        _ => Err("Gmail은 Google 로그인으로 연결하세요. 앱 암호는 iCloud Mail 전용입니다."),
     }
 }
 
@@ -164,7 +169,7 @@ fn body<T: std::io::Read + std::io::Write>(session: &mut Session<T>, uid: u32) -
         .and_then(|f| f.size)
         .ok_or(MISSING)?;
     if size > MAX_SIZE {
-        return Err("첨부 포함 2MB를 넘는 메일은 원래 메일 앱에서 열어 주세요.");
+        return Err(TOO_LARGE);
     }
     let rows = session
         .uid_fetch(uid.to_string(), "(UID BODY.PEEK[])")
@@ -174,6 +179,14 @@ fn body<T: std::io::Read + std::io::Write>(session: &mut Session<T>, uid: u32) -
         .find(|f| f.uid == Some(uid))
         .and_then(|f| f.body())
         .ok_or(MISSING)?;
+    plain_body(raw)
+}
+
+const TOO_LARGE: &str = "첨부 포함 2MB를 넘는 메일은 원래 메일 앱에서 열어 주세요.";
+fn plain_body(raw: &[u8]) -> Result<String> {
+    if raw.len() > MAX_SIZE as usize {
+        return Err(TOO_LARGE);
+    }
     let msg = MessageParser::default()
         .parse(raw)
         .ok_or("메일 형식을 읽을 수 없습니다.")?;
@@ -182,7 +195,18 @@ fn body<T: std::io::Read + std::io::Write>(session: &mut Session<T>, uid: u32) -
 }
 
 impl Mail {
-    fn run(&self, request: Request) -> Result<serde_json::Value> {
+    fn add(&self, email: String, backend: Backend) -> Result<u32> {
+        let mut state = self.0.lock().map_err(|_| NETWORK)?;
+        state
+            .sessions
+            .retain(|_, (address, _)| !address.eq_ignore_ascii_case(&email));
+        state.next += 1;
+        let id = state.next;
+        state.sessions.insert(id, (email, Arc::new(backend)));
+        Ok(id)
+    }
+
+    async fn run(&self, request: Request) -> Result<serde_json::Value> {
         let accounts = || self.0.lock().map_err(|_| NETWORK);
         let (id, target) = match request {
             Request::Accounts => {
@@ -201,15 +225,14 @@ impl Mail {
                 {
                     return Err("앱 전용 비밀번호를 확인하세요.");
                 }
-                let session = connect(&email, &password)?;
-                let mut state = accounts()?;
-                state.sessions.retain(|_, (address, _)| address != &email);
-                state.next += 1;
-                let id = state.next;
-                state
-                    .sessions
-                    .insert(id, (email, Arc::new(Mutex::new(session))));
-                return Ok(id.into());
+                let address = email.clone();
+                let session =
+                    tauri::async_runtime::spawn_blocking(move || connect(&address, &password))
+                        .await
+                        .map_err(|_| NETWORK)??;
+                return self
+                    .add(email, Backend::Imap(Mutex::new(session)))
+                    .map(Into::into);
             }
             Request::Disconnect { id } => {
                 accounts()?.sessions.remove(&id);
@@ -230,33 +253,44 @@ impl Mail {
             .ok_or("계정 연결이 해제되었습니다.")?
             .1
             .clone();
-        let mut session = session.lock().map_err(|_| NETWORK)?;
-        let Some((validity, uid, seen)) = target else {
-            return inbox(&mut session);
-        };
-        if uid == 0 || session.select("INBOX").map_err(|_| NETWORK)?.uid_validity != Some(validity)
-        {
-            return Err(MISSING);
+        if let Backend::Google(gmail) = session.as_ref() {
+            return gmail.lock().await.run(target).await;
         }
-        if let Some(seen) = seen {
-            let change = if seen {
-                "+FLAGS (\\Seen)"
-            } else {
-                "-FLAGS (\\Seen)"
+        tauri::async_runtime::spawn_blocking(move || {
+            let Backend::Imap(session) = session.as_ref() else {
+                return Err(NETWORK);
             };
-            let rows = session
-                .uid_store(uid.to_string(), change)
-                .map_err(|_| NETWORK)?;
-            if !rows
-                .iter()
-                .any(|r| r.uid == Some(uid) && r.flags().contains(&Flag::Seen) == seen)
+            let mut session = session.lock().map_err(|_| NETWORK)?;
+            let Some((validity, uid, seen)) = target else {
+                return inbox(&mut session);
+            };
+            if uid == 0
+                || session.select("INBOX").map_err(|_| NETWORK)?.uid_validity != Some(validity)
             {
                 return Err(MISSING);
             }
-            Ok(serde_json::Value::Null)
-        } else {
-            body(&mut session, uid).map(Into::into)
-        }
+            if let Some(seen) = seen {
+                let change = if seen {
+                    "+FLAGS (\\Seen)"
+                } else {
+                    "-FLAGS (\\Seen)"
+                };
+                let rows = session
+                    .uid_store(uid.to_string(), change)
+                    .map_err(|_| NETWORK)?;
+                if !rows
+                    .iter()
+                    .any(|r| r.uid == Some(uid) && r.flags().contains(&Flag::Seen) == seen)
+                {
+                    return Err(MISSING);
+                }
+                Ok(serde_json::Value::Null)
+            } else {
+                body(&mut session, uid).map(Into::into)
+            }
+        })
+        .await
+        .map_err(|_| NETWORK)?
     }
 }
 
@@ -269,10 +303,7 @@ pub async fn mail_request(
     if webview.label() != "main" {
         return Err("메일 접근이 허용되지 않습니다.");
     }
-    let mail = state.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || mail.run(request))
-        .await
-        .map_err(|_| NETWORK)?
+    state.run(request).await
 }
 
 const BRIEF_ERROR: &str =
@@ -391,7 +422,7 @@ mod tests {
     #[test]
     fn only_known_hosts() {
         assert_eq!(provider("me@icloud.com"), Ok("imap.mail.me.com"));
-        assert_eq!(provider("me@gmail.com"), Ok("imap.gmail.com"));
+        assert!(provider("me@gmail.com").is_err());
         for s in [
             "@gmail.com",
             "a@gmail.com.invalid",
