@@ -70,8 +70,9 @@ public static class InstalledMail {
         stage = name;
         var control = Wait(() => {
             var item = Find(name);
-            return item != null && item.Current.IsEnabled ? item : null;
+            return item != null && item.Current.IsEnabled && !item.Current.IsOffscreen ? item : null;
         });
+        if (control.Current.IsKeyboardFocusable) control.SetFocus();
         object action;
         if (control.TryGetCurrentPattern(InvokePattern.Pattern, out action)) {
             ((InvokePattern)action).Invoke();
@@ -138,10 +139,15 @@ public static class InstalledMail {
             try { window.SetFocus(); } catch (InvalidOperationException) { }
             Click("도구 상자");
             Click("메일");
+            stage = "mail account screen";
+            Wait(() => Find("메일 계정 추가"));
+            Console.WriteLine("UI state: mailbox opened");
             string link = Start();
+            Console.WriteLine("UI state: first login address ready");
             stage = "address handoff button";
             Wait(() => Find("로그인 주소 복사 또는 끌기"));
             Deny(link);
+            Console.WriteLine("UI state: denial returned to app");
             Require(Start() != link);
             Click("로그인 취소");
             Wait(() => Find("Google로 로그인"));
@@ -149,6 +155,9 @@ public static class InstalledMail {
         } catch (Exception error) {
             if (app != null) AppWindow(app.Id, true);
             if (window != null) {
+                Console.WriteLine("UI diagnostic: inbox={0}, account screen={1}, sign-in={2}, file={3}, waiting={4}, menu={5}",
+                    Find("받은 메일") != null, Find("메일 계정 추가") != null, Find("Google로 로그인") != null,
+                    Find("설정 파일로 Google에 직접 연결") != null, Find("Google 로그인 대기 중") != null, Find("메일") != null);
                 var all = window.FindAll(TreeScope.Descendants, Condition.TrueCondition);
                 var buttons = window.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
                 var docs = window.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document));
