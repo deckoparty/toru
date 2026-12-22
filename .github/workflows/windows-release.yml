@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/windows-release.yml
       - .github/scripts/windows-release.ps1
+      - .github/scripts/check-desktop-client.cjs
       - src-tauri/tauri.conf.json
   workflow_run:
     workflows: [Toru verification]
@@ -35,7 +36,13 @@ jobs:
         run: ./.github/scripts/windows-release.ps1 -Phase validate
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build a local Windows installer without uploading it
-        run: npm run tauri -- build --ci --bundles nsis
+        env:
+          TORU_BUNDLED_GOOGLE_DESKTOP: '{"installed":{"client_id":"smoke.apps.googleusercontent.com","client_secret":"desktop-smoke-placeholder"}}'
+        shell: pwsh
+        run: |
+          npm run tauri -- build --ci --bundles nsis
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node .github/scripts/check-desktop-client.cjs --built
       - name: Verify one installer was built
         shell: pwsh
         run: |
@@ -46,6 +53,7 @@ jobs:
 
   release:
     name: Draft the verified Windows release
+    environment: toru-windows-desktop
     if: >-
       github.event_name == 'workflow_run' &&
       github.repository == 'deckoparty/toru' &&
@@ -87,18 +95,14 @@ jobs:
       - name: Build the Windows installer
         if: steps.plan.outputs.eligible == 'true'
         env:
-          TORU_GOOGLE_RELAY_ORIGIN: ${{ vars.TORU_GOOGLE_RELAY_ORIGIN }}
+          TORU_BUNDLED_GOOGLE_DESKTOP: ${{ secrets.TORU_BUNDLED_GOOGLE_DESKTOP }}
         shell: pwsh
         run: |
-          $origin = $env:TORU_GOOGLE_RELAY_ORIGIN
-          if ($origin -cnotmatch '^https://[a-z0-9.-]+$') {
-            throw 'Set TORU_GOOGLE_RELAY_ORIGIN to the approved HTTPS origin before drafting a release.'
-          }
-          $info = Invoke-RestMethod -Uri "$origin/client" -MaximumRedirection 0 -TimeoutSec 15
-          if ($info.client_id -notmatch '^[a-z0-9-]+\.apps\.googleusercontent\.com$') {
-            throw 'The Google relay is not ready.'
-          }
+          node .github/scripts/check-desktop-client.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run tauri -- build --ci --bundles nsis
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node .github/scripts/check-desktop-client.cjs --built
       - name: Attach the installer and checksum to an unpublished draft
         if: steps.plan.outputs.eligible == 'true'
         shell: pwsh
