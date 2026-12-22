@@ -130,7 +130,7 @@ export function resolveStage(auto: Surface, pin: Surface | null, files: FileEntr
   return pin;
 }
 
-/** Keep only the type of navigation, never addresses or query strings, in React state. */
+/** The stage follows navigation metadata only; addresses stay in the live browser workspace. */
 export function navigationAt(value: string, at: number): Navigation | null {
   try {
     const url = new URL(value);
