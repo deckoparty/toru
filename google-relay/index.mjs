@@ -28,7 +28,7 @@ async function token(request, env) {
   if (!form) return fail(400);
   form.set('client_secret', env.GOOGLE_CLIENT_SECRET);
   const result = await fetch(google, {
-    method: 'POST', body: form, redirect: 'error', signal: AbortSignal.timeout(12000),
+    method: 'POST', body: form, redirect: 'manual', signal: AbortSignal.timeout(12000),
   });
   if (!result.ok) return fail(result.status === 400 ? 400 : 502);
   const { access_token, token_type, refresh_token, expires_in, scope } = await result.json();

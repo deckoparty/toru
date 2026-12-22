@@ -42,7 +42,7 @@ describe('desktop token relay', () => {
     expect(upstream).toHaveBeenCalledTimes(1);
     const [url, options] = upstream.mock.calls[0];
     expect(url).toBe('https://oauth2.googleapis.com/token');
-    expect(options.redirect).toBe('error');
+    expect(options.redirect).toBe('manual');
     expect(Object.fromEntries(options.body)).toEqual({ ...fields, client_secret: env.GOOGLE_CLIENT_SECRET });
   });
 
@@ -63,8 +63,9 @@ describe('desktop token relay', () => {
 
   it('does not expose provider error bodies or exceptions', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('private', { status: 400 }))
+      .mockResolvedValueOnce(Response.redirect('https://example.org'))
       .mockRejectedValueOnce(new Error('private')));
-    for (const status of [400, 502]) {
+    for (const status of [400, 502, 502]) {
       const res = await post(grant);
       expect(res.status).toBe(status);
       expect(await res.text()).toBe('');
