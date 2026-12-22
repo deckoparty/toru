@@ -1,7 +1,7 @@
 import { useId } from 'react';
 
 /** Small satin controls, with the same light source across the title bar. */
-export function ToolbarIcon({ name }: { name: 'drop' | 'screen' | 'settings' }) {
+export function ToolbarIcon({ name }: { name: 'drop' | 'screen' | 'settings' | 'tools' }) {
   const id = useId();
   const metal = `url(#${id}-metal)`;
   const glass = `url(#${id}-glass)`;
@@ -20,6 +20,12 @@ export function ToolbarIcon({ name }: { name: 'drop' | 'screen' | 'settings' }) 
     {name === 'drop' && <>
       <circle cx="12" cy="12" r="9.5" fill={`url(#${id}-drop)`} stroke="#255b5644" />
       <path d="M6 10a6.5 6.5 0 0 1 4-4" stroke="#fff" opacity=".8" strokeWidth="1.65" strokeLinecap="round" />
+    </>}
+    {name === 'tools' && <>
+      <path d="M8 7V5a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 16 5v2" stroke={metal} strokeWidth="2" />
+      <rect x="1.5" y="6" width="21" height="14.5" rx="3" fill={metal} />
+      <path d="M2 12h20" stroke={glass} strokeWidth="1.4" />
+      <rect x="9.5" y="10.25" width="5" height="4.5" rx="1" fill={glass} stroke={metal} />
     </>}
     {name === 'screen' && <>
       <path fill={metal} d="M10 16h4v3l3 1v1H7v-1l3-1z" />

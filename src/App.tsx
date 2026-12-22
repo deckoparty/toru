@@ -13,6 +13,9 @@ import { ProjectMark } from './components/ProjectMark';
 import type { OfficeTurn } from './lib/officeRuns';
 import { APP_NAME } from './lib/brand';
 import { toruThemeStyle } from './lib/toruTheme';
+import { Toolbox, tools, type ToolId } from './components/Toolbox';
+import { MailPanel } from './components/MailPanel';
+import type { mailIntent } from './lib/mail';
 import { Settings, type ColorMode, type SettingsTab } from './components/Settings';
 import { NewSessionDialog } from './components/NewSession';
 import { SectionWorkspace } from './components/SectionWorkspace';
@@ -137,6 +140,16 @@ export default function App() {
   const librarySearch = useRef<HTMLInputElement>(null);
   const libraryHeading = useRef<HTMLHeadingElement>(null);
   const [settings, setSettings] = useState<SettingsTab | null>(null);
+  const [tool, setTool] = useState<{ id: ToolId; query?: ReturnType<typeof mailIntent> }>();
+  const [toolboxOpen, setToolboxOpen] = useState(false);
+  const openTool = (id: ToolId, query?: ReturnType<typeof mailIntent>) => {
+    setMenu(null); setSessions(null); setSettings(null);
+    setTool({ id, query });
+  };
+  const closeTool = () => {
+    setTool(undefined);
+    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.toolbox-trigger')?.focus());
+  };
   const confirmedClose = useRef(false);
   const closePrompt = useRef(false);
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -155,7 +168,7 @@ export default function App() {
   const stageRoomy = useNarrow('(min-width: 960px)');
   const wideDrop = useNarrow(`(width >= ${DROP_NAV_DOCK_WIDTH}px)`);
   const prevWideDrop = useRef(wideDrop);
-  const dropNav = dropNavigatorPresentation(view !== 'library' && view !== 'office-section', wideDrop, dropDock, dropOverlay);
+  const dropNav = dropNavigatorPresentation(!tool && view !== 'library' && view !== 'office-section', wideDrop, dropDock, dropOverlay);
   const dropPinned = dropNav.open && dropNav.placement === 'dock';
   const dropDrawer = dropNav.open && dropNav.placement === 'overlay';
   const setPreferredDock = (visible: boolean) => {
@@ -297,7 +310,7 @@ export default function App() {
   }, [view]);
   useEffect(() => {
     const search = (e: KeyboardEvent) => {
-      if (!ready || e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.altKey || e.shiftKey
+      if (tool || !ready || e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.altKey || e.shiftKey
         || (!e.metaKey && !e.ctrlKey) || e.key.toLowerCase() !== 'k' || document.querySelector('.shell-modal')) return;
       if (view === 'library') {
         e.preventDefault();
@@ -311,7 +324,7 @@ export default function App() {
     };
     document.addEventListener('keydown', search);
     return () => document.removeEventListener('keydown', search);
-  }, [ready, view, wideDrop, dropNav.open]);
+  }, [ready, view, wideDrop, dropNav.open, tool]);
 
   if (loadError) return <OfficeRecovery retry={init} />;
   if (!ready) return <div className="boot" role="status">{APP_NAME}를 여는 중…</div>;
@@ -328,7 +341,7 @@ export default function App() {
   // Do not interrupt a user dialog with an agent's information prompt.
   const modal = ask ? 'confirm' : newSpace !== null ? 'new' : settings ? 'settings' : inWork && project.ask?.length ? 'information' : null;
   const backToList = view === 'office-section' || inWork && workFrom === 'library';
-  const overlay = !!(modal || menu || sessions || dropDrawer || usageOverlay || engineOverlay);
+  const overlay = !!(tool || toolboxOpen || modal || menu || sessions || dropDrawer || usageOverlay || engineOverlay);
   const closeModal = () => {
     if (modal === 'confirm') { setAsk(null); closePrompt.current = false; }
     if (modal === 'new') setNewSpace(null);
@@ -358,16 +371,17 @@ export default function App() {
       <SpaceBrandRuntime />
       <div className="shell-context" inert={!!modal || dropDrawer || undefined}>
         <TitleBar onUsageOverlay={setUsageOverlay} workspaceRef={setWorkspaceHost}
-          onBack={view !== 'home' ? backToList ? goLibrary : goHome : undefined}
-          backTo={backToList ? '내 방울' : '대화'}
+          onBack={tool ? closeTool : view !== 'home' ? backToList ? goLibrary : goHome : undefined}
+          backTo={tool ? '이전 화면' : backToList ? '내 방울' : '대화'}
           onSettings={() => { setSessions(null); setMenu(null); setSettings('general'); }}
           navigation={<>
-            {view !== 'library' && view !== 'office-section' && <button ref={dropToggle} type="button" className="iconbtn tb-spaces" title="방울" aria-label="방울"
+            {!tool && view !== 'library' && view !== 'office-section' && <button ref={dropToggle} type="button" className="iconbtn tb-spaces" title="방울" aria-label="방울"
               aria-expanded={dropNav.open} aria-controls="drop-navigator" aria-haspopup={wideDrop ? undefined : 'dialog'}
               aria-keyshortcuts="Meta+k Control+k" onClick={e => dropNav.open ? closeDropNav() : showDropNav(e.currentTarget)}>
               <ToolbarIcon name="drop" />
             </button>}
-            {inWork && <>
+            <Toolbox active={tool?.id} onChoose={openTool} onOpenChange={setToolboxOpen} />
+            {!tool && inWork && <>
               <button className="iconbtn" type="button" title="오늘 작업 목록" aria-label="오늘 작업 목록" aria-expanded={panelOpen}
                 aria-controls={panelOpen ? 'work-sessions' : undefined}
                 onClick={e => { setMenu(null); if (compact || dropPinned) setSessions(sessions ? null : e.currentTarget); else setRail(!docked); }}>
@@ -378,7 +392,7 @@ export default function App() {
               {sessions && <Popover anchor={sessions} focusWithin adaptive onClose={() => setSessions(null)}>{sessionList}</Popover>}
             </>}
           </>}
-          title={inWork && <>
+          title={tool ? <strong>{tools.find(t => t.id === tool.id)?.label}</strong> : inWork && <>
             {sectionName(project.sectionId) && <button type="button" className="tb-nav tb-section" aria-label="이 섹션의 대화 세션 보기" onClick={() => openOfficeSection(project.sectionId, project.id)}>{sectionName(project.sectionId)}</button>}
             <ProjectMark space={project} size={19} />
             <EditableText key={project.id} as="h1" value={project.name} onSave={(v) => renameSession(project.id, v)} />
@@ -401,11 +415,12 @@ export default function App() {
           </>}
         />
 
-        <OfficeDesk workspaceHost={workspaceHost} hidden={view !== 'home'} overlay={overlay} navigatorPinned={dropPinned} onDrops={showDropNav} onPersona={() => setSettings('agent')} onEngines={() => setSettings('engines')} onNew={() => startNew(undefined, 'folder')} />
-        <Home hidden={view !== 'library'} headingRef={libraryHeading} searchRef={librarySearch} onNew={startNew} onAsk={setAsk} />
-        <SectionWorkspace hidden={view !== 'office-section'} overlay={overlay} />
+        {tool?.id === 'mail' && <MailPanel initial={tool.query} onClose={closeTool} />}
+        <OfficeDesk workspaceHost={workspaceHost} hidden={!!tool || view !== 'home'} overlay={overlay} navigatorPinned={dropPinned} onDrops={showDropNav} onPersona={() => setSettings('agent')} onEngines={() => setSettings('engines')} onMail={query => openTool('mail', query)} onNew={() => startNew(undefined, 'folder')} />
+        <Home hidden={!!tool || view !== 'library'} headingRef={libraryHeading} searchRef={librarySearch} onNew={startNew} onAsk={setAsk} />
+        <SectionWorkspace hidden={!!tool || view !== 'office-section'} overlay={overlay} />
         {inWork ? (
-          <div className={`app${docked ? ' with-rail' : ''}${!stageVisible ? ' chat-expanded' : stacked ? ' drop-stacked' : wideDesign ? ' wide-stage' : ''}`}>
+          <div hidden={!!tool} className={`app${docked ? ' with-rail' : ''}${!stageVisible ? ' chat-expanded' : stacked ? ' drop-stacked' : wideDesign ? ' wide-stage' : ''}`}>
             {docked && sessionList}
             <main className="center" hidden={!stageVisible} aria-label={`${project.name} 작업 화면`}>
               {currentDesign && dropDesign && <DesignStage key={dropDesign.target.id} target={dropDesign.target} projectName={project.name}
@@ -421,7 +436,7 @@ export default function App() {
             </main>
             <Chat project={project} onEngineOverlay={setEngineOverlay} onEngineSettings={() => setSettings('engines')}
               onCompare={(target,trigger) => { setFreshDrop(null); setDropDesign({target,trigger}); }}
-              onPersona={() => setSettings('agent')} stageOpen={stageVisible} focusOnOpen={focusFreshChat && !modal}
+              onPersona={() => setSettings('agent')} stageOpen={stageVisible} focusOnOpen={focusFreshChat && !modal && !tool}
               stageToggleRef={dropStageToggle} onStageToggle={compareOpen ? closeDropDesign : stageOpen ? closeDropStage : openDropStage} />
           </div>
         ) : null}
@@ -438,7 +453,7 @@ export default function App() {
           if (dropDrawer) requestAnimationFrame(() => document.querySelector<HTMLElement>('.tb-title h1')?.focus({ preventScroll: true }));
         }} />
       {modal && <ModalScope key={modal} close={closeModal} restore={lastShellFocus.current}>
-        {modal === 'settings' && settings && <Settings close={closeModal} theme={theme} setTheme={setTheme} initial={settings} />}
+        {modal === 'settings' && settings && <Settings close={closeModal} theme={theme} setTheme={setTheme} initial={settings} onMail={() => openTool('mail')} />}
         {modal === 'information' && project && <AskDialog key={`${project.id}:${project.ask?.map(f => f.label).join('|')}`} project={project} />}
         {modal === 'confirm' && ask && <Confirm ask={ask} close={closeModal} />}
         {modal === 'new' && newSpace && <NewSessionDialog sectionId={newSpace.section} focusTarget={newSpace.target}
