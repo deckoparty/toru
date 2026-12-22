@@ -34,25 +34,29 @@ function watchBrowser(profile, port, signal) {
     let checking = false;
     let activity = false;
     let versionAvailable = false;
+    let result = 'no activity';
     async function onActivity() {
       if (checking || signal.aborted) return;
       checking = true;
       try {
         const response = await fetch(origin + '/json/version', { signal, redirect: 'error' });
+        result = 'HTTP ' + response.status;
         const version = await response.json();
         versionAvailable = true;
         if (!version.webSocketDebuggerUrl?.startsWith('ws://127.0.0.1:' + port + '/devtools/browser/')) return;
         watcher.close();
         resolve(version.webSocketDebuggerUrl);
-      } catch { /* WebView2 may still be initializing. */ }
+      } catch (err) { result = err.cause?.code || err.name; }
       finally { checking = false; }
     }
-    const watcher = fs.watch(profile, { recursive: true, signal }, () => {
+    const watcher = fs.watch(profile, { recursive: true, signal }, (event, file) => {
+      if (!activity) console.log("WebView2 activity detected");
       activity = true;
       void onActivity();
     });
     watcher.on('error', reject);
     signal.addEventListener('abort', () => {
+      console.error('Last diagnostic:', result);
       console.error('WebView2 diagnostic: profile activity=%s, version available=%s', activity, versionAvailable);
       reject(new Error('WebView2 timed out'));
     }, { once: true });
@@ -81,6 +85,7 @@ async function checkInstalled() {
   const signal = AbortSignal.timeout(60000);
   const endpoint = watchBrowser(profile, port, signal);
   const app = spawn(exe, [], { env, stdio: 'ignore', cwd: install });
+  console.log("Installed process started");
   let browser;
   try {
     const ws = await Promise.race([endpoint, once(app, 'exit').then(() => { throw new Error('Unexpected exit'); })]);
@@ -100,6 +105,10 @@ async function checkInstalled() {
     const input = page.getByLabel('일회용 로그인 주소', { exact: false });
     const start = await input.inputValue();
     check(/^http:\/\/127\.0\.0\.1:\d+\/start\/[A-Za-z0-9_-]{43}$/.test(start));
+    if (process.env.TORU_BASELINE === '1') {
+      console.log('Previous release: login request ready');
+      return;
+    }
     stage = 'drag data';
     check(await button('로그인 주소 복사 또는 끌기').evaluate((button, link) => {
       const data = new DataTransfer();
@@ -127,6 +136,15 @@ async function checkInstalled() {
     await button('로그인 취소').click();
     await login.waitFor();
     console.log('Installed Toru: clean Gmail start, drag payload, PKCE, denial, retry and cancellation passed.');
+  } catch (err) {
+    const diagnostic = `
+      $app = Get-Process -Id ${app.pid} -ErrorAction SilentlyContinue
+      $view = @(Get-CimInstance Win32_Process -Filter "ParentProcessId=${app.pid} AND Name='msedgewebview2.exe'")
+      $flag = @($view | Where-Object CommandLine -match '--remote-debugging-port=${port}').Count
+      Write-Output "app status: visible=$($app.MainWindowHandle -ne 0) responding=$($app.Responding) webviews=$($view.Count) flag=$flag"
+    `;
+    console.log(execFileSync('pwsh', ['-NoProfile', '-Command', diagnostic], { encoding: 'utf8' }).trim());
+    throw err;
   } finally {
     if (browser) await browser.close().catch(() => {});
     if (app.exitCode === null) app.kill();
