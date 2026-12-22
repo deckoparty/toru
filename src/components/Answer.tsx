@@ -1,5 +1,6 @@
 import { memo, useMemo, useState, type MouseEvent } from 'react';
-import { browserGo, inTauri, openUrl } from '../lib/bridge';
+import { createTab, navigateTab, officeBrowser, projectBrowser } from '../lib/browser';
+import { inTauri, openUrl } from '../lib/bridge';
 import { chatToHtml } from '../lib/render';
 import { useStore } from '../store';
 
@@ -18,11 +19,10 @@ export const Answer = memo(function Answer({ text, summary, openInOffice = true 
         await openUrl(link.href).catch(() => setStatus('링크를 열지 못했어요.'));
         return;
       }
-      if (state.browserLogin) return setStatus('로그인 중인 화면을 유지하려면 방울에서 먼저 로그인을 마치거나 취소해 주세요.');
-      if (state.view === 'home' && state.directRunning.length) return setStatus('방울 작업이 끝나면 앱 브라우저에서 열 수 있어요.');
+      const scope = state.view === 'home' || !state.activeId ? officeBrowser : projectBrowser(state.activeId);
       setStatus('');
       state.focusBrowser();
-      await browserGo(link.href).catch(() => setStatus('링크를 열지 못했어요.'));
+      await navigateTab(createTab(scope), link.href).catch(() => setStatus('링크를 열지 못했어요.'));
       return;
     }
     const button = event.target.closest('[data-copy]');

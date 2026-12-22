@@ -420,7 +420,16 @@ button { border-radius: 6px; }
 .wincontrols button.close:hover { background: #e81123; color: #fff; }
 
 /* 미리보기 안의 브라우저 */
-.browserpane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.browserpane { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.browser-tabs, .browser-strip, .browser-tab { display: flex; align-items: center; min-width: 0; }
+.browser-tabs { padding: 0 6px; border-bottom: 1px solid var(--hair); }
+.browser-strip { overflow-x: auto; scrollbar-width: thin; }
+.browser-tab { flex: 0 0 auto; max-width: 180px; height: 32px; color: var(--dim); border-right: 1px solid var(--hair); }
+.browser-tab[data-active="true"] { background: var(--sunk); color: var(--text); box-shadow: inset 0 -2px currentColor; }
+.browser-tab .tab-name { border: 0; border-radius: 0; min-width: 0; height: 100%; padding: 0 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: transparent; color: inherit; font-size: 12px; }
+.browser-tab span { flex: none; padding-right: 8px; font-size: 11px; }
+.browser-tabs .iconbtn { flex: none; width: 26px; height: 26px; }
+.browser-tabs .iconbtn svg { width: 14px; height: 14px; }
 .browserbar { display: flex; justify-content: flex-end; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--hair); }
 .browserbar .addr { flex: 1; min-width: 0; height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--hair-2); background: var(--sunk); color: var(--text); font: inherit; font-size: 13px; }
 .browserview { flex: 1; min-height: 0; display: grid; place-items: center; }

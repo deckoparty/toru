@@ -6,7 +6,7 @@ const { ensureProjectDir, runChat, saveData } = vi.hoisted(() => ({
   runChat: vi.fn<(req: import('./bridge').ChatRequest) => Promise<void>>(),
   saveData: vi.fn<(data: OfficeData) => Promise<void>>(),
 }));
-vi.mock('./bridge', () => ({ ensureProjectDir, runChat, saveData, readDesignImage: vi.fn() }));
+vi.mock('./bridge', () => ({ inTauri: false, ensureProjectDir, runChat, saveData, readDesignImage: vi.fn() }));
 const mem = new Map<string, string>();
 vi.stubGlobal('localStorage', {
   getItem: (k: string) => mem.get(k) ?? null,

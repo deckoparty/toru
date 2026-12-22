@@ -3,7 +3,8 @@ import { designGuide, designRecord, finishDesign, readDesignComparison, type Des
 import type { Provider } from './lib/providers';
 import { create } from 'zustand';
 import type { Activity, AskField, OfficeData, Phase, Project, RateLimit, SavedChat, Section, StaffState } from './types';
-import { agentStatus, browserInfo, ensureProjectDir, loadData, readDesignImage, runChat, saveData, type AgentStatus } from './lib/bridge';
+import { disposeBrowser, prepareAgent, projectBrowser, releaseAgent } from './lib/browser';
+import { agentStatus, inTauri, ensureProjectDir, loadData, readDesignImage, runChat, saveData, type AgentStatus } from './lib/bridge';
 import { ALLOWED, TOOLS, buildGuide, kickoffPrompt, roleForPhase, roleFromDescription, rolesOf, type RunOptions } from './lib/profiles';
 import { limitsFor, loadSettings, saveSettings, type Settings } from './lib/settings';
 import { allowsDirect, conversationEngine, ENGINES, type EngineId } from './lib/providers';
@@ -150,11 +151,9 @@ interface Store {
   agents: Partial<Record<EngineId, AgentStatus>>;
   refreshAgents: () => Promise<void>;
   rateLimits: Record<string, RateLimit>;
-  /** Claude 가 앱 안 브라우저에 붙는 포트 (0 이면 없음) */
-  cdpPort: number;
   /** 브라우저를 미리보기로 불러올 때마다 올라간다 */
   browserFocus: number;
-  browserLogin?: { project: string; reply: string };
+  browserLogins: Record<string, string>;
   focusBrowser: () => void;
   cancelBrowserLogin: (id: string) => void;
   running: string[];
@@ -280,11 +279,11 @@ export const useStore = create<Store>((set, get) => {
       set({ ready: false, loadError: true });
       return; // 읽지 못한 원본에는 절대로 기본값을 쓰지 않는다.
     }
-    const [info, detected] = await Promise.all([browserInfo().catch(() => ({ port: 0 })), discoverEngines()]);
+    const detected = await discoverEngines();
     const rejoin = data ? await office.recover(data) : [];
     set({
       data: data ?? get().data, ready: true, loadError: false,
-      agents: detected, cdpPort: info.port,
+      agents: detected,
     });
     if (!data || data.office) commit(() => {}); // Never rewrite unreadable data.
     office.reattach(rejoin);
@@ -331,10 +330,13 @@ export const useStore = create<Store>((set, get) => {
     activeId: null,
     agents: {},
     refreshAgents: async () => set({ agents: await discoverEngines() }),
-    cdpPort: 0,
     browserFocus: 0,
+    browserLogins: {},
     cancelBrowserLogin(id) {
-      if (get().browserLogin?.project === id) set({ browserLogin: undefined });
+      if (!get().browserLogins[id]) return;
+      releaseAgent(projectBrowser(id));
+      const { [id]: _, ...browserLogins } = get().browserLogins;
+      set({ browserLogins });
     },
     focusBrowser: () => set({ browserFocus: get().browserFocus + 1 }),
     rateLimits: {},
@@ -501,6 +503,7 @@ export const useStore = create<Store>((set, get) => {
 
     deleteSession(id) {
       get().cancelBrowserLogin(id);
+      void disposeBrowser(projectBrowser(id)).catch(() => console.warn('세션 브라우저를 닫지 못했습니다.'));
       get().stop(id);
       commit((d) => { d.projects = d.projects.filter((p) => p.id !== id); d.today = d.today.filter((t) => t !== id); });
       if (get().activeId === id) set({ activeId: get().data.today[0] ?? null });
@@ -519,7 +522,9 @@ export const useStore = create<Store>((set, get) => {
       const shown = text.trim() || '(파일을 보냈어요)';
       const ac = new AbortController();
       controllers.set(projectId, ac);
-      set({ running: [...get().running, projectId], directRunning: [...controllers.keys()], browserLogin: undefined });
+      const scope = projectBrowser(projectId);
+      const { [projectId]: _pendingLogin, ...browserLogins } = get().browserLogins;
+      set({ running: [...get().running, projectId], directRunning: [...controllers.keys()], browserLogins });
 
       // 이번 요청의 기록은 같은 req 로 묶는다 (업무일지)
       const req = uid('req');
@@ -535,10 +540,6 @@ export const useStore = create<Store>((set, get) => {
       // 첨부 파일은 세션 폴더에 저장돼 있다. 경로만 알려 주고 필요할 때 읽게 한다.
       const attached = files.length ? `\n\n첨부 파일 (이 폴더 안, 필요할 때 읽을 것):\n${files.map((f) => `- ${f.path}`).join('\n')}` : '';
       const { effort, maxBudget } = limitsFor(cfg);
-      // 이전에 만든 로그인 스크립트(창을 직접 띄우는 것)를 다시 쓰지 않게, 매 요청마다 짧게 상기시킨다
-      const browserNote = get().cdpPort ? `
-
-(브라우저 사용 시: 기존 스크립트가 따로 창을 띄운다면 쓰지 말고, 앱 브라우저 http://127.0.0.1:${get().cdpPort} 에 CDP 로 붙어서 그 page 에서만 작업한다. 새 창 실행 금지.)` : '';
       let finalText = '';
       let loginRequested = false;
       const delegates = new Map<string, string>(); // 위임 tool_use id → 직원 id
@@ -546,10 +547,17 @@ export const useStore = create<Store>((set, get) => {
       let replyId = '';
       const runId = uid('run'), requestAt = now();
       try {
+        // A failed WebView must not cancel unrelated file or chat work.
+        const target = inTauri ? await prepareAgent(scope).catch(() => {
+          releaseAgent(scope);
+          return undefined;
+        }) : undefined;
+        if (ac.signal.aborted) throw new Error('중지됨');
+        const browserNote = target?.port ? `\n\n(브라우저 사용 시 이번 요청의 앱 탭 ${target.id}, 포트 ${target.port}만 사용한다. 이전 연결·다른 탭·새 창 사용 금지.)` : inTauri ? '\n\n(이번 요청은 브라우저 연결 불가. 이전 연결이나 다른 창을 사용하지 않는다.)' : '';
         await runChat({
           runId, provider: cfg.provider, prompt: `${opts?.prompt ?? text}${attached}${browserNote}`, project: project.dir, allowed: ALLOWED,
           tools: cfg.team ? `${TOOLS},Agent` : TOOLS, effort, maxBudget,
-          guide: buildGuide(project.imported, { ...cfg, cdpPort: get().cdpPort }) + designGuide(shown, req),
+          guide: buildGuide(project.imported, { ...cfg, target }) + designGuide(shown, req),
           // 이전 대화는 같은 모델일 때만 이어 간다 (다른 모델의 대화 번호는 쓸 수 없다)
           resume: opts?.resume ?? (project.sessionId && (project.agent ?? 'claude') === cfg.provider ? project.sessionId : undefined), signal: ac.signal,
           onSession: (sid) => { if (sid && sid !== get().data.projects.find((p) => p.id === projectId)?.sessionId) patch(projectId, (p) => { p.sessionId = sid; p.agent = cfg.provider; }); },
@@ -596,8 +604,8 @@ export const useStore = create<Store>((set, get) => {
           const message = p.messages.find(m => m.id === replyId);
           if (message) { message.text = resolved.text; message.design = resolved.design; }
         });
-        if (loginRequested && replyId && get().cdpPort && controllers.size === 1) {
-          set({ browserLogin: { project: projectId, reply: replyId } });
+        if (loginRequested && replyId && target?.port) {
+          set({ browserLogins: { ...get().browserLogins, [projectId]: replyId } });
         }
         log({ kind: 'done', who: 'lead', label: '이번 요청을 마쳤습니다', detail: resolved.text.slice(0, 600) });
       } catch (e) {
@@ -605,6 +613,7 @@ export const useStore = create<Store>((set, get) => {
         log({ kind: 'error', who: 'lead', label: ac.signal.aborted ? '사용자가 중지했습니다' : '실패', detail: msg });
         if (!ac.signal.aborted) patch(projectId, (p) => void p.messages.push({ id: uid('msg'), role: 'assistant', text: `오류: ${msg}`, at: now() }));
       } finally {
+        if (!get().browserLogins[projectId]) releaseAgent(scope);
         controllers.delete(projectId);
         patch(projectId, (p) => { for (const s of Object.values(p.staff)) { s.status = 'idle'; s.task = ''; } });
         set({ running: get().running.filter((x) => x !== projectId), directRunning: [...controllers.keys()] });

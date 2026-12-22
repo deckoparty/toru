@@ -1,3 +1,4 @@
+import * as browser from './browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mem = new Map<string, string>();
@@ -16,7 +17,7 @@ const cur = () => useStore.getState().data.projects[0];
 
 beforeEach(() => {
   useStore.setState({
-    view: 'work', activeId: 'a', running: [], directRunning: [], browserLogin: undefined, cdpPort: 0, send: realSend,
+    view: 'work', activeId: 'a', running: [], directRunning: [], browserLogins: {}, send: realSend,
     data: { version: 3, sections: [{ id: 's', name: 's' }], projects: [project()], today: ['a'], usage: { inputTokens: 0, outputTokens: 0, cacheTokens: 0, costUsd: 0, runs: 0 } },
   });
 });
@@ -24,21 +25,36 @@ beforeEach(() => {
 describe('정보 요청 표식', () => {
   it('offers a browser handoff instead of a credential form, only after the worker finishes', async () => {
     expect(parseMarkers('[[LOGIN]] 예시').login).toBeUndefined();
+    const target = vi.spyOn(browser, 'prepareAgent').mockResolvedValue({ port: 8123, id: 'page-a', helper: 'toru-browser.cjs' });
+    const environment = vi.spyOn(bridge, 'inTauri', 'get').mockReturnValue(true);
     const run = vi.spyOn(bridge, 'runChat').mockImplementation(async req => {
+      expect(req.guide).toContain('node "toru-browser.cjs" 8123 page-a');
       req.onText?.('브라우저에서 로그인해 주세요.\n[[ASK: 비밀번호!]]\n[[LOGIN]]');
-      expect(useStore.getState().browserLogin).toBeUndefined();
+      expect(useStore.getState().browserLogins.a).toBeUndefined();
     });
     try {
-      useStore.setState(s => ({ cdpPort: 8123, settings: { ...s.settings, engine: 'codex' } }));
+      useStore.setState(s => ({ browserLogins: { other: 'other-reply' }, settings: { ...s.settings, engine: 'codex' } }));
       await realSend('a', '페이지 열기');
       expect(cur().ask).toBeUndefined();
       expect(cur().messages.at(-1)?.text).toBe('브라우저에서 로그인해 주세요.');
-      expect(useStore.getState().browserLogin).toEqual({ project:'a', reply:cur().messages.at(-1)?.id });
+      expect(useStore.getState().browserLogins.a).toEqual(cur().messages.at(-1)?.id);
       expect(run).toHaveBeenCalledTimes(1);
       run.mockResolvedValue(undefined);
       await realSend('a', '계속');
-      expect(useStore.getState().browserLogin).toBeUndefined();
-    } finally { run.mockRestore(); }
+      expect(useStore.getState().browserLogins).toEqual({ other: 'other-reply' });
+    } finally { run.mockRestore(); target.mockRestore(); environment.mockRestore(); }
+  });
+  it('continues non-browser work without suggesting another browser when native setup fails', async () => {
+    const environment = vi.spyOn(bridge, 'inTauri', 'get').mockReturnValue(true);
+    const target = vi.spyOn(browser, 'prepareAgent').mockRejectedValue(new Error('no webview'));
+    const run = vi.spyOn(bridge, 'runChat').mockResolvedValue(undefined);
+    try {
+      useStore.setState(s => ({ settings: { ...s.settings, engine: 'codex' } }));
+      await realSend('a', '목록 정리');
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(run.mock.calls[0][0].guide).toContain('브라우저가 필요한 단계만 보류');
+      expect(run.mock.calls[0][0].prompt).toContain('브라우저 연결 불가');
+    } finally { run.mockRestore(); target.mockRestore(); environment.mockRestore(); }
   });
   it('[[ASK]] 를 칸으로 바꾸고 ! 는 비밀 칸으로 본다', () => {
     const m = parseMarkers('로그인이 필요해요.\n[[ASK: 아이디 | 비밀번호!]]');
@@ -51,16 +67,16 @@ describe('정보 요청 표식', () => {
 });
 
 describe('대화 여러 개', () => {
-  it('releases the shared browser when its login conversation is replaced or deleted', () => {
-    const pending = { project:'a', reply:'assistant-login' };
-    useStore.setState({ browserLogin: pending });
+  it('releases the session browser when its login conversation is replaced or deleted', () => {
+    const pending = 'assistant-login';
+    useStore.setState({ browserLogins: { a: pending } });
     useStore.getState().cancelBrowserLogin('another');
-    expect(useStore.getState().browserLogin).toEqual(pending);
+    expect(useStore.getState().browserLogins.a).toEqual(pending);
     useStore.getState().newChat('a');
-    expect(useStore.getState().browserLogin).toBeUndefined();
-    useStore.setState({ browserLogin: pending });
+    expect(useStore.getState().browserLogins.a).toBeUndefined();
+    useStore.setState({ browserLogins: { a: pending } });
     useStore.getState().deleteSession('a');
-    expect(useStore.getState().browserLogin).toBeUndefined();
+    expect(useStore.getState().browserLogins.a).toBeUndefined();
   });
   it('방울의 실제 실행만 메인 관람 대상으로 노출하고, 완료되면 해제한다', async () => {
     let finish!: () => void;

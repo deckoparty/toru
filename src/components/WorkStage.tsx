@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { browserUrl, inTauri, listFiles, type FileEntry } from '../lib/bridge';
+import { projectBrowser, useBrowsers } from '../lib/browser';
+import { inTauri, listFiles, type FileEntry } from '../lib/bridge';
 import { previewKind } from '../lib/preview';
-import { followStage, navigationAt, receiptFiles, resolveStage, stageFiles, type Navigation, type Surface } from '../lib/workStage';
+import { followStage, receiptFiles, resolveStage, stageFiles, type Surface } from '../lib/workStage';
 import { useStore } from '../store';
 import type { Project } from '../types';
 import { ChevronIcon, ListIcon, ScreenIcon } from './Icons';
@@ -37,38 +38,6 @@ function useStageFiles(project: Project, busy: boolean, inspecting: boolean, hid
     return () => { stopped = true; clearTimeout(timer); };
   }, [project.dir, busy, edit, inspecting, hidden]);
   return { files, failed };
-}
-
-/** The native WebView is shared. Existing pages are not activity in a newly
- * opened session. Never follow ambiguous navigation from concurrent sessions. */
-function useNavigation(projectId: string, busy: boolean, disabled?: boolean) {
-  const shared = useStore(s => s.running.some(id => id !== projectId));
-  const last = useRef<string | undefined>(undefined);
-  const [page, setPage] = useState<Navigation | null>(null);
-  useEffect(() => {
-    if (!inTauri) return;
-    if (shared || disabled) {
-      // Require a fresh observed navigation after another session uses the app.
-      last.current = undefined;
-      setPage(null);
-      return;
-    }
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout>;
-    async function observe() {
-      try {
-        const next = await browserUrl();
-        if (stopped) return;
-        if (last.current !== undefined && next !== last.current) setPage(navigationAt(next, Date.now()));
-        last.current = next;
-      } catch { /* Retry when the native view becomes available. */ }
-      if (!stopped && busy) timer = setTimeout(observe, 850);
-    }
-    // Sample once on mount and once at completion so a short run is observable.
-    void observe();
-    return () => { stopped = true; clearTimeout(timer); };
-  }, [busy, shared, disabled]);
-  return shared || disabled ? null : page;
 }
 
 function Sources({ files, current, failed, select, officeScope, receiptOnly }: {
@@ -141,7 +110,7 @@ export function WorkStage({ project, busy, hidden, journal, officeScope, observa
   const { files: projectFiles, failed } = useStageFiles(project, busy, !!menu, hidden || !filesAllowed);
   const files = useMemo(() => !filesAllowed ? [] : receiptOnly ? receiptFiles(project, projectFiles) : projectFiles,
     [project, projectFiles, receiptOnly, filesAllowed]);
-  const navigation = useNavigation(project.id, busy, officeScope);
+  const navigation = useBrowsers(s => officeScope ? null : s[projectBrowser(project.id)]?.navigation ?? null);
   const focus = useStore(s => s.browserFocus);
   const previousFocus = useRef(focus);
   useEffect(() => {
@@ -209,7 +178,7 @@ export function WorkStage({ project, busy, hidden, journal, officeScope, observa
         )}
       </header>
       <StageCanvas key={project.dir} project={project} files={files} busy={busy} hidden={hidden}
-        path={path} web={web} browser={current.kind === 'browser'} journal={journal} pinned={!!pin} onPresented={onPresented} />
+        path={path} web={web} browser={current.kind === 'browser'} officeScope={officeScope} journal={journal} pinned={!!pin} onPresented={onPresented} />
     </section>
   );
 }
