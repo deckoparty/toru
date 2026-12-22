@@ -1,3 +1,4 @@
+import { mailIntent } from '../lib/mail';
 import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { OfficeRun, OfficeTurn } from '../lib/officeRuns';
@@ -27,10 +28,10 @@ import './OfficeDesk.css';
 
 const withoutTurns: OfficeTurn[] = [];
 
-interface Props { workspaceHost?: HTMLElement | null; hidden: boolean; overlay: boolean; navigatorPinned?: boolean; onDrops: (source: HTMLElement) => void; onNew: () => void; onPersona: () => void; onEngines: () => void }
+interface Props { workspaceHost?: HTMLElement | null; hidden: boolean; overlay: boolean; navigatorPinned?: boolean; onDrops: (source: HTMLElement) => void; onNew: () => void; onPersona: () => void; onEngines: () => void; onMail?: (intent: NonNullable<ReturnType<typeof mailIntent>>) => void }
 interface StageFocus { project: string | null; browser?: true; task?: string; direct?: boolean; automatic?: boolean; returnTo?: HTMLElement }
 
-export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, onDrops, onNew, onPersona, onEngines }: Props) {
+export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, onDrops, onNew, onPersona, onEngines, onMail }: Props) {
   const data = useStore(s => s.data);
   const turns = data.office ?? withoutTurns;
   const projects = useStore(s => s.data.projects);
@@ -277,6 +278,13 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
   const submit = async () => {
     if (!text.trim()) { setError('파일과 함께 맡길 일을 적어 주세요.'); return; }
     if (moving.current) return;
+    const intent = mailIntent(text);
+    if (text.trimStart().startsWith('/메일') && (!intent || !onMail || files.length || (scope !== undefined && scope !== GENERAL_SCOPE))) {
+      setError('메일 검색은 자동 배정이나 일반 대화에서 첨부 없이 “/메일 검색어”로 요청하세요.'); return;
+    }
+    if (intent && onMail && !files.length && (scope === undefined || scope === GENERAL_SCOPE)) {
+      setText(''); setError(''); onMail(intent); return;
+    }
     moving.current = true;
     setSending(true); setError('');
     try {

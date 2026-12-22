@@ -10,6 +10,14 @@ mod run_receipts;
 mod engines;
 mod codex_quota;
 mod design_images;
+mod mail;
+
+fn google_desktop_config(webview: &tauri::Webview) -> Option<Vec<u8>> {
+    let path = webview.path().app_config_dir().ok()?.join("oauth/google-desktop.json");
+    let metadata = path.symlink_metadata().ok()?;
+    if !metadata.is_file() || metadata.len() > 16 * 1024 { return None; }
+    std::fs::read(path).ok()
+}
 use design_images::read_design_image;
 use codex_quota::{codex_quota, UsageState};
 use engines::{codex_office_args, safe_session_id, Engine};
@@ -573,8 +581,11 @@ pub fn run() {
         .manage(Runs::default())
         .manage(Receipts::default())
         .manage(UsageState::default())
+        .manage(mail::Mail::default())
+        .manage(mail::google_auth::GoogleLogin::default())
         .invoke_handler(tauri::generate_handler![
-            agent_status, codex_quota, load_state, save_state, ensure_project_dir, list_files, read_text,
+            mail::google_auth::google_connect, mail::google_auth::google_cancel,
+            mail::mail_request, mail::mail_brief, agent_status, codex_quota, load_state, save_state, ensure_project_dir, list_files, read_text,
             open_path, open_url, save_attachment, read_data_url, read_design_image, run_agent, cancel_agent, office_progress,
             browser_open, browser_show, browser_hide, browser_go, browser_action, browser_close, browser_idle, set_space_icon
         ])
