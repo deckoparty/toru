@@ -37,7 +37,10 @@ export const StopIcon = () => svg(<rect x="6" y="6" width="12" height="12" rx="2
 export const MoreIcon = () => svg(<path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="2.7" />);
 export const PanelIcon = () => svg(<><rect x="2.5" y="4" width="19" height="16" rx="2.5" /><path d="M9.5 4v16" /></>);
 export const BellIcon = () => svg(<><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15L6 16Z" /><path d="M10 21a2.2 2.2 0 0 0 4 0" /></>);
-export const CalendarClockIcon = () => svg(<><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4" /><circle cx="12" cy="15.5" r="3.2" /><path d="M12 14v1.7l1.2.8" /></>);
+/** 자동화: 시각에 저절로 돌아가는 일. 달력·시계는 ‘일정’으로 읽혀 번개를 쓴다. */
+export const ZapIcon = () => svg(<path d="M13 2.5 3.5 14h9l-1 7.5L21 10h-9l1-7.5z" />);
+/** 탐색: 방울과 대화를 둘러보는 나침반. */
+export const CompassIcon = () => svg(<><circle cx="12" cy="12" r="9.2" /><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z" /></>);
 export const BookOpenIcon = () => svg(<><path d="M12 6.5C10.5 5 8.5 4.5 4 4.5v14c4.5 0 6.5.5 8 2 1.5-1.5 3.5-2 8-2v-14c-4.5 0-6.5.5-8 2Z" /><path d="M12 6.5v14" /></>);
 export const CheckCheckIcon = () => svg(<><path d="M18 6 7 17l-5-5" /><path d="m22 10-7.5 7.5L13 16" /></>);
 export const DotIcon = () => svg(<circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none" />);
