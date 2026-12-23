@@ -69,7 +69,6 @@ interface ChatProps {
   stageToggleRef: RefObject<HTMLButtonElement | null>;
   onStageToggle: () => void;
   onCompare: (target: DesignTarget, trigger: HTMLElement) => void;
-  onPersona: () => void;
   onEngineOverlay?: (open: boolean) => void;
   onEngineSettings?: () => void;
 }
@@ -78,7 +77,7 @@ export function Chat(props: ChatProps) {
   return <Conversation key={props.project.id} {...props} />;
 }
 
-function Conversation({ project, stageOpen, focusOnOpen, stageToggleRef, onStageToggle, onPersona, onEngineOverlay, onEngineSettings, onCompare }: ChatProps) {
+function Conversation({ project, stageOpen, focusOnOpen, stageToggleRef, onStageToggle, onEngineOverlay, onEngineSettings, onCompare }: ChatProps) {
   const { send, stop, running, settings, newChat, openChat, deleteChat, browserLogins, focusBrowser, cancelBrowserLogin } = useStore();
   const id = currentDraftId(project);
   const { text, pending, sending, notice } = useDraft(id);
@@ -225,8 +224,8 @@ function Conversation({ project, stageOpen, focusOnOpen, stageToggleRef, onStage
         onYes: () => { if (!busy) deleteChat(project.id, removing.id); },
       }} close={() => { setRemoving(null); listBtn.current?.focus(); }} />}
       <div className="direct-conversation">
-      <ConversationPresence profile={settings.persona} mood={active ? 'working' : interruption ? 'attention' : 'rest'}
-        hero={hero} status={active ? '작업 중' : interruption ? '확인할 일 있음' : undefined} settings={onPersona} />
+      <ConversationPresence project={project} hero={hero}
+        status={active ? '작업 중' : interruption ? '확인할 일 있음' : undefined} />
       {empty && <h2 className="direct-welcome-title">{welcomePrompt}</h2>}
       <div className="conversation-viewport" hidden={empty}>
       <div id="transcript" className="msgs conversation-reading" ref={viewport} role="log" aria-label="대화 기록" aria-live="polite" aria-relevant="additions"
