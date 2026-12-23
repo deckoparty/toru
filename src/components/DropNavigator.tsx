@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { OfficeTurn } from '../lib/officeRuns';
 import type { Project } from '../types';
-import { listConversations, listDropRows, type DropNavPlacement } from '../lib/dropNavigator';
+import { listConversations, listDropRows, loadChatOrder, saveChatOrder, type ChatRow, type DropNavPlacement } from '../lib/dropNavigator';
 import { agentName, type AgentProfile } from '../lib/persona';
 import { PersonalAgent } from './PersonalAgent';
 import { ProjectMark } from './ProjectMark';
@@ -22,14 +22,15 @@ interface Props {
   focusRequest: number;
   profile: AgentProfile;
   home: boolean;
-  onChoose: (id: string | null) => void;
+  target?: string;
+  onChoose: (id: string | null, target?: string) => void;
   onNew: () => void;
   onClose: () => void;
   onManage: () => void;
   /** 전체 관리 화면 안에서는 같은 곳으로 돌아가는 걸 감춘다. */
   manage?: boolean;
 }
-const controls = 'button:not([disabled]), input:not([disabled])';
+const controls = 'button:not([disabled]), input:not([disabled]), select:not([disabled])';
 type ScrollAnchor = { id?: string; gap: number; top: number };
 
 function rememberScroll(el: HTMLDivElement): ScrollAnchor {
@@ -50,16 +51,18 @@ function restoreScroll(el: HTMLDivElement, anchor: ScrollAnchor) {
     ? el.scrollTop + row.getBoundingClientRect().top - el.getBoundingClientRect().top - anchor.gap
     : anchor.top;
 }
-export function DropNavigator({ profile, home, open, blocked, placement, projects, turns, running, current, searchRef, focusRequest, onChoose, onNew, onClose, onManage, manage = true }: Props) {
+export function DropNavigator({ profile, home, target, open, blocked, placement, projects, turns, running, current, searchRef, focusRequest, onChoose, onNew, onClose, onManage, manage = true }: Props) {
   const [query, setQuery] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
   const scrollAnchor = useRef<ScrollAnchor>({ gap: 0, top: 0 });
   const lastFocusRequest = useRef(0);
   const entries = useMemo(() => listDropRows(projects, turns, running, query), [projects, turns, running, query]);
-  const chats = useMemo(() => listConversations(projects, turns, running, query), [projects, turns, running, query]);
+  const [order, setOrder] = useState(loadChatOrder);
+  const chatScroll = useRef<HTMLDivElement>(null);
+  const groups = useMemo(() => listConversations(projects, turns, running, query, order), [projects, turns, running, query, order]);
+  const chooseChat = (chat: ChatRow) => onChoose(chat.target ? null : chat.project?.id ?? null, chat.target);
   const name = agentName(profile);
   const showAgent = name.normalize().toLowerCase().includes(query.trim().normalize().toLowerCase());
-  const latest = turns.at(-1);
   const isOverlay = placement === 'overlay';
   const isActive = open && !blocked;
   useLayoutEffect(() => {
@@ -99,26 +102,30 @@ export function DropNavigator({ profile, home, open, blocked, placement, project
       <header data-tauri-drag-region>
         <label className="drop-nav-search">
           <SearchIcon />
-          <input ref={searchRef} type="search" aria-label="에이전트, 방울, 대화 검색" placeholder="검색" value={query}
-            onChange={e => { scrollAnchor.current = { gap: 0, top: 0 }; if (scroller.current) scroller.current.scrollTop = 0; setQuery(e.target.value); }}
+          <input ref={searchRef} type="search" aria-label="이름, 방울, 대화 검색" placeholder="검색" value={query}
+            onChange={e => {
+              scrollAnchor.current = { gap: 0, top: 0 };
+              if (scroller.current) scroller.current.scrollTop = 0;
+              if (chatScroll.current) chatScroll.current.scrollTop = 0;
+              setQuery(e.target.value);
+            }}
             onKeyDown={e => {
               if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229 || !query.trim()) return;
-              const first = entries[0]?.project.id ?? chats[0]?.id;
-              if (first !== undefined || showAgent) { e.preventDefault(); onChoose(first ?? null); }
+              e.preventDefault();
+              const chat = groups[0]?.rows[0];
+              if (entries.length) onChoose(entries[0].project.id);
+              else if (showAgent) onChoose(null);
+              else if (chat) chooseChat(chat);
             }} />
         </label>
         <button type="button" className="side-pane-close" aria-label="탐색 접기" title="탐색 접기" onClick={onClose}>
           {isOverlay ? <CloseIcon /> : <BackIcon />}
         </button>
       </header>
-      {showAgent && <section aria-label="에이전트">
-        <h3>에이전트</h3>
-        <button type="button" className="drop-nav-row nav-agent" aria-current={(home && !latest) || undefined} onClick={() => onChoose(null)}>
-          <PersonalAgent profile={profile} size="inline" />
-          <span className="nav-copy"><strong>{name}</strong><span>{latest?.runs.some(run => run.state === 'running') ? '작업 중' : '메인 에이전트'}</span></span>
-          {latest && <time dateTime={latest.at}>{shortWhen(latest.at)}</time>}
-        </button>
-      </section>}
+      {showAgent && <button type="button" className="drop-nav-row nav-agent" aria-current={(home && !target) || undefined} onClick={() => onChoose(null)}>
+        <PersonalAgent profile={profile} size="inline" />
+        <span className="drop-nav-name">{name}</span>
+      </button>}
       <section className="nav-projects" aria-label="방울">
         <h3>방울
           {manage && <button type="button" title="모두 보기" aria-label="모든 방울 보기" onClick={onManage}><ChevronIcon /></button>}
@@ -131,15 +138,31 @@ export function DropNavigator({ profile, home, open, blocked, placement, project
         </div>
       </section>
       <section className="nav-chats" aria-label="대화">
-        <h3>대화</h3>
-        <div className="drop-nav-scroll">
-          {!chats.length && <p>{query.trim() ? '일치하는 대화가 없어요.' : '아직 대화가 없어요.'}</p>}
-          {chats.map(chat => <button key={chat.id ?? 'main-chat'} type="button" className="drop-nav-row nav-chat"
-            aria-current={(chat.id === null ? home : chat.id === current) || undefined} onClick={() => onChoose(chat.id)}>
-            <MessageIcon />
-            <span className="nav-copy"><strong>{chat.name}</strong><span>{chat.preview}</span></span>
-            <time dateTime={chat.at}>{shortWhen(chat.at)}</time>
-          </button>)}
+        <h3>대화
+          <select aria-label="대화 정렬" value={order} onChange={e => {
+            const next = e.target.value === 'spaces' ? 'spaces' : 'priority';
+            setOrder(next);
+            saveChatOrder(next);
+            if (chatScroll.current) chatScroll.current.scrollTop = 0;
+          }}>
+            <option value="priority">우선순위순</option>
+            <option value="spaces">방울별</option>
+          </select>
+        </h3>
+        <div ref={chatScroll} className="drop-nav-scroll">
+          {!groups[0]?.rows.length && <p>{query.trim() ? '일치하는 대화가 없어요.' : '아직 대화가 없어요.'}</p>}
+          {groups.map(group => <div key={group.key}>
+            {group.name && <h4>{group.name}</h4>}
+            {group.rows.map(chat => <button key={chat.key} type="button" className="drop-nav-row nav-chat"
+              aria-current={(chat.target ? home && target === chat.target : current === chat.project?.id) || undefined}
+              title={chat.name + ' · ' + chat.preview} onClick={() => chooseChat(chat)}>
+              {chat.project ? <ProjectMark space={chat.project} size={18} /> : <MessageIcon />}
+              <strong>{order === 'priority' ? chat.name : chat.preview}</strong>
+              <small data-mood={chat.mood}>{chat.status}</small>
+              <span>{order === 'priority' ? chat.preview : chat.target ? '메인 대화' : '방울 대화'}</span>
+              <time dateTime={chat.at}>{shortWhen(chat.at)}</time>
+            </button>)}
+          </div>)}
         </div>
       </section>
     </aside>

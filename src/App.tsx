@@ -146,9 +146,11 @@ export default function App() {
   const librarySearch = useRef<HTMLInputElement>(null);
   const libraryHeading = useRef<HTMLHeadingElement>(null);
   const [settings, setSettings] = useState<SettingsTab | null>(null);
+  const [chatJump, setChatJump] = useState<{ target?: string }>();
   const [page, setPage] = useState<{ id: PageId; query?: ReturnType<typeof mailIntent> }>();
   const openPage = (id: PageId, query?: ReturnType<typeof mailIntent>) => {
     setMenu(null); setSessions(null); setSettings(null);
+    setPanelOverlay(null);
     setPage({ id, query });
   };
   const closePage = () => {
@@ -171,7 +173,14 @@ export default function App() {
   const compact = useNarrow('(width < 1120px)');
   const wideDrop = useNarrow(`(width >= ${DROP_NAV_DOCK_WIDTH}px)`);
   const prevWideDrop = useRef(wideDrop);
-  const side = sidePanelPresentation(wideDrop, panelDock, panelOverlay);
+  // The library and section workspace already have their own navigation.
+  const contextual = view === 'library' || view === 'office-section';
+  const [localPanel, setLocalPanel] = useState<SidePanelId | null>(null);
+  useEffect(() => {
+    setLocalPanel(null);
+    if (view !== 'home') setChatJump(undefined);
+  }, [view]);
+  const side = sidePanelPresentation(wideDrop, contextual ? localPanel : panelDock, panelOverlay, !!page);
   const sidePinned = side.placement === 'dock' && side.panel !== null;
   const stageNarrow = useNarrow(sidePinned ? '(max-width: 1133px)' : '(max-width: 855px)');
   const stageRoomy = useNarrow(sidePinned ? '(min-width: 1238px)' : '(min-width: 960px)');
@@ -182,6 +191,7 @@ export default function App() {
   const notices = useMemo(() => listNotices(data, noticeMarks), [data, noticeMarks]);
   const unread = unreadNotices(notices);
   const setPreferredPanel = (id: SidePanelId | null) => {
+    if (contextual) { setLocalPanel(id); return; }
     setPanelDock(id);
     saveSidePanel(id);
   };
@@ -197,6 +207,7 @@ export default function App() {
     });
   };
   const showPanel = (id: SidePanelId, restore?: HTMLElement | null) => {
+    if (page) setPage(undefined);
     if (id === 'drops' && restore && !restore.closest('#drop-navigator')) dropReturn.current = restore;
     setMenu(null); setSessions(null);
     if (wideDrop) setPreferredPanel(id);
@@ -312,11 +323,11 @@ export default function App() {
     prevWideDrop.current = wideDrop;
     setPanelOverlay(null); // A temporary drawer is not a change to the wide-window preference.
     const closed = lastShellFocus.current?.closest('#drop-navigator, #alert-center');
-    if ((!wideDrop || !panelDock) && closed) {
+    if (!side.panel && closed) {
       const id: SidePanelId = closed.id === 'alert-center' ? 'alerts' : 'drops';
       requestAnimationFrame(() => panelButton(id)?.focus({ preventScroll: true }));
     }
-  }, [wideDrop, panelDock]);
+  }, [wideDrop, side.panel]);
   useLayoutEffect(() => {
     if (view === 'library') libraryHeading.current?.focus({ preventScroll: true });
   }, [view]);
@@ -384,12 +395,13 @@ export default function App() {
       <SpaceBrandRuntime />
       <DropNavigator open={dropsOpen} blocked={!!modal} placement={side.placement}
         projects={data.projects} turns={data.office ?? NO_TURNS} running={running} current={!page && inWork ? project.id : null}
-        profile={preferences.persona} home={!page && view === 'home'}
+        profile={preferences.persona} home={view === 'home'} target={chatJump?.target}
         searchRef={dropSearch} focusRequest={dropFocusRequest} onNew={() => startNew()}
         onClose={() => closePanel('drops')} onManage={() => { setPanelOverlay(null); setPage(undefined); goLibrary(); }} manage={!!page || view !== 'library'}
-        onChoose={id => {
+        onChoose={(id, target) => {
           setPanelOverlay(null);
           setPage(undefined);
+          setChatJump(id === null ? { target } : undefined);
           if (id === null) goHome(); else openSession(id);
           if (sideDrawer) requestAnimationFrame(() => document.querySelector<HTMLElement>('.tb-title h1')?.focus({ preventScroll: true }));
         }} />
@@ -398,8 +410,10 @@ export default function App() {
         onOpen={row => {
           if (!row.todo && !row.read) markNotice(row.id, 'read');
           setPage(undefined);
+          setChatJump(undefined);
           if (row.project) openSession(row.project); else goHome();
           if (sideDrawer) setPanelOverlay(null);
+          else if (!contextual) setPreferredPanel('drops');
         }} />
       <div className="shell-context" inert={!!modal || sideDrawer || undefined}>
         <SideRail panel={side.panel} placement={side.placement} unread={unread} dropsRef={dropToggle} onPanel={togglePanel}
@@ -447,7 +461,7 @@ export default function App() {
         {page?.id === 'automations' && <Automations onClose={closePage} onNew={() => setNewAutomation(true)}
           onDelete={a => setAsk({ message: `'${a.name}' 자동화를 지울까요?`, yes: '삭제', onYes: () => removeAutomation(a.id) })} />}
         {page?.id === 'skills' && <Skills onClose={closePage} />}
-        <OfficeDesk workspaceHost={workspaceHost} hidden={!!page || view !== 'home'} overlay={overlay} navigatorPinned={dropsOpen && side.placement === 'dock'} onDrops={source => showPanel('drops', source)} onPersona={() => setSettings('agent')} onEngines={() => setSettings('engines')} onMail={query => openPage('mail', query)} onNew={() => startNew(undefined, 'folder')} />
+        <OfficeDesk jump={chatJump} workspaceHost={workspaceHost} hidden={!!page || view !== 'home'} overlay={overlay} navigatorPinned={dropsOpen && side.placement === 'dock'} onDrops={source => showPanel('drops', source)} onPersona={() => setSettings('agent')} onEngines={() => setSettings('engines')} onMail={query => openPage('mail', query)} onNew={() => startNew(undefined, 'folder')} />
         <Home hidden={!!page || view !== 'library'} headingRef={libraryHeading} searchRef={librarySearch} onNew={startNew} onAsk={setAsk} />
         <SectionWorkspace hidden={!!page || view !== 'office-section'} overlay={overlay} />
         {inWork ? (
