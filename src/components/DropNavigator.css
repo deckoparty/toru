@@ -50,7 +50,7 @@
 .nav-chat > :is(small,time) { justify-self: end; }
 .nav-chat > svg { color: var(--dim); }
 @media (pointer: coarse) {
-  .shell .side-pane :is(.drop-nav-row,.drop-nav-search,h3 button) { min-height: 44px; }
+  .shell .side-pane :is(.drop-nav-row,.drop-nav-search,.drop-nav-more,h3 button) { min-height: 44px; }
   .drop-nav-search input { font-size: 16px; }
 }
 @media (width < 760px) { .drop-nav-search input { font-size: 16px; } }

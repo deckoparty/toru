@@ -1,0 +1,49 @@
+/* 방울 행: 마우스를 올리거나 초점이 닿으면 설정 버튼이 나타난다. 자리는 늘 확보해 두어 목록이 밀리지 않는다. */
+.drop-nav-item { display: grid; grid-template-columns: minmax(0,1fr) 24px; align-items: center; gap: 1px; border-radius: 6px; }
+.drop-nav-item:is(:hover, :focus-within, [data-current]) { background: var(--user); }
+.drop-nav-item > .drop-nav-row, .drop-nav-item > .drop-nav-row:is(:hover, [aria-current=true]) { min-width: 0; background: transparent; padding-inline-end: 3px; }
+.drop-nav-more {
+  display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 5px;
+  background: transparent; color: var(--dim); opacity: 0;
+}
+.drop-nav-more svg { width: 15px; height: 15px; }
+.drop-nav-item:is(:hover, :focus-within) .drop-nav-more, .drop-nav-more[aria-expanded=true] { opacity: 1; }
+.drop-nav-more:is(:hover, [aria-expanded=true]) { background: var(--hair); color: var(--text); }
+@media (pointer: coarse), (hover: none) {
+  .drop-nav-item { grid-template-columns: minmax(0,1fr) 44px; }
+  .drop-nav-more { width: 44px; opacity: 1; }
+}
+
+/* 방울 설정: 이름 · 섹션 · 모델을 한 단계 안에서 고르고, 폴더와 삭제는 아래에 둔다. */
+.drop-settings { display: grid; grid-template-columns: minmax(0,1fr); gap: 1px; min-width: 0; padding: 5px; }
+.drop-settings-head, .drop-settings-sub { display: grid; align-items: center; gap: 7px; min-height: 38px; padding: 3px 4px 5px 7px; }
+.drop-settings-head { grid-template-columns: 19px minmax(0,1fr) 28px; }
+.drop-settings-sub { grid-template-columns: 28px minmax(0,1fr); padding-inline-start: 3px; }
+.drop-settings h2 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 650; }
+.drop-settings .iconbtn { width: 28px; height: 28px; }
+.drop-settings-row, .drop-settings-option, .drop-settings-action {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 36px; margin: 0; padding: 6px 8px;
+  border: 0; border-radius: 8px; background: none; color: var(--text); text-align: start; font-size: 13px;
+}
+.drop-settings-row { display: grid; grid-template-columns: 40px minmax(0,1fr) 13px; }
+.drop-settings-row > span { color: var(--dim); }
+.drop-settings-row > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 580; }
+.drop-settings-row > svg { width: 13px; height: 13px; color: var(--faint); }
+.drop-settings :is(.drop-settings-row, .drop-settings-option, .drop-settings-action):hover:not(:disabled) { background: var(--user); }
+.drop-settings-action.danger { color: var(--err); }
+.drop-settings-sep { height: 1px; margin: 4px 7px; background: var(--hair); }
+.drop-settings-option[aria-checked=true] { color: var(--accent); font-weight: 650; }
+.drop-settings-mark { display: inline-grid; place-items: center; width: 14px; height: 14px; flex: none; color: var(--accent); }
+.drop-settings-mark svg { width: 14px; height: 14px; }
+.drop-settings-form { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 5px 2px 2px; }
+.drop-settings-form input {
+  flex: 1; width: 0; min-width: 0; padding: 6px 8px; border: 1px solid var(--hair-2); border-radius: 6px;
+  background: var(--bg); color: var(--text); font-size: 13px;
+}
+.drop-settings-form input:focus-visible { outline: 0; border-color: var(--accent); }
+.drop-settings-form button { min-height: 32px; padding: 5px 9px; }
+.drop-settings .engine-picker { padding: 0; }
+.drop-settings .engine-picker-options { gap: 3px; }
+@media (pointer: coarse) {
+  .drop-settings :is(.drop-settings-row, .drop-settings-option, .drop-settings-action), .drop-settings-form button { min-height: 44px; }
+}

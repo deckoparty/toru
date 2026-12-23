@@ -26,7 +26,7 @@ beforeEach(() => {
   setItem.mockClear();
   useStore.setState({
     data: { ...saved, sections: [{ id: 'initial', name: '기본' }], projects: [], today: [] },
-    ready: false, loadError: false, view: 'home', workFrom: 'home', activeId: null,
+    ready: false, loadError: false, view: 'home', activeId: null,
   });
 });
 afterEach(async () => {
@@ -123,17 +123,16 @@ describe('boot recovery without overwriting the session file', () => {
     expect(JSON.parse(storage.get(KEY)!).projects[0].identity).toEqual(project.identity);
   });
 
-  it('keeps the correct way back through switching the working Space', async () => {
+  it('returns to the main chat when the open Space is removed, wherever it was opened from', async () => {
     storage.set(KEY, JSON.stringify(saved));
     await get().init();
-    get().goLibrary();
+    get().openOfficeSection('s', 'keep');
     get().openSession('keep');
-    expect(get()).toMatchObject({ view: 'work', workFrom: 'library', activeId: 'keep' });
+    expect(get()).toMatchObject({ view: 'work', activeId: 'keep' });
     get().startWork(['keep', 'missing', 'keep']);
-    expect(get()).toMatchObject({ view: 'work', workFrom: 'library', data: { today: ['keep'] } });
-    get().goHome();
-    get().openSession('keep');
-    expect(get()).toMatchObject({ view: 'work', workFrom: 'home' });
+    expect(get()).toMatchObject({ view: 'work', activeId: 'keep', data: { today: ['keep'] } });
+    get().deleteSession('keep');
+    expect(get()).toMatchObject({ view: 'home', activeId: null, data: { today: [] } });
   });
 
   it('writes the preview sample only when the key is actually absent', async () => {

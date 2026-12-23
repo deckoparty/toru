@@ -51,7 +51,7 @@ describe('name-first Drop creation', () => {
     const project = await get().createDrop({ title: '  다음 발표  ' });
     expect(project).toMatchObject({ name: '다음 발표', sectionId: '', sessionId: '', goal: '', messages: [], imported: false });
     expect(ensureProjectDir).toHaveBeenCalledExactlyOnceWith(project.dir);
-    expect(get()).toMatchObject({ view: 'work', activeId: project.id, workFrom: 'home' });
+    expect(get()).toMatchObject({ view: 'work', activeId: project.id });
     expect(get().data.projects[1]).toEqual(before.projects[0]);
     expect(get().data.sections).toEqual(before.sections);
     expect(runChat).not.toHaveBeenCalled();

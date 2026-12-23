@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 
 /** Keep a nested panel by its trigger, including window resizing and list updates. */
-export function Popover({ anchor, onClose, children, align = 'left', minWidth, maxHeight, focusWithin = false, adaptive = false, floating = false, visible = true }: {
-  anchor: HTMLElement; onClose: () => void; children: ReactNode; align?: 'left' | 'right'; minWidth?: number; maxHeight?: number; focusWithin?: boolean; adaptive?: boolean; floating?: boolean; visible?: boolean;
+export function Popover({ anchor, onClose, children, align = 'left', minWidth, maxWidth, maxHeight, focusWithin = false, adaptive = false, floating = false, visible = true }: {
+  anchor: HTMLElement; onClose: () => void; children: ReactNode; align?: 'left' | 'right'; minWidth?: number;
+  /** Caps the fitted width, so long content wraps or truncates instead of widening the panel. */
+  maxWidth?: number; maxHeight?: number; focusWithin?: boolean; adaptive?: boolean; floating?: boolean; visible?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number; width: number; height: number; sheet?: boolean } | null>(null);
@@ -50,7 +52,7 @@ export function Popover({ anchor, onClose, children, align = 'left', minWidth, m
       window.visualViewport?.removeEventListener('resize', place);
       window.visualViewport?.removeEventListener('scroll', place);
     };
-  }, [anchor, align, minWidth, maxHeight, adaptive]);
+  }, [anchor, align, minWidth, maxWidth, maxHeight, adaptive]);
 
   const placed = !!pos;
   useLayoutEffect(() => {
@@ -88,7 +90,8 @@ export function Popover({ anchor, onClose, children, align = 'left', minWidth, m
   const element = (
     <div ref={box} className={pos?.sheet ? "popover popover-sheet" : "popover"} tabIndex={focusWithin && visible ? -1 : undefined}
       data-exiting={!visible || undefined} inert={!visible || undefined} aria-hidden={!visible || undefined} style={{
-      left: pos?.left ?? 0, top: pos?.top ?? 0, minWidth: pos?.sheet ? undefined : pos?.width ?? minWidth, width: pos?.sheet ? pos.width : undefined, maxHeight: pos?.height,
+      left: pos?.left ?? 0, top: pos?.top ?? 0, minWidth: pos?.sheet ? undefined : pos?.width ?? minWidth, width: pos?.sheet ? pos.width : undefined,
+      maxWidth: pos?.sheet ? undefined : maxWidth, maxHeight: pos?.height,
       visibility: placed ? 'visible' : 'hidden',
     }}>{children}</div>
   );

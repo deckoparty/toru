@@ -79,17 +79,3 @@ label.engine-option .engine-label { margin-inline-end: auto; font-size: 13px; }
   .setting-switch input:checked + .setting-switch-track { background: Highlight; border-color: Highlight; }
   .setting-switch input:checked + .setting-switch-track i { background: HighlightText; }
 }
-.desk-check { position: relative; cursor: pointer; }
-.desk-check > span {
-  display: inline-grid; place-items: center; width: 17px; height: 17px;
-  border: 1px solid var(--hair-2); border-radius: 5px; color: var(--bg);
-}
-.desk-check svg { visibility: hidden; }
-.desk-check input:checked + span, .desk-check input:indeterminate + span { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.desk-check input:checked + span svg { visibility: visible; }
-.desk-check input:indeterminate + span::after {
-  content: ""; display: block; width: 7px; height: 1.6px; border-radius: 1px;
-  background: currentColor; position: absolute;
-}
-.desk-check input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-.desk-check input:disabled + span { opacity: .5; }

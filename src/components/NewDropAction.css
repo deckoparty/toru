@@ -1,5 +1,5 @@
 /* The open bubble, not a filled chip, is the action's only visual accent. */
-.shell .new-drop-action, .desk-none .new-drop-action {
+.shell .new-drop-action {
   display: inline-flex; width: fit-content; max-width: 100%; min-width: 44px; min-height: 44px;
   align-items: center; justify-content: center; gap: 7px; padding: 4px 5px 4px 10px;
   border: 0; border-radius: 10px; background: transparent; box-shadow: none;
