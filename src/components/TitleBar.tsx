@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import { inTauri } from '../lib/bridge';
-import { ToolbarIcon } from './ToolbarIcon';
 import { BackIcon } from './Icons';
 import { UsageControl } from './UsageBar';
 
@@ -11,7 +10,7 @@ async function currentWindow() {
 }
 
 /** 창 제목 줄: 기본 윈도우 틀을 없애고 직접 그린다. 빈 곳을 잡고 끌면 창이 움직이고, 더블클릭하면 최대화된다. */
-export function TitleBar({ title, navigation, workspaceRef, onBack, backTo = '대화', onSettings, onUsageOverlay }: { title?: ReactNode; navigation?: ReactNode; workspaceRef?: Ref<HTMLSpanElement>; onBack?: () => void; backTo?: string; onSettings: () => void; onUsageOverlay?: (open: boolean) => void }) {
+export function TitleBar({ title, navigation, workspaceRef, onBack, backTo = '대화', onUsageOverlay }: { title?: ReactNode; navigation?: ReactNode; workspaceRef?: Ref<HTMLSpanElement>; onBack?: () => void; backTo?: string; onUsageOverlay?: (open: boolean) => void }) {
   const backLabel = backTo === '대화' ? '대화로 돌아가기' : backTo + '으로 돌아가기';
   const [maximized, setMaximized] = useState(false);
 
@@ -41,7 +40,6 @@ export function TitleBar({ title, navigation, workspaceRef, onBack, backTo = '�
       <div className="tb-right" data-tauri-drag-region>
         <UsageControl onOpenChange={onUsageOverlay} />
         <span ref={workspaceRef} className="tb-workspace-slot" />
-        <button type="button" className="iconbtn tb-settings" title="앱 설정" aria-label="설정" aria-haspopup="dialog" onClick={onSettings}><ToolbarIcon name="settings" /></button>
         {inTauri && (
           <div className="wincontrols">
             <button type="button" aria-label="최소화" title="최소화" onClick={() => run('min')}>

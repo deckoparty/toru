@@ -59,10 +59,9 @@
 @media (max-width: 420px) {
   .titlebar:has(.tb-title .editable):has(.usage-trigger) { padding-inline-start: 5px; }
   .titlebar:has(.tb-title .editable):has(.usage-trigger) :is(.tb-left, .tb-right) { gap: 1px; }
-  .titlebar:has(.tb-title .editable):has(.usage-trigger) .tb-left > :is(.tb-back, .tb-spaces, .iconbtn) {
+  .titlebar:has(.tb-title .editable):has(.usage-trigger) .tb-left > :is(.tb-back, .iconbtn) {
     flex: none; width: 30px; justify-content: center; padding-inline: 0;
   }
-  .titlebar:has(.tb-title .editable):has(.usage-trigger) .tb-settings { width: 32px; min-width: 32px; padding-inline: 0; }
   .titlebar:has(.tb-title .editable):has(.usage-trigger) .wincontrols button { width: 27px; }
   .titlebar:has(.tb-title .editable) .tb-title .editable { font-size: 13px; }
   .titlebar:has(.tb-title .editable):has(.usage-trigger) .tb-title > .office-project-mark { display: none; }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { inTauri } from '../lib/bridge';
 import { filterInbox, highlights, mail, needsAction, type Account, type Inbox, type MailFilter } from '../lib/mail';
 import { MailConnect } from './MailConnect';
-import { MailIcon } from './Toolbox';
+import { MailIcon } from './pages';
 import './MailPanel.css';
 
 const filters = { all: '전체', unread: '안 읽음', action: '요청·기한' } as const;

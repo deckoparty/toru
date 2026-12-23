@@ -74,7 +74,9 @@ h1, h3 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; }
 :hover::-webkit-scrollbar-thumb { background-color: var(--hair-2); }
 
 .boot { display: grid; place-items: center; height: 100%; color: var(--dim); font-family: var(--serif); font-size: 18px; }
-.shell { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+/* 열: 활동 막대 | 붙은 방울 패널 | 제목 줄과 화면. 패널이 없으면 가운데 열은 0이 된다. */
+.shell { --titlebar-height: 49px; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: auto auto minmax(0, 1fr); }
+.shell-context > :is(.titlebar, .office-desk, .office-home, .section-workspace, .app, .mail-panel) { grid-column: 3; }
 .app { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(330px, 31vw, 440px); }
 .app.with-rail { grid-template-columns: clamp(184px, 15vw, 248px) minmax(0, 1fr) clamp(334px, 31vw, 440px); }
 .app > * { min-width: 0; min-height: 0; }
@@ -402,7 +404,7 @@ button { border-radius: 6px; }
 .modal { border-radius: var(--r-lg); }
 .section, .jentry, .model, .theme { border-radius: 8px; }
 
-.titlebar { display: grid; grid-template-columns: minmax(max-content,1fr) minmax(0,2fr) minmax(max-content,1fr); align-items: center; height: 49px; padding: 0 11px; background: var(--bg); border-bottom: 0; user-select: none; -webkit-user-select: none; }
+.titlebar { display: grid; grid-template-columns: minmax(max-content,1fr) minmax(0,2fr) minmax(max-content,1fr); align-items: center; height: var(--titlebar-height); padding: 0 11px; background: var(--bg); border-bottom: 0; user-select: none; -webkit-user-select: none; }
 .tb-left, .tb-title, .tb-right { display: flex; align-items: center; gap: 4px; height: 100%; }
 .tb-title { justify-content: center; font-size: 13px; gap: 8px; min-width: 0; }
 .tb-section { color: var(--faint); max-width: 30%; }
@@ -452,7 +454,8 @@ button { border-radius: 6px; }
   .sections { padding: 4px 24px 28px; gap: 12px; }
 }
 @media (width < 760px) {
-  .titlebar { height: 48px; padding-inline: 7px; }
+  .shell { --titlebar-height: 48px; }
+  .titlebar { padding-inline: 7px; }
   .titlebar:has(.tb-left button) { grid-template-columns: auto minmax(0,1fr) auto; }
   .tb-left, .tb-title { gap: 2px; }
   .titlebar .iconbtn, .panehead .iconbtn { width: 36px; height: 38px; }

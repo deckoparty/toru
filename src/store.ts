@@ -2,7 +2,7 @@ import { addMeasurement, measuredRequest, readUsageReceipts, readUsageSeries, ty
 import { designGuide, designRecord, finishDesign, readDesignComparison, type DesignTarget } from './lib/designComparison';
 import type { Provider } from './lib/providers';
 import { create } from 'zustand';
-import type { Activity, AskField, OfficeData, Phase, Project, RateLimit, SavedChat, Section, StaffState } from './types';
+import type { Activity, AskField, Automation, OfficeData, Phase, Project, RateLimit, SavedChat, Section, Skill, StaffState } from './types';
 import { disposeBrowser, prepareAgent, projectBrowser, releaseAgent } from './lib/browser';
 import { agentStatus, inTauri, ensureProjectDir, loadData, readDesignImage, runChat, saveData, type AgentStatus } from './lib/bridge';
 import { ALLOWED, TOOLS, buildGuide, kickoffPrompt, roleForPhase, roleFromDescription, rolesOf, type RunOptions } from './lib/profiles';
@@ -12,6 +12,9 @@ import { createOffice } from './lib/officeController';
 import { canReadOffice } from './lib/officeRuns';
 import type { SectionWorkScope } from './lib/sectionSessions';
 import { newSpaceIdentity, readSpaceIdentity, spaceIdentityFor, spaceIdentityKey } from './lib/spaceIdentity';
+import { listNotices, loadNoticeMarks, saveNoticeMarks, type NoticeMark, type NoticeMarks } from './lib/notices';
+import { readAutomations, readSkills } from './lib/catalog';
+import { demoData } from './lib/demoData';
 
 export const uid = (p: string) => `${p}_${crypto.randomUUID()}`;
 const now = () => new Date().toISOString();
@@ -96,8 +99,10 @@ const emptyData = (): OfficeData => ({
 });
 
 /** 저장된 데이터를 현재 형식으로 올린다. v2(종류별 프로젝트) 는 섹션 하나로 모은다. */
+/** 미리보기가 예시 데이터로 바꾸는 텅 빈 상태. 한 번이라도 뭔가 남긴 상태는 건드리지 않는다 */
+const isEmpty = (d: OfficeData) => !d.projects.length && !d.office?.length && !d.automations?.length && !d.skills?.length;
 export function migrate(raw: unknown): OfficeData | null {
-  const d = raw as { version?: number; projects?: any[]; sections?: Section[]; today?: string[]; usage?: OfficeData['usage']; office?: unknown; usageByEngine?: unknown; usageReceipts?: unknown } | null;
+  const d = raw as { version?: number; projects?: any[]; sections?: Section[]; today?: string[]; usage?: OfficeData['usage']; office?: unknown; usageByEngine?: unknown; usageReceipts?: unknown; automations?: unknown; skills?: unknown } | null;
   if (!d || (d.version !== 2 && d.version !== 3)) return null;
   // 깨진 문서를 첫 실행 데이터로 바꾸지 않는다. v2의 선택 필드는 그대로 허용한다.
   if (!Array.isArray(d.projects) || d.projects.some(p => !p || typeof p.id !== 'string')) return null;
@@ -122,7 +127,7 @@ export function migrate(raw: unknown): OfficeData | null {
       staff: { ...emptyStaff(), ...Object.fromEntries(Object.entries(p.staff ?? {}).map(([k, v]) => [k, { ...(v as StaffState), status: 'idle' as const }])) },
     };
   });
-  return { ...base, version: 3, sections, projects, today: (d.today ?? []).filter((id) => projects.some((p) => p.id === id)), usage: d.usage ?? base.usage, ...(d.usageByEngine === undefined ? {} : { usageByEngine: readUsageSeries(d.usageByEngine) }), ...(d.usageReceipts === undefined ? {} : { usageReceipts: readUsageReceipts(d.usageReceipts) }), ...(d.office === undefined ? {} : { office: d.office }) };
+  return { ...base, version: 3, sections, projects, today: (d.today ?? []).filter((id) => projects.some((p) => p.id === id)), usage: d.usage ?? base.usage, ...(d.usageByEngine === undefined ? {} : { usageByEngine: readUsageSeries(d.usageByEngine) }), ...(d.usageReceipts === undefined ? {} : { usageReceipts: readUsageReceipts(d.usageReceipts) }), ...(d.office === undefined ? {} : { office: d.office }), ...(d.automations === undefined ? {} : { automations: readAutomations(d.automations) }), ...(d.skills === undefined ? {} : { skills: readSkills(d.skills) }) };
 }
 
 /** Validate the parts that are rendered and edited after boot, after applying compatibility defaults. */
@@ -198,6 +203,15 @@ interface Store {
   /** Claude 가 요청한 정보를 보낸다. 가려서 받은 값은 대화 기록에 남기지 않는다. */
   answerAsk: (projectId: string, values: string[]) => Promise<void>;
   dismissAsk: (projectId: string) => void;
+  /** 알림 읽음·지움 표시. 저장 파일이 아니라 이 기기의 로컬 저장소에 남는다 */
+  noticeMarks: NoticeMarks;
+  markNotice: (id: string, mark: NoticeMark | null) => void;
+  markAllNoticesRead: () => void;
+  clearReadNotices: () => void;
+  addAutomation: (input: Omit<Automation, 'id' | 'createdAt'>) => void;
+  setAutomationEnabled: (id: string, enabled: boolean) => void;
+  removeAutomation: (id: string) => void;
+  setSkillEnabled: (id: string, enabled: boolean) => void;
   stop: (projectId: string) => void;
 }
 
@@ -281,8 +295,10 @@ export const useStore = create<Store>((set, get) => {
     let data: OfficeData | null;
     try {
       const saved = await loadData();
-      data = saved === null ? null : migrate(saved);
+      // 브라우저 미리보기: 저장 내용이 없거나 텅 비어 있으면 예시 데이터로 시작한다. 데스크톱 앱은 비어 있어도 그대로 둔다.
+      data = saved === null ? (inTauri ? null : demoData()) : migrate(saved);
       if (saved !== null && (!data || !canOpen(data))) throw new Error();
+      if (!inTauri && data && isEmpty(data)) data = demoData();
     } catch {
       set({ ready: false, loadError: true });
       return; // 읽지 못한 원본에는 절대로 기본값을 쓰지 않는다.
@@ -351,6 +367,7 @@ export const useStore = create<Store>((set, get) => {
     running: [],
     directRunning: [],
     settings: loadSettings(),
+    noticeMarks: loadNoticeMarks(),
     setSettings(p) {
       const next = { ...get().settings, ...p };
       saveSettings(next);
@@ -501,6 +518,29 @@ export const useStore = create<Store>((set, get) => {
     },
     deleteChat: (id, chatId) => patch(id, (p) => void (p.history = (p.history ?? []).filter((c) => c.id !== chatId))),
     dismissAsk: (id) => patch(id, (p) => void (p.ask = undefined)),
+    markNotice: (id, mark) => {
+      const { [id]: _previous, ...rest } = get().noticeMarks;
+      const next = mark ? { ...rest, [id]: mark } : rest;
+      saveNoticeMarks(next);
+      set({ noticeMarks: next });
+    },
+    // 기다리는 일(todo)은 처리하기 전까지 읽지 않은 상태로 남는다.
+    markAllNoticesRead() {
+      const next = { ...get().noticeMarks };
+      for (const n of listNotices(get().data, next)) if (!n.read && !n.todo) next[n.id] = 'read';
+      saveNoticeMarks(next);
+      set({ noticeMarks: next });
+    },
+    clearReadNotices() {
+      const next = { ...get().noticeMarks };
+      for (const n of listNotices(get().data, next)) if (n.read) next[n.id] = 'cleared';
+      saveNoticeMarks(next);
+      set({ noticeMarks: next });
+    },
+    addAutomation: input => commit(d => { (d.automations ??= []).push({ ...input, id: uid('auto'), createdAt: now() }); }),
+    setAutomationEnabled: (id, enabled) => commit(d => { const a = d.automations?.find(x => x.id === id); if (a) a.enabled = enabled; }),
+    removeAutomation: id => commit(d => { d.automations = d.automations?.filter(x => x.id !== id); }),
+    setSkillEnabled: (id, enabled) => commit(d => { const s = d.skills?.find(x => x.id === id); if (s) s.enabled = enabled; }),
     async answerAsk(id, values) {
       const fields = get().data.projects.find((p) => p.id === id)?.ask;
       if (!fields) return;

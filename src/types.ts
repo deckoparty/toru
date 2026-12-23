@@ -3,6 +3,7 @@ import type { SpaceIdentity } from './lib/spaceIdentity';
 import type { Provider } from './lib/providers';
 import type { DesignComparison } from './lib/designComparison';
 import type { OfficeTurn } from "./lib/officeRuns";
+import type { AutomationSchedule } from './lib/schedule';
 
 /** 기획 → 설계 → 개발 → 테스트 → 유지보수 */
 export type Phase = 'plan' | 'design' | 'build' | 'test' | 'maintain';
@@ -106,6 +107,26 @@ export interface RateLimit {
   resetsAt?: number;
   utilization?: number;
 }
+export interface Skill {
+  id: string;
+  name: string;
+  description: string;
+  /** 없으면 앱 전체, 있으면 그 방울에서만 쓰는 스킬 */
+  project?: string;
+  enabled: boolean;
+  updatedAt: string;
+}
+export interface Automation {
+  id: string;
+  name: string;
+  prompt: string;
+  /** null이면 일반 대화, 아니면 그 방울에서 실행 */
+  project: string | null;
+  schedule: AutomationSchedule;
+  enabled: boolean;
+  createdAt: string;
+  lastRun?: { at: string; state: 'done' | 'error' };
+}
 export interface OfficeData {
   version: 3;
   sections: Section[];
@@ -119,4 +140,7 @@ export interface OfficeData {
   usageReceipts?: string[];
   /** Persistent main thread. Native processes still run independently of these records. */
   office?: OfficeTurn[];
+  /* 선택 필드라 옛 저장 파일은 그대로 열린다. 실행 자체는 아직 연결되지 않았다. */
+  automations?: Automation[];
+  skills?: Skill[];
 }
