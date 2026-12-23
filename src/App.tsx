@@ -31,6 +31,7 @@ import { BackIcon, FolderIcon, StopIcon, TrashIcon } from './components/Icons';
 import { Popover } from './components/Popover';
 import { TitleBar } from './components/TitleBar';
 import { inTauri, openPath } from './lib/bridge';
+import { createQuit } from './lib/shutdown';
 import './officeShell.css';
 
 function useNarrow(query: string) {
@@ -154,9 +155,19 @@ export default function App() {
     setPage(undefined);
     requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`.activity-item[data-page="${page?.id}"]`)?.focus());
   };
-  const confirmedClose = useRef(false);
-  const closePrompt = useRef(false);
   const [ask, setAsk] = useState<Ask | null>(null);
+  const quit = useMemo(() => createQuit({
+    save: () => useStore.getState().retrySave(),
+    saveFailed: () => useStore.getState().saveError,
+    destroy: async () => {
+      const { getCurrentWindow } = await import('@tauri-apps/api/window');
+      // Destroy skips the close request that already brought us here. A second close() would only re-enter this flow.
+      await getCurrentWindow().destroy();
+    },
+    confirm: quitAnyway => setAsk({
+      message: '기록을 저장하지 못했어요. 그래도 종료하면 마지막 변경 내용이 남지 않을 수 있어요.',
+      yes: '그래도 종료', no: '돌아가기', onYes: quitAnyway }),
+  }), []);
   const [theme, setTheme] = useState<ColorMode>(restoreTheme);
   const lastShellFocus = useRef<HTMLElement | null>(null);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
@@ -263,27 +274,21 @@ export default function App() {
       const window = getCurrentWindow();
       const off = await window.onCloseRequested(event => {
         const state = useStore.getState();
-        if (confirmedClose.current || !state.ready) return;
+        // Before the record loads, or while the window is already going away, let this close request through.
+        if (quit.closing || !state.ready) return;
         event.preventDefault();
-        if (closePrompt.current) return;
-        const leave = async () => {
-          await useStore.getState().retrySave();
-          if (useStore.getState().saveError) { closePrompt.current = false; useStore.getState().goHome(); return; }
-          confirmedClose.current = true;
-          try { await window.close(); } catch { confirmedClose.current = false; }
-          finally { closePrompt.current = false; }
-        };
-        closePrompt.current = true;
+        if (quit.busy) return;
         const general = state.data.office?.some(t => t.runs.some(r => r.project === null && r.state === 'running'));
         const activeCount = state.running.length + (general ? 1 : 0);
-        if (!activeCount) { void leave(); return; }
+        if (!activeCount) { void quit.run(); return; }
+        quit.hold();
         setAsk({ message: `실행 중인 요청 ${activeCount}개가 있어요. 닫으면 멈추고, 다시 열었을 때 이어갈 수 있어요. 계속 실행하려면 이 창을 최소화하세요.`,
-          yes: '기록 저장 후 종료', no: '계속 작업', onYes: () => { void leave(); } });
+          yes: '기록 저장 후 종료', no: '계속 작업', onYes: () => { quit.release(); void quit.run(); } });
       });
       if (disposed) off(); else unlisten = off;
     }).catch(() => {});
     return () => { disposed = true; unlisten?.(); };
-  }, []);
+  }, [quit]);
 
   useEffect(() => { if (dropDesign && !currentDesign) setDropDesign(undefined); }, [dropDesign, currentDesign]);
   useEffect(() => { setSessions(null); setMenu(null); setEngineOverlay(false); }, [activeId, view, compact]);
@@ -355,7 +360,7 @@ export default function App() {
   const modal = ask ? 'confirm' : newSpace !== null ? 'new' : settings ? 'settings' : newAutomation ? 'automation' : inWork && project.ask?.length ? 'information' : null;
   const overlay = !!(page || modal || menu || sessions || sideDrawer || usageOverlay || engineOverlay);
   const closeModal = () => {
-    if (modal === 'confirm') { setAsk(null); closePrompt.current = false; }
+    if (modal === 'confirm') { setAsk(null); quit.release(); }
     if (modal === 'new') setNewSpace(null);
     if (modal === 'settings') setSettings(null);
     if (modal === 'automation') setNewAutomation(false);

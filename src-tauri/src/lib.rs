@@ -602,8 +602,10 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("Claude Office 를 시작하지 못했습니다")
-        .run(|app, event| {
-            if matches!(event, tauri::RunEvent::Exit) {
+        .run(|app, event| match event {
+            // The main window is the app: closing it quits on every platform instead of leaving an empty Dock or tray entry.
+            tauri::RunEvent::WindowEvent { label, event: tauri::WindowEvent::Destroyed, .. } if label == "main" => app.exit(0),
+            tauri::RunEvent::Exit => {
                 let owned = app.state::<Runs>();
                 if let Ok(mut active) = owned.0.lock() {
                     for entry in active.values_mut() {
@@ -612,6 +614,7 @@ pub fn run() {
                     }
                 };
             }
+            _ => {}
         });
 }
 
