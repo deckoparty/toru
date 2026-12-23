@@ -1,27 +1,23 @@
-/* 활동 막대: 가장 왼쪽 한 줄. 방울 패널은 DropNavigator가 바로 옆 셸 열을 채운다. */
+/* 활동 막대: 가장 왼쪽 한 줄. 패널은 바로 옆 셸 열을 채운다. */
 .side-rail {
-  grid-column: 1; grid-row: 1 / -1; min-height: 0; width: var(--rail-width);
-  display: grid; grid-template-rows: auto minmax(0, 1fr);
-  background: var(--side); color: var(--text);
-  box-shadow: inset -1px 0 0 var(--hair);
+  grid-column: 1; grid-row: 1 / -1; width: var(--rail-width); min-height: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 10px 0;
+  background: var(--side); color: var(--text); box-shadow: inset -1px 0 0 var(--hair);
   user-select: none; -webkit-user-select: none;
 }
 /* 패널이 붙으면 막대와 패널이 한 덩어리가 되므로 구분선은 패널 오른쪽 끝으로 간다. */
-.shell[data-drop-dock] .side-rail { box-shadow: none; }
-.rail-head { height: var(--titlebar-height); }
-.activity { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 0; padding: 4px 0 8px; }
+.shell[data-side-panel] .side-rail { box-shadow: none; }
 .activity-spacer { flex: 1; }
 .activity-item {
-  position: relative; flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 9px;
+  position: relative; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px;
   background: transparent; color: var(--dim); display: grid; place-items: center;
 }
-.activity-item > :is(svg, .toolbar-icon) { width: 21px; height: 21px; }
-.activity-item:hover { background: var(--user); color: var(--text); }
-.activity-item:is([aria-expanded=true], [aria-current=page]) { color: var(--text); }
-.activity-item:is([aria-expanded=true], [aria-current=page])::before {
-  content: ''; position: absolute; inset: 9px auto 9px -4px; width: 2px; border-radius: 2px; background: var(--accent);
-}
+.activity-item > :is(svg, .toolbar-icon) { width: 18px; height: 18px; }
+.activity-item:hover { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); }
+.activity-item:is([aria-expanded=true], [aria-current=page]) { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
+.activity-dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--side); }
+.activity-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (pointer: coarse) {
-  .activity-item { width: 44px; height: 44px; }
-  .activity-item:is([aria-expanded=true], [aria-current=page])::before { inset-block: 11px; inset-inline-start: 0; }
+  .side-rail { gap: 8px; }
+  .activity-item { width: 36px; height: 36px; }
 }

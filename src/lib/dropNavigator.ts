@@ -1,21 +1,30 @@
 import { officeStatus, type OfficeTurn } from './officeRuns';
 import type { Project } from '../types';
 
+/** 방울과 알림이 같은 자리(활동 막대 옆 열 또는 좁은 창의 서랍)를 나눠 쓴다. */
 export const DROP_NAV_DOCK_WIDTH = 1232;
-export type DropNavPlacement = 'dock' | 'overlay';
-const preferenceKey = 'toru-drop-dock';
+export type SidePanelPlacement = 'dock' | 'overlay';
+export type DropNavPlacement = SidePanelPlacement;
+export type SidePanelId = 'drops' | 'alerts';
+const preferenceKey = 'toru-side-panel';
+const legacyKey = 'toru-drop-dock';
 
-export function loadDropDock(): boolean {
-  try { return localStorage.getItem(preferenceKey) !== 'closed'; }
-  catch { return true; }
+/** 넓은 창에 붙어 있는 패널. 옛 방울 선호가 '닫힘'이면 없음, 아니면 방울 */
+export function loadSidePanel(): SidePanelId | null {
+  try {
+    const saved = localStorage.getItem(preferenceKey);
+    if (saved === 'drops' || saved === 'alerts') return saved;
+    if (saved === 'closed') return null;
+    return localStorage.getItem(legacyKey) === 'closed' ? null : 'drops';
+  } catch { return 'drops'; }
 }
-export function saveDropDock(open: boolean) {
-  try { localStorage.setItem(preferenceKey, open ? 'open' : 'closed'); }
+export function saveSidePanel(id: SidePanelId | null) {
+  try { localStorage.setItem(preferenceKey, id ?? 'closed'); }
   catch { /* Keep this window's explicit choice if storage is unavailable. */ }
 }
 /** 어느 화면에서든 같은 패널이 열린다. 넓은 창은 저장된 선호(dock), 좁은 창은 임시 서랍(overlay)만 본다. */
-export function dropNavigatorPresentation(wide: boolean, dock: boolean, overlay: boolean) {
-  return { open: wide ? dock : overlay, placement: (wide ? 'dock' : 'overlay') as DropNavPlacement };
+export function sidePanelPresentation(wide: boolean, docked: SidePanelId | null, overlay: SidePanelId | null) {
+  return { panel: (wide ? docked : overlay) as SidePanelId | null, placement: (wide ? 'dock' : 'overlay') as SidePanelPlacement };
 }
 
 type EntryMood = 'running' | 'waiting' | 'attention' | 'quiet';

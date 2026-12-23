@@ -1,40 +1,8 @@
-/* 방울 패널: 넓은 창에서는 활동 막대 옆 셸 열로 붙고, 좁은 창에서는 잠시 열리는 서랍이다. */
-.shell {
-  --rail-width: 44px;
-  --panel-width: 236px;
-  --drop-nav-top: 58px;
-}
-.drop-navigator { display: none; flex-direction: column; min-width: 0; min-height: 0; width: var(--panel-width); color: var(--text); }
-.drop-navigator[data-placement=dock] { grid-column: 2; grid-row: 1 / -1; background: var(--side); box-shadow: inset -1px 0 0 var(--hair); }
-.drop-navigator[data-placement=dock][data-open] { display: flex; }
-.drop-navigator[data-placement=overlay] {
-  display: flex; position: fixed; z-index: 27;
-  inset-block-start: var(--drop-nav-top); inset-inline-start: calc(var(--rail-width) + 8px);
-  width: min(236px, calc(100% - var(--rail-width) - 24px));
-  max-height: calc(100dvh - var(--drop-nav-top) - 8px);
-  border: 1px solid var(--hair-2); border-radius: 17px; background: var(--raise); overflow: hidden;
-  visibility: hidden; opacity: 0; pointer-events: none; transform: translateX(-7px);
-  transition: opacity 155ms ease-out, visibility 0s linear 155ms, transform 155ms ease-out;
-}
-.drop-navigator[data-placement=overlay][data-open] { visibility: visible; opacity: 1; pointer-events: auto; transform: none; transition-delay: 0s; }
-:root[data-theme="dark"] .drop-navigator[data-placement=overlay] { border-color: var(--hair); }
-.drop-navigator[aria-hidden=true] { pointer-events: none; }
-
-/* 머리글: 붙은 패널은 제목 줄과 같은 높이로 맞추고 빈 곳을 끌면 창이 움직인다. */
-.drop-navigator header { flex: none; display: flex; align-items: center; gap: 3px; min-height: var(--titlebar-height); padding: 0 6px 0 14px; }
-.drop-nav-title { margin: 0; font-size: 13px; font-weight: 660; letter-spacing: -.01em; color: var(--text); }
-.drop-navigator[data-placement=dock] header .new-drop-action { margin-inline-start: auto; }
-.drop-navigator[data-placement=overlay] header { min-height: 0; padding: 3px 4px 2px 6px; }
-.drop-navigator[data-placement=overlay] .drop-nav-title { display: none; }
-.drop-navigator[data-placement=overlay] header .drop-nav-close { margin-inline-start: auto; }
-.shell .drop-navigator .new-drop-action { flex-direction: row-reverse; min-height: 31px; font-size: 13px; white-space: nowrap; gap: 3px; padding-inline: 5px; }
-.drop-navigator .new-drop-mark { width: 21px; height: 21px; }
-.drop-nav-close {
-  width: 30px; height: 30px; border: none; padding: 0; flex: none;
-  background: transparent; color: var(--dim); display: grid; place-items: center; border-radius: 7px;
-}
-.drop-nav-close svg { width: 15px; height: 15px; }
-.drop-nav-close:hover, .drop-nav-manage:hover { background: var(--user); color: var(--text); }
+/* 방울 패널 내부. 틀(붙음·서랍·머리글)은 SidePane.css */
+.shell .side-pane .new-drop-action { flex-direction: row-reverse; min-height: 31px; font-size: 13px; white-space: nowrap; gap: 3px; padding-inline: 5px; }
+.side-pane[data-placement=dock] > header .new-drop-action { margin-inline-start: auto; }
+.side-pane[data-placement=dock] > header .side-pane-close { margin-inline-start: 0; }
+.side-pane .new-drop-mark { width: 21px; height: 21px; }
 .drop-nav-search {
   display: flex; align-items: center; gap: 6px; padding-inline: 8px; margin: 0 7px 2px;
   min-height: 30px; border-radius: 6px; background: var(--bg); color: var(--dim); flex: none;
@@ -70,21 +38,10 @@
   display: flex; align-items: center; justify-content: space-between; gap: 5px; border: 0; border-radius: 8px;
   min-height: 30px; width: 100%; padding: 2px 6px; color: var(--dim); background: transparent; text-align: start; font-size: 12px;
 }
+.drop-nav-manage:hover { background: var(--user); color: var(--text); }
 .drop-nav-manage svg { width: 13px; height: 13px; }
-.drop-nav-backdrop {
-  position: fixed; inset: 0; z-index: 23; visibility: hidden; opacity: 0; pointer-events: none;
-  background: var(--scrim); transition: opacity 155ms ease-out, visibility 0s linear 155ms;
-}
-.drop-nav-backdrop[data-open] { visibility: visible; opacity: 1; pointer-events: auto; transition-delay: 0s; }
 @media (pointer: coarse) {
-  .shell .drop-navigator :is(.drop-nav-row,.drop-nav-search,.drop-nav-close,.drop-nav-manage,.new-drop-action) { min-height: 44px; }
-  .drop-navigator .drop-nav-search input { font-size: 16px; }
-  .drop-navigator .drop-nav-close { width: 44px; }
+  .shell .side-pane :is(.drop-nav-row,.drop-nav-search,.drop-nav-manage,.new-drop-action) { min-height: 44px; }
+  .drop-nav-search input { font-size: 16px; }
 }
-@media (width < 760px) {
-  .shell { --drop-nav-top: 53px; }
-  .drop-navigator .drop-nav-search input { font-size: 16px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .drop-navigator, .drop-nav-backdrop { transform: none !important; transition: none; }
-}
+@media (width < 760px) { .drop-nav-search input { font-size: 16px; } }

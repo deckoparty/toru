@@ -136,11 +136,15 @@ describe('boot recovery without overwriting the session file', () => {
     expect(get()).toMatchObject({ view: 'work', workFrom: 'home' });
   });
 
-  it('writes defaults only when the key is actually absent', async () => {
+  it('writes the preview sample only when the key is actually absent', async () => {
     await get().init();
     expect(get()).toMatchObject({ ready: true, loadError: false });
     await vi.advanceTimersByTimeAsync(300);
     expect(setItem).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(storage.get(KEY)!)).toMatchObject({ version: 3, projects: [] });
+    // A browser preview starts from the sample Drops; the desktop app still starts empty.
+    const written = JSON.parse(storage.get(KEY)!);
+    expect(written.version).toBe(3);
+    expect(written.projects.map((p: { id: string }) => p.id)).toContain('decko_pricing');
+    expect(written.automations).toHaveLength(3);
   });
 });

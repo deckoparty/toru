@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../types';
-import { dropNavigatorPresentation, listDropRows } from './dropNavigator';
+import { sidePanelPresentation, listDropRows } from './dropNavigator';
 import type { OfficeRun, OfficeTurn } from './officeRuns';
 
 const drop = (id: string, name: string, at = '2026-12-17T01:44:00Z'): Project => ({
@@ -14,10 +14,10 @@ const turn = (...runs: OfficeRun[]): OfficeTurn => ({ id: runs[0].id, text: '', 
 
 describe('Drop navigator', () => {
   it('keeps the explicit dock preference separate from the transient narrow drawer', () => {
-    expect(dropNavigatorPresentation(true, true, false)).toEqual({ open: true, placement: 'dock' });
-    expect(dropNavigatorPresentation(false, true, false)).toEqual({ open: false, placement: 'overlay' });
-    expect(dropNavigatorPresentation(false, false, true)).toEqual({ open: true, placement: 'overlay' });
-    expect(dropNavigatorPresentation(true, false, true)).toEqual({ open: false, placement: 'dock' });
+    expect(sidePanelPresentation(true, 'drops', null)).toEqual({ panel: 'drops', placement: 'dock' });
+    expect(sidePanelPresentation(false, 'drops', null)).toEqual({ panel: null, placement: 'overlay' });
+    expect(sidePanelPresentation(false, null, 'alerts')).toEqual({ panel: 'alerts', placement: 'overlay' });
+    expect(sidePanelPresentation(true, null, 'alerts')).toEqual({ panel: null, placement: 'dock' });
   });
 
   it('reports real overlapping work and review without attributing a general conversation to a Drop', () => {

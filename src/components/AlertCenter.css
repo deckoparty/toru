@@ -1,0 +1,41 @@
+.alert-count { margin-inline-start: 6px; font-size: 12px; font-weight: 620; color: var(--dim); font-variant-numeric: tabular-nums; }
+.alert-tools { flex: none; display: flex; gap: 2px; padding: 2px 7px 6px; }
+.alert-tool {
+  flex: none; min-height: 28px; padding: 2px 8px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--dim); font-size: 12px; font-weight: 560; white-space: nowrap;
+}
+.alert-tool:hover:not(:disabled) { background: var(--user); color: var(--text); }
+.alert-tool[aria-pressed=true] { background: var(--accent-wash); color: var(--accent); }
+.alert-tool:disabled { opacity: .45; cursor: default; }
+.alert-list { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; margin: 0; padding: 0 0 4px; list-style: none; }
+.alert-item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.alert-row {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start;
+  width: 100%; min-width: 0; min-height: 44px; padding: 7px 8px 7px 9px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--text); text-align: start;
+}
+.alert-row:hover { background: var(--user); }
+.alert-mark { display: grid; place-items: center; width: 22px; height: 22px; color: var(--accent); }
+.alert-mark .toolbar-icon { width: 20px; height: 20px; }
+.alert-body { display: grid; gap: 1px; min-width: 0; }
+.alert-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.alert-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 540; }
+.alert-item:not([data-read]) .alert-title { font-weight: 680; }
+.alert-head time { flex: none; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.alert-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--dim); }
+.alert-item[data-todo] .alert-line { color: var(--text); }
+/* 행 위에 겹치는 행동: 시각 자리를 덮고, 마우스를 올리거나 초점이 닿을 때만 보인다 */
+.alert-actions { position: absolute; inset: 8px 3px auto auto; display: flex; gap: 1px; padding: 0 2px; border-radius: 7px; background: var(--side); opacity: 0; }
+.side-pane[data-placement=overlay] .alert-actions { background: var(--raise); }
+.alert-item:is(:hover, :focus-within) .alert-actions { opacity: 1; }
+.alert-actions .iconbtn { width: 26px; height: 26px; color: var(--dim); }
+.alert-actions .iconbtn:hover { color: var(--text); }
+.alert-empty { display: grid; justify-items: center; gap: 3px; padding: 34px 20px; text-align: center; color: var(--dim); }
+.alert-empty svg { width: 20px; height: 20px; margin-bottom: 4px; }
+.alert-empty b { font-size: 13px; color: var(--text); font-weight: 650; }
+.alert-empty small { font-size: 12px; line-height: 1.55; }
+.alert-empty button { margin-top: 4px; border: 0; background: none; color: var(--accent); font-size: 12px; font-weight: 600; padding: 4px 6px; }
+@media (pointer: coarse) {
+  .alert-tool { min-height: 40px; }
+  .alert-actions { opacity: 1; }
+}

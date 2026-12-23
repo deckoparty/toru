@@ -1,0 +1,94 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { Automation } from '../types';
+import { inTauri } from '../lib/bridge';
+import { lastRunLabel, nextRun, scheduleLabel, WEEKDAY_NAMES, weekdayIndex } from '../lib/schedule';
+import { upcomingWhen } from '../lib/when';
+import { useStore } from '../store';
+import { CalendarClockIcon, TrashIcon } from './Icons';
+import { ProjectMark } from './ProjectMark';
+import { Select } from './Select';
+import './CatalogPage.css';
+
+export function Automations({ onClose, onNew, onDelete }: { onClose: () => void; onNew: () => void; onDelete: (a: Automation) => void }) {
+  const data = useStore(s => s.data);
+  const setAutomationEnabled = useStore(s => s.setAutomationEnabled);
+  const [clock, setClock] = useState(() => new Date());
+  const automations = data.automations ?? [];
+  const byId = useMemo(() => new Map(data.projects.map(p => [p.id, p])), [data.projects]);
+  useEffect(() => {
+    const timer = setInterval(() => setClock(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  return <main className="catalog-page" tabIndex={-1} aria-label="자동화"
+    onKeyDown={event => { if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.defaultPrevented) return; event.preventDefault(); onClose(); }}>
+    <header>
+      <h1><CalendarClockIcon />자동화</h1>
+      {!!automations.length && <span className="catalog-count">{automations.length}개</span>}
+      {!inTauri && <small>예시 자동화 · 저장만 되고 실행은 연결되어 있지 않아요.</small>}
+      <button type="button" className="primary catalog-new" onClick={onNew}>새 자동화</button>
+    </header>
+    <ul className="catalog-list">
+      {automations.map(a => {
+        const target = a.project ? byId.get(a.project) : undefined;
+        return <li key={a.id} className="catalog-row" data-off={!a.enabled || undefined}>
+          <span className="catalog-icon"><CalendarClockIcon /></span>
+          <div className="catalog-body">
+            <b>{a.name}</b>
+            <span className="catalog-meta">{scheduleLabel(a.schedule)} · {a.project === null ? '일반 대화'
+              : target ? <><ProjectMark space={target} size={15} />{target.name}</> : '지워진 방울'}</span>
+            <span className="catalog-detail">{a.prompt}</span>
+          </div>
+          <div className="catalog-side">
+            <span className="catalog-when">{a.enabled ? <>다음 실행 {upcomingWhen(nextRun(a.schedule, clock), clock)}</> : '꺼짐'}</span>
+            <small>{a.lastRun ? `마지막 실행 ${lastRunLabel(a.lastRun, clock)}` : '아직 실행되지 않았어요'}</small>
+          </div>
+          <label className="catalog-switch">
+            <input type="checkbox" role="switch" aria-label={`${a.name} 사용`} checked={a.enabled} onChange={e => setAutomationEnabled(a.id, e.target.checked)} />
+            <span className="catalog-track" aria-hidden="true"><i /></span>
+          </label>
+          <button type="button" className="iconbtn catalog-delete" aria-label={`${a.name} 삭제`} title="삭제" onClick={() => onDelete(a)}><TrashIcon /></button>
+        </li>;
+      })}
+    </ul>
+    {!automations.length && <div className="catalog-empty"><CalendarClockIcon /><b>아직 자동화가 없어요</b>
+      <small>정해진 시각에 반복해서 맡길 일을 만들어 두세요.</small></div>}
+  </main>;
+}
+
+export function AutomationDialog({ close, onCreate }: { close: () => void; onCreate: (input: Omit<Automation, 'id' | 'createdAt'>) => void }) {
+  const projects = useStore(s => s.data.projects);
+  const [name, setName] = useState('');
+  const [prompt, setPrompt] = useState('');
+  const [target, setTarget] = useState('');
+  const [cadence, setCadence] = useState('daily');
+  const [weekday, setWeekday] = useState('월');
+  const [time, setTime] = useState('09:00');
+  const valid = !!name.trim() && !!prompt.trim() && /^\d{2}:\d{2}$/.test(time);
+  return <div className="overlay" onMouseDown={e => e.target === e.currentTarget && close()}>
+    <form className="modal automation-form" role="dialog" aria-modal="true" aria-labelledby="automation-heading" onSubmit={e => {
+    e.preventDefault();
+    if (!valid) return;
+    onCreate({
+      name: name.trim(), prompt: prompt.trim(), project: target || null, enabled: true,
+      schedule: cadence === 'weekly' ? { kind: 'weekly', weekday: weekdayIndex(weekday), time } : { kind: cadence as 'daily' | 'weekdays', time },
+    });
+  }}>
+    <h3 id="automation-heading">새 자동화</h3>
+    <label className="field"><span className="fieldlabel">이름</span>
+      <input data-modal-focus autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="아침 브리핑" /></label>
+    <label className="field"><span className="fieldlabel">맡길 일</span>
+      <textarea value={prompt} onChange={e => setPrompt(e.target.value)} placeholder="정해진 시각마다 에이전트에게 맡길 일을 적어 주세요" /></label>
+    <div className="automation-fields">
+      <div className="field"><span className="fieldlabel">대상</span>
+        <Select value={target} onChange={setTarget} label="대상 방울" options={[{ value: '', label: '일반 대화' }, ...projects.map(p => ({ value: p.id, label: p.name }))]} /></div>
+      <div className="field"><span className="fieldlabel">주기</span>
+        <Select value={cadence} onChange={setCadence} label="주기" options={[{ value: 'daily', label: '매일' }, { value: 'weekdays', label: '주중' }, { value: 'weekly', label: '매주' }]} /></div>
+      {cadence === 'weekly' && <div className="field"><span className="fieldlabel">요일</span>
+        <Select value={weekday} onChange={setWeekday} label="요일" options={WEEKDAY_NAMES.map(d => ({ value: d, label: `${d}요일` }))} /></div>}
+      <label className="field"><span className="fieldlabel">시각</span>
+        <input type="time" value={time} onChange={e => setTime(e.target.value)} /></label>
+    </div>
+    <div className="actions"><button type="button" onClick={close}>취소</button><button className="primary" disabled={!valid}>만들기</button></div>
+  </form>
+  </div>;
+}
