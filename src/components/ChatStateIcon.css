@@ -1,7 +1,12 @@
-.chat-state-icon { display: inline-grid; flex: none; vertical-align: middle; place-items: center; width: 18px; height: 18px; color: var(--dim); }
-.chat-state-icon svg { width: 16px; height: 16px; }
-.chat-state-icon[data-state=running] { color: var(--accent); }
-.chat-state-icon[data-state=done] { color: var(--ok); }
-.chat-state-icon[data-state=error] { color: var(--err); }
-.chat-state-icon:is([data-state=input],[data-state=route],[data-state=review],[data-state=interrupted]) { color: #8a541e; }
-:root[data-theme=dark] .chat-state-icon:is([data-state=input],[data-state=route],[data-state=review],[data-state=interrupted]) { color: #efb87b; }
+.chat-state-icon {
+  display: inline-grid; place-items: center; flex: none; vertical-align: middle;
+  width: 16px; height: 16px; color: var(--dim);
+}
+.chat-state-icon::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+}
+.chat-state-icon[data-tone=neutral]::before { opacity: .45; }
+.chat-state-icon[data-tone=running] { color: var(--ok); }
+.chat-state-icon[data-tone=error] { color: var(--err); }
+.chat-state-icon[data-tone=attention] { color: #a37025; }
+:root[data-theme=dark] .chat-state-icon[data-tone=attention] { color: #d8a65d; }
