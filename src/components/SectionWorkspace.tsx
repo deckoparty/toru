@@ -5,6 +5,7 @@ import { safeOfficeNote } from '../lib/workPulse';
 import { useStore } from '../store';
 import { ConversationAnswer, ConversationUser, atNewest } from './ConversationParts';
 import { Progress } from './Progress';
+import { ChatStateIcon } from './ChatStateIcon';
 import { ProjectMark } from './ProjectMark';
 import './SectionWorkspace.css';
 
@@ -70,7 +71,7 @@ export function SectionWorkspace({ hidden, overlay }: { hidden: boolean; overlay
               return <li key={t.id}><button type="button" className="section-thread-button"
                 aria-current={thread?.id === t.id || undefined} onClick={() => choose(t.id)}>
                 <span>{t.runs[0].request}</span>
-                <small data-state={last.state}>{officeStatus[last.state]}</small>
+                <ChatStateIcon status={officeStatus[last.state]} />
               </button></li>;
             })}</ul> : <p>아직 맡긴 일이 없어요</p>}
           </section>;
@@ -87,7 +88,7 @@ export function SectionWorkspace({ hidden, overlay }: { hidden: boolean; overlay
         {thread.runs.map(run => <article key={run.id}>
           <ConversationUser at={run.at} files={run.files}>{run.request}</ConversationUser>
           {run.answer && <ConversationAnswer text={run.answer} streaming={run.state === 'running'} />}
-          <p className="section-workspace-state">{officeStatus[run.state]}{safeOfficeNote(run.state, run.note) ? ' · ' + safeOfficeNote(run.state, run.note) : ''}</p>
+          <p className="section-workspace-state"><ChatStateIcon status={officeStatus[run.state]} /> {safeOfficeNote(run.state, run.note)}</p>
         </article>)}
       </div> : <p className="section-workspace-intro">예: 덱코랜드 화면 수정해 줘.<br />덱코 결제 문구 검토해 줘.<br />또르 설정 정리해 줘.</p>}
       <form className="section-workspace-compose" onSubmit={e => { e.preventDefault(); void send(); }}>
@@ -102,7 +103,7 @@ export function SectionWorkspace({ hidden, overlay }: { hidden: boolean; overlay
       </form>
     </section>
     {project && active && <section className="section-workspace-stage" aria-label={project.name + ' 실시간 작업 화면'}>
-      <header><div><h2>{project.name} 작업 화면</h2><span role="status">{officeStatus[active.state]}</span></div>
+      <header><div><h2>{project.name} 작업 화면</h2><span role="status"><ChatStateIcon status={officeStatus[active.state]} /></span></div>
         {canStop && <button type="button" disabled={active.note === '중지 중…'} onClick={() => stopOffice(active.id)}>이 작업 중지</button>}
         {canResume && <button type="button" onClick={() => void resumeOffice(active.id)}>이 작업 다시 시도</button>}
       </header>

@@ -164,11 +164,6 @@
   padding: 2px 0; color: var(--text);
 }
 .office-space-tag b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 640; font-size: 13px; }
-.office-task-state { display: flex; align-items: center; color: var(--dim); font-size: 12px; white-space: nowrap; gap: 5px; }
-.office-task[data-state="running"] .office-task-state { color: var(--ok); }
-.office-task:is([data-state="review"], [data-state="interrupted"]) .office-task-state { color: var(--review-ink); }
-.office-task[data-state="error"] .office-task-state { color: var(--err); }
-.office-task-state i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .office-task-actions { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; flex: none; }
 .office-task-action { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; min-height: 32px; border: 0; border-radius: 8px; background: none; color: var(--accent); font-size: 12px; font-weight: 620; white-space: nowrap; }
 .office-task-action:is(:hover,[aria-pressed="true"],[aria-expanded="true"]) { background: var(--accent-wash); color: var(--accent); }
@@ -218,7 +213,6 @@
   .office-compose { --compose-inset: 10px; padding-bottom: 10px; }
   .office-user { max-width: 96%; }
   .office-task-row { gap: 5px; }
-  .office-task-state { font-size: 11px; white-space: nowrap; }
   .office-space-tag { max-width: 44%; }
   .office-task-action { padding-inline: 4px; }
   .office-task-action svg { width: 12px; height: 12px; }
