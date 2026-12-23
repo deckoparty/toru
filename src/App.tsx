@@ -35,10 +35,11 @@ import { inTauri, openPath } from './lib/bridge';
 import './officeShell.css';
 
 function useNarrow(query: string) {
-  const [media] = useState(() => window.matchMedia(query));
+  const media = useMemo(() => window.matchMedia(query), [query]);
   const [matches, setMatches] = useState(media.matches);
   useEffect(() => {
     const update = () => setMatches(media.matches);
+    update();
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, [media]);
@@ -168,12 +169,12 @@ export default function App() {
   const dropStageToggle = useRef<HTMLButtonElement>(null);
   const dropStageReturn = useRef<HTMLButtonElement>(null);
   const compact = useNarrow('(width < 1120px)');
-  const stageNarrow = useNarrow('(max-width: 855px)');
-  const stageRoomy = useNarrow('(min-width: 960px)');
   const wideDrop = useNarrow(`(width >= ${DROP_NAV_DOCK_WIDTH}px)`);
   const prevWideDrop = useRef(wideDrop);
   const side = sidePanelPresentation(wideDrop, panelDock, panelOverlay);
   const sidePinned = side.placement === 'dock' && side.panel !== null;
+  const stageNarrow = useNarrow(sidePinned ? '(max-width: 1133px)' : '(max-width: 855px)');
+  const stageRoomy = useNarrow(sidePinned ? '(min-width: 1238px)' : '(min-width: 960px)');
   const sideDrawer = side.placement === 'overlay' && side.panel !== null;
   const dropsOpen = side.panel === 'drops';
   const panelButton = (id: SidePanelId) => id === 'drops' ? dropToggle.current
@@ -382,19 +383,21 @@ export default function App() {
     }}>
       <SpaceBrandRuntime />
       <DropNavigator open={dropsOpen} blocked={!!modal} placement={side.placement}
-        projects={data.projects} turns={data.office ?? NO_TURNS} running={running} current={inWork ? project.id : null}
+        projects={data.projects} turns={data.office ?? NO_TURNS} running={running} current={!page && inWork ? project.id : null}
+        profile={preferences.persona} home={!page && view === 'home'}
         searchRef={dropSearch} focusRequest={dropFocusRequest} onNew={() => startNew()}
-        onClose={() => closePanel('drops')} onManage={() => { setPanelOverlay(null); goLibrary(); }} manage={view !== 'library'}
+        onClose={() => closePanel('drops')} onManage={() => { setPanelOverlay(null); setPage(undefined); goLibrary(); }} manage={!!page || view !== 'library'}
         onChoose={id => {
           setPanelOverlay(null);
           setPage(undefined);
-          openSession(id);
+          if (id === null) goHome(); else openSession(id);
           if (sideDrawer) requestAnimationFrame(() => document.querySelector<HTMLElement>('.tb-title h1')?.focus({ preventScroll: true }));
         }} />
       <AlertCenter open={side.panel === 'alerts'} blocked={!!modal} placement={side.placement} rows={notices} projects={data.projects}
         onClose={() => closePanel('alerts')} onMark={markNotice} onMarkAll={markAllNoticesRead} onClearRead={clearReadNotices}
         onOpen={row => {
           if (!row.todo && !row.read) markNotice(row.id, 'read');
+          setPage(undefined);
           if (row.project) openSession(row.project); else goHome();
           if (sideDrawer) setPanelOverlay(null);
         }} />
