@@ -45,7 +45,7 @@ pi는 [공식 RPC](https://github.com/earendil-works/pi/blob/main/packages/codin
 
 ### 개발용 Google 설정
 
-Google Cloud 프로젝트에서 Gmail API를 활성화하고 OAuth 동의 화면과 테스트 사용자를 설정한 뒤 **데스크톱 앱** 유형의 클라이언트를 만드세요. Google에서 내려받은 데스크톱 클라이언트 JSON을 앱 설정 폴더의 `oauth/google-desktop.json`에 본인만 읽을 수 있도록 저장합니다(macOS: `~/Library/Application Support/com.chaering.claudeoffice/`, Windows: `%APPDATA%\\com.chaering.claudeoffice\\`). 이 파일에는 앱 등록 정보만 들어가고 메일 계정 토큰은 저장하지 않습니다. 네이티브 앱 실행 환경에 `TORU_GOOGLE_CLIENT_ID`와 `TORU_GOOGLE_CLIENT_SECRET`을 함께 지정하면 로컬 파일보다 우선합니다. 둘 중 하나만 지정하면 연결하지 않습니다. 프런트엔드 환경 변수, 저장소, 대화 기록에 설정값을 넣지 마세요. 실행 환경 변수, 로컬 설정 파일, 빌드에 포함된 등록 정보 순서로 사용합니다. 잘못된 로컬 설정은 무시하지 않고 오류를 표시합니다. 배포 설정은 [Windows 릴리스](windows-release.md)를 참고하세요. `npm run dev`만으로는 인증할 수 없습니다.
+Google Cloud 프로젝트에서 Gmail API를 활성화하고 OAuth 동의 화면과 테스트 사용자를 설정한 뒤 **데스크톱 앱** 유형의 클라이언트를 만드세요. Google에서 내려받은 데스크톱 클라이언트 JSON을 앱 설정 폴더의 `oauth/google-desktop.json`에 본인만 읽을 수 있도록 저장합니다(macOS: `~/Library/Application Support/party.decko.toru/`, Windows: `%APPDATA%\\party.decko.toru\\`). 이 파일에는 앱 등록 정보만 들어가고 메일 계정 토큰은 저장하지 않습니다. 네이티브 앱 실행 환경에 `TORU_GOOGLE_CLIENT_ID`와 `TORU_GOOGLE_CLIENT_SECRET`을 함께 지정하면 로컬 파일보다 우선합니다. 둘 중 하나만 지정하면 연결하지 않습니다. 프런트엔드 환경 변수, 저장소, 대화 기록에 설정값을 넣지 마세요. 실행 환경 변수, 로컬 설정 파일, 빌드에 포함된 등록 정보 순서로 사용합니다. 잘못된 로컬 설정은 무시하지 않고 오류를 표시합니다. 배포 설정은 [Windows 릴리스](windows-release.md)를 참고하세요. `npm run dev`만으로는 인증할 수 없습니다.
 
 Rust에서 임시 `127.0.0.1` 포트로 리디렉션을 받고 요청별 state와 PKCE(S256)를 검증합니다. 받은 메일 조회와 읽음 변경에 [제한 권한 `gmail.modify`](https://developers.google.com/workspace/gmail/api/auth/scopes)를 사용합니다. 이 권한은 발송 등도 허용하지만 앱에는 발송·삭제 동작이 없습니다. 공개 배포 전 Google 제한 권한 검증 및 외부 AI 전송에 대한 데이터 정책 검토가 필요합니다.
 
@@ -64,7 +64,7 @@ Rust에서 임시 `127.0.0.1` 포트로 리디렉션을 받고 요청별 state�
 ## 화면
 
 - **내 에이전트** : 처음에는 이름이 또르인 물방울형으로 시작한다. 이름과 [덱코랜드의 공식 여섯 캐릭터](deckoland-portraits.md)를 고를 수 있고 게임 기본색이나 개별 염색을 적용할 수 있다. 첫 화면과 대화 머리글에는 같은 에이전트가 나타난다. 움직임과 마우스 반응은 끌 수 있고, 기기의 동작 줄이기를 우선한다. 응답 중 입력창을 따라 도는 선에도 선택한 캐릭터 색이 연결된다. 앱 아이콘과 웹 탭 아이콘은 에이전트 설정을 바꿔도 기존 또르 물방울 아이콘을 유지한다.
-- **기존 설치에서 이어가기** : 앱 표시명은 또르(Toru)이며 작업 단위는 방울(Drop)이다. 기존 NSIS 설치 및 업데이트 식별에 쓰이는 `productName`, 번들 ID와 저장 경로 `Documents/ClaudeOffice`는 유지한다. 신규 빌드의 기본 아이콘은 초기 에이전트 모습이다.
+- **기존 설치에서 이어가기** : 앱 묶음 이름은 또르(Toru)다. macOS `Toru.app`, Windows `toru.exe`와 설치 파일 `Toru_<버전>_x64-setup.exe`, 번들 ID `party.decko.toru`. 처음 실행할 때 저장 폴더 `문서/ClaudeOffice`를 `문서/Toru`로 옮긴다. `문서/Toru`가 이미 있으면 옛 폴더를 건드리지 않고, 옮기지 못하면 옛 폴더를 그대로 쓴다. Google 데스크톱 OAuth 파일은 옛 설정 폴더 `com.chaering.claudeoffice`에서 복사한다. 기본 모델·내 에이전트·테마 같은 기기 설정은 웹뷰 프로필에 남으므로 한 번 다시 고른다. Windows에서는 이름이 바뀐 설치 파일이 옛 `ClaudeOffice` 설치를 갱신하지 못하므로 먼저 제거한 뒤 설치한다. 신규 빌드의 기본 아이콘은 초기 에이전트 모습이다.
 
 - **방울 아이콘** : 새 방울을 만들 때 이름에서 작은 SVG 무늬를 정해 저장한다. 모든 프로젝트 무늬는 둥근 비눗방울 안에 들어가며, 이름을 바꾸거나 다시 열어도 같은 무늬를 보여 준다.
 - **작업 화면** : 코드의 수정된 줄, 저장한 이미지와 문서, PPTX 슬라이드, 웹 화면을 자동으로 보여 준다. 단순 읽기나 테스트가 실행돼도 보던 결과를 유지한다. 파일은 저장된 뒤에 반영된다.
@@ -108,7 +108,7 @@ src-tauri/src/browser.rs 웹뷰 생성 · 닫기 · 절전, browser/windows.rs �
 src-tauri/src/lib.rs     claude 실행 · 취소 · 파일 목록/읽기 · 저장 (파일/프로세스는 이 명령들로만)
 ```
 
-- 데이터: `문서\ClaudeOffice\office.json`, 새 세션의 파일: `문서\ClaudeOffice\projects\<제목>\`, 연결한 폴더는 그 자리에서 쓴다.
+- 데이터: `문서\Toru\office.json`, 새 세션의 파일: `문서\Toru\projects\<제목>\`, 연결한 폴더는 그 자리에서 쓴다.
 - Claude 는 `--safe-mode --setting-sources ""` 로 돌아 사용자의 CLAUDE.md · 훅 · MCP 에 영향받지 않고, 세션 폴더에서만 일한다.
 
 ## 기여하기

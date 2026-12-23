@@ -13,14 +13,14 @@ function oneFile(dir, suffix) {
 if (process.platform !== 'win32' || process.env.GITHUB_ACTIONS !== 'true' || process.env.RUNNER_ENVIRONMENT !== 'github-hosted') {
   throw new Error('This check requires a disposable hosted Windows runner');
 }
-if (fs.existsSync(path.join(process.env.APPDATA, 'com.chaering.claudeoffice', 'oauth', 'google-desktop.json'))) {
+if (fs.existsSync(path.join(process.env.APPDATA, 'party.decko.toru', 'oauth', 'google-desktop.json'))) {
   throw new Error('Expected a fresh app profile');
 }
 const dir = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP, 'toru-mail-'));
 const install = path.join(dir, 'app');
 const installer = oneFile('src-tauri/target/release/bundle/nsis', 'x64-setup.exe');
 execFileSync(installer, ['/S', '/D=' + install], { stdio: 'ignore', timeout: 180000, windowsVerbatimArguments: true });
-const exe = oneFile(install, 'claude-office.exe');
+const exe = oneFile(install, 'toru.exe');
 const env = { ...process.env, WEBVIEW2_USER_DATA_FOLDER: path.join(dir, 'webview'),
   WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--force-renderer-accessibility' };
 delete env.TORU_GOOGLE_CLIENT_ID;

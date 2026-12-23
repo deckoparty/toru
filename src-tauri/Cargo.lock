@@ -360,32 +360,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "claude-office"
-version = "0.2.3"
-dependencies = [
- "base64 0.22.1",
- "futures-util",
- "getrandom 0.4.3",
- "imap",
- "mail-parser",
- "native-tls",
- "objc2",
- "objc2-app-kit",
- "objc2-foundation",
- "reqwest",
- "serde",
- "serde_json",
- "sha2",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tokio",
- "uuid",
- "webview2-com",
- "windows-core",
-]
-
-[[package]]
 name = "combine"
 version = "4.6.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3863,6 +3837,32 @@ name = "toml_writer"
 version = "1.2.0+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
+
+[[package]]
+name = "toru"
+version = "0.2.3"
+dependencies = [
+ "base64 0.22.1",
+ "futures-util",
+ "getrandom 0.4.3",
+ "imap",
+ "mail-parser",
+ "native-tls",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tokio",
+ "uuid",
+ "webview2-com",
+ "windows-core",
+]
 
 [[package]]
 name = "tower"
