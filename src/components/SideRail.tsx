@@ -16,13 +16,15 @@ interface Props {
   onSettings: () => void;
 }
 
-/** 가장 왼쪽 활동 막대: 방울·알림 패널, 페이지(도구), 맨 아래 설정. 빈 머리글 없이 첫 아이콘부터 시작한다. */
+/** 가장 왼쪽 활동 막대: 탐색·알림 패널, 페이지(도구), 맨 아래 설정. 빈 머리글 없이 첫 아이콘부터 시작한다. */
 export function SideRail({ panel, placement, unread, dropsRef, onPanel, page, onPage, onSettings }: Props) {
   const popup = placement === 'overlay';
   return <nav className="side-rail" aria-label="또르 메뉴">
-    <button ref={dropsRef} type="button" className="activity-item" title="방울" aria-label="방울"
+    <button ref={dropsRef} type="button" className="activity-item" title="탐색" aria-label="탐색"
       aria-expanded={panel === 'drops'} aria-controls="drop-navigator" aria-haspopup={popup ? 'dialog' : undefined}
-      aria-keyshortcuts="Meta+k Control+k" onClick={() => onPanel('drops')}><ToolbarIcon name="drop" /></button>
+      aria-keyshortcuts="Meta+k Control+k" onClick={() => onPanel('drops')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+        <path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" />
+      </svg></button>
     <button type="button" className="activity-item" title="알림" aria-label="알림" aria-expanded={panel === 'alerts'}
       aria-controls="alert-center" aria-haspopup={popup ? 'dialog' : undefined} onClick={() => onPanel('alerts')}>
       <BellIcon />{unread > 0 && <span className="activity-dot" aria-hidden="true" />}

@@ -1,47 +1,53 @@
-/* 방울 패널 내부. 틀(붙음·서랍·머리글)은 SidePane.css */
-.shell .side-pane .new-drop-action { flex-direction: row-reverse; min-height: 31px; font-size: 13px; white-space: nowrap; gap: 3px; padding-inline: 5px; }
-.side-pane[data-placement=dock] > header .new-drop-action { margin-inline-start: auto; }
-.side-pane[data-placement=dock] > header .side-pane-close { margin-inline-start: 0; }
-.side-pane .new-drop-mark { width: 21px; height: 21px; }
+.drop-navigator > header { padding: 6px 5px 4px 9px; }
 .drop-nav-search {
-  display: flex; align-items: center; gap: 6px; padding-inline: 8px; margin: 0 7px 2px;
-  min-height: 30px; border-radius: 6px; background: var(--bg); color: var(--dim); flex: none;
-  border: 1px solid var(--hair);
+  flex: 1; display: flex; align-items: center; gap: 6px; padding: 0 8px;
+  min-width: 0; min-height: 32px; border-radius: 6px; background: var(--user); color: var(--dim);
+  border: 1px solid transparent;
 }
 .drop-nav-search:focus-within { border-color: var(--accent); }
 .drop-nav-search svg { width: 14px; height: 14px; flex: none; }
-.drop-nav-search input {
-  padding: 4px 0; width: 100%; min-width: 0; border: 0; background: transparent; color: var(--text); font-size: 13px;
-}
+.drop-nav-search input { padding: 4px 0; width: 100%; min-width: 0; border: 0; background: transparent; color: var(--text); font-size: 13px; }
 .drop-nav-search input:focus-visible { outline: 0; }
 .drop-nav-search input::placeholder { color: var(--dim); }
-.drop-nav-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 4px 4px; }
-.drop-nav-scroll h3 { margin: 6px 0 2px; padding-inline: 6px; color: var(--dim); font-size: 12px; font-weight: 600; }
-.drop-nav-scroll section + section { margin-top: 3px; }
+.drop-navigator > section { display: flex; flex-direction: column; padding: 4px 6px 9px; }
+.drop-navigator > section + section { border-top: 1px solid var(--hair); }
+.drop-navigator h3 {
+  display: flex; align-items: center; gap: 2px; min-height: 32px; margin: 0; padding: 0 3px 0 9px;
+  color: var(--dim); font-size: 12px; font-weight: 620;
+}
+.drop-navigator h3 button {
+  display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: none;
+  border-radius: 5px; background: transparent; color: inherit;
+}
+.drop-navigator h3 button:first-child { margin-left: auto; }
+.drop-navigator h3 button:hover { color: var(--text); background: var(--user); }
+.drop-navigator h3 svg, .nav-chat svg { width: 16px; height: 16px; }
+.nav-projects { flex: 1.25 1 0; min-height: 0; }
+.nav-chats { flex: 1 1 0; min-height: 0; }
+.drop-nav-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .drop-nav-scroll p { margin: 9px 7px; color: var(--dim); font-size: 13px; }
 .drop-nav-scroll ul { margin: 0; padding: 0; list-style: none; }
 .drop-nav-row {
-  display: grid; grid-template-columns: 23px minmax(0,1fr) auto; gap: 5px; align-items: center; width: 100%; min-height: 31px;
-  border: none; border-radius: 8px; color: var(--text); background: transparent; padding: 2px 5px; text-align: start;
+  display: grid; grid-template-columns: 23px minmax(0,1fr) auto; gap: 5px; align-items: center; width: 100%; min-height: 36px;
+  border: none; border-radius: 6px; color: var(--text); background: transparent; padding: 2px 7px; text-align: start;
 }
-.drop-nav-row svg { flex: none; }
 .drop-nav-row:hover, .drop-nav-row[aria-current=true] { background: var(--user); }
-.drop-nav-row[aria-current=true] { box-shadow: inset 0 0 0 1px var(--hair-2); }
-.drop-nav-name { overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 540; }
+.drop-nav-name, .nav-copy > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drop-nav-name { font-size: 13px; font-weight: 540; }
 .drop-nav-row[aria-current=true] .drop-nav-name { font-weight: 670; }
 .drop-nav-row :is(time,small) { font-variant-numeric: tabular-nums; font-size: 11px; line-height: 1.1; color: var(--dim); }
 .drop-nav-row small[data-mood=running] { color: var(--accent); font-weight: 650; }
 .drop-nav-row small[data-mood=attention] { color: #8a541e; font-weight: 640; }
 :root[data-theme=dark] .drop-nav-row small[data-mood=attention] { color: #efb87b; }
-.drop-navigator footer { flex: none; border-top: 1px solid var(--hair); padding: 2px 4px; }
-.drop-nav-manage {
-  display: flex; align-items: center; justify-content: space-between; gap: 5px; border: 0; border-radius: 8px;
-  min-height: 30px; width: 100%; padding: 2px 6px; color: var(--dim); background: transparent; text-align: start; font-size: 12px;
-}
-.drop-nav-manage:hover { background: var(--user); color: var(--text); }
-.drop-nav-manage svg { width: 13px; height: 13px; }
+.drop-nav-row.nav-agent { grid-template-columns: 38px minmax(0,1fr) auto; padding: 6px 8px 6px 0; }
+.nav-copy { min-width: 0; display: grid; gap: 2px; }
+.nav-copy strong { font-size: 13px; font-weight: 600; }
+.nav-copy span { color: var(--dim); font-size: 12px; }
+.drop-nav-row.nav-chat { min-height: 50px; }
+.nav-chat svg { color: var(--dim); }
+.nav-chat time, .nav-agent time { align-self: start; margin-top: 4px; }
 @media (pointer: coarse) {
-  .shell .side-pane :is(.drop-nav-row,.drop-nav-search,.drop-nav-manage,.new-drop-action) { min-height: 44px; }
+  .shell .side-pane :is(.drop-nav-row,.drop-nav-search,h3 button) { min-height: 44px; }
   .drop-nav-search input { font-size: 16px; }
 }
 @media (width < 760px) { .drop-nav-search input { font-size: 16px; } }

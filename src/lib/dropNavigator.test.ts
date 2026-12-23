@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../types';
-import { sidePanelPresentation, listDropRows } from './dropNavigator';
+import { listConversations, sidePanelPresentation, listDropRows } from './dropNavigator';
 import type { OfficeRun, OfficeTurn } from './officeRuns';
 
 const drop = (id: string, name: string, at = '2026-12-17T01:44:00Z'): Project => ({
@@ -13,6 +13,14 @@ const run = (id: string, project: string | null, state: OfficeRun['state']): Off
 const turn = (...runs: OfficeRun[]): OfficeTurn => ({ id: runs[0].id, text: '', at: runs[0].at, runs });
 
 describe('Drop navigator', () => {
+  it('lists only live chat destinations, ordered by message time, searchable by preview', () => {
+    const a = drop('a', '자료'), b = drop('b', '빈 방울');
+    a.messages = [{ id: '1', role: 'user', text: '산책 준비', at: '2026-12-16T00:00:00Z' }];
+    const turns = [{ id: 't', at: '2026-12-17T00:00:00Z', text: '일정', runs: [] }];
+    expect(listConversations([a,b], turns, [], '').map(c => c.id)).toEqual([null, 'a']);
+    expect(listConversations([a,b], turns, [], '산책'.normalize('NFD')).map(c => c.id)).toEqual(['a']);
+    expect(listConversations([b], [], ['b'], '')[0].id).toBe('b');
+  });
   it('keeps the explicit dock preference separate from the transient narrow drawer', () => {
     expect(sidePanelPresentation(true, 'drops', null)).toEqual({ panel: 'drops', placement: 'dock' });
     expect(sidePanelPresentation(false, 'drops', null)).toEqual({ panel: null, placement: 'overlay' });

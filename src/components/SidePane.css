@@ -1,18 +1,15 @@
 /* 사이드 패널 공유 틀: 넓은 창에서는 활동 막대 옆 셸 열로 붙고, 좁은 창에서는 잠시 열리는 서랍이다. */
 .shell {
   --rail-width: 40px;
-  --panel-width: 236px;
-  --drop-nav-top: 58px;
+  --panel-width: clamp(218px, 23vw, 278px);
 }
 .side-pane { display: none; flex-direction: column; min-width: 0; min-height: 0; width: var(--panel-width); color: var(--text); }
 .side-pane[data-placement=dock] { grid-column: 2; grid-row: 1 / -1; background: var(--side); box-shadow: inset -1px 0 0 var(--hair); }
 .side-pane[data-placement=dock][data-open] { display: flex; }
 .side-pane[data-placement=overlay] {
   display: flex; position: fixed; z-index: 27;
-  inset-block-start: var(--drop-nav-top); inset-inline-start: calc(var(--rail-width) + 8px);
-  width: min(236px, calc(100% - var(--rail-width) - 24px));
-  max-height: calc(100dvh - var(--drop-nav-top) - 8px);
-  border: 1px solid var(--hair-2); border-radius: 17px; background: var(--raise); overflow: hidden;
+  inset: 0 auto 0 var(--rail-width);
+  border-right: 1px solid var(--hair); background: var(--side); overflow: hidden;
   visibility: hidden; opacity: 0; pointer-events: none; transform: translateX(-7px);
   transition: opacity 155ms ease-out, visibility 0s linear 155ms, transform 155ms ease-out;
 }
@@ -23,8 +20,7 @@
 /* 머리글: 붙은 패널은 제목 줄과 같은 높이로 맞추고 빈 곳을 끌면 창이 움직인다. */
 .side-pane > header { flex: none; display: flex; align-items: center; gap: 3px; min-height: var(--titlebar-height); padding: 0 6px 0 14px; }
 .side-pane-title { margin: 0; font-size: 13px; font-weight: 660; letter-spacing: -.01em; color: var(--text); white-space: nowrap; }
-.side-pane[data-placement=overlay] > header { min-height: 0; padding: 3px 4px 2px 6px; }
-.side-pane[data-placement=overlay] .side-pane-title { display: none; }
+
 .side-pane-close {
   width: 30px; height: 30px; border: none; padding: 0; flex: none; margin-inline-start: auto;
   background: transparent; color: var(--dim); display: grid; place-items: center; border-radius: 7px;
@@ -37,5 +33,5 @@
 }
 .side-pane-backdrop[data-open] { visibility: visible; opacity: 1; pointer-events: auto; transition-delay: 0s; }
 @media (pointer: coarse) { .side-pane-close { width: 44px; min-height: 44px; } }
-@media (width < 760px) { .shell { --drop-nav-top: 53px; } }
+
 @media (prefers-reduced-motion: reduce) { .side-pane, .side-pane-backdrop { transform: none !important; transition: none; } }

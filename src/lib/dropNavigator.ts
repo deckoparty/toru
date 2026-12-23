@@ -2,7 +2,7 @@ import { officeStatus, type OfficeTurn } from './officeRuns';
 import type { Project } from '../types';
 
 /** 방울과 알림이 같은 자리(활동 막대 옆 열 또는 좁은 창의 서랍)를 나눠 쓴다. */
-export const DROP_NAV_DOCK_WIDTH = 1232;
+export const DROP_NAV_DOCK_WIDTH = 600;
 export type SidePanelPlacement = 'dock' | 'overlay';
 export type DropNavPlacement = SidePanelPlacement;
 export type SidePanelId = 'drops' | 'alerts';
@@ -31,6 +31,21 @@ type EntryMood = 'running' | 'waiting' | 'attention' | 'quiet';
 type DropEntry = { project: Project; mood: EntryMood; status: string };
 const quiet: Omit<DropEntry, 'project'> = { mood: 'quiet', status: '' };
 const form = (s: string) => s.trim().normalize('NFC').toLocaleLowerCase();
+/** Only current chats: archived sessions and work delegated from the main chat are not separate rooms. */
+export function listConversations(projects: Project[], turns: OfficeTurn[], running: string[], query: string) {
+  const term = form(query);
+  const rows: { id: string | null; name: string; preview: string; at: string }[] = [];
+  const main = turns.at(-1);
+  if (main) rows.push({ id: null, name: '메인 대화', preview: main.text, at: main.at });
+  for (const project of projects) {
+    const last = project.messages.at(-1);
+    if (!last && !running.includes(project.id)) continue;
+    rows.push({ id: project.id, name: project.name, preview: last?.text || (last ? '첨부 파일' : '답변 중'), at: last?.at ?? project.updatedAt });
+  }
+  return rows.filter(row => !term || form(row.name).includes(term) || form(row.preview).includes(term))
+    .sort((a, b) => b.at.localeCompare(a.at));
+}
+
 export function listDropRows(projects: Project[], turns: OfficeTurn[], direct: string[], query: string) {
   const status = new Map<string, Omit<DropEntry, 'project'>>();
   for (const turn of turns) for (const run of turn.runs) {

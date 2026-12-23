@@ -1,10 +1,11 @@
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { OfficeTurn } from '../lib/officeRuns';
 import type { Project } from '../types';
-import { listDropRows, type DropNavPlacement } from '../lib/dropNavigator';
-import { NewDropAction } from './NewDropAction';
+import { listConversations, listDropRows, type DropNavPlacement } from '../lib/dropNavigator';
+import { agentName, type AgentProfile } from '../lib/persona';
+import { PersonalAgent } from './PersonalAgent';
 import { ProjectMark } from './ProjectMark';
-import { BackIcon, ChevronIcon, CloseIcon, SearchIcon } from './Icons';
+import { BackIcon, ChevronIcon, MessageIcon, PlusIcon, CloseIcon, SearchIcon } from './Icons';
 import { shortWhen } from '../lib/when';
 import './SidePane.css';
 import './DropNavigator.css';
@@ -19,7 +20,9 @@ interface Props {
   current: string | null;
   searchRef: RefObject<HTMLInputElement | null>;
   focusRequest: number;
-  onChoose: (id: string) => void;
+  profile: AgentProfile;
+  home: boolean;
+  onChoose: (id: string | null) => void;
   onNew: () => void;
   onClose: () => void;
   onManage: () => void;
@@ -47,14 +50,16 @@ function restoreScroll(el: HTMLDivElement, anchor: ScrollAnchor) {
     ? el.scrollTop + row.getBoundingClientRect().top - el.getBoundingClientRect().top - anchor.gap
     : anchor.top;
 }
-export function DropNavigator({ open, blocked, placement, projects, turns, running, current, searchRef, focusRequest, onChoose, onNew, onClose, onManage, manage = true }: Props) {
+export function DropNavigator({ profile, home, open, blocked, placement, projects, turns, running, current, searchRef, focusRequest, onChoose, onNew, onClose, onManage, manage = true }: Props) {
   const [query, setQuery] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
   const scrollAnchor = useRef<ScrollAnchor>({ gap: 0, top: 0 });
   const lastFocusRequest = useRef(0);
   const entries = useMemo(() => listDropRows(projects, turns, running, query), [projects, turns, running, query]);
-  const active = entries.filter(entry => entry.mood !== 'quiet');
-  const recent = entries.filter(entry => entry.mood === 'quiet');
+  const chats = useMemo(() => listConversations(projects, turns, running, query), [projects, turns, running, query]);
+  const name = agentName(profile);
+  const showAgent = name.normalize().toLowerCase().includes(query.trim().normalize().toLowerCase());
+  const latest = turns.at(-1);
   const isOverlay = placement === 'overlay';
   const isActive = open && !blocked;
   useLayoutEffect(() => {
@@ -79,7 +84,7 @@ export function DropNavigator({ open, blocked, placement, projects, turns, runni
     <div className="side-pane-backdrop" data-open={isActive && isOverlay || undefined} aria-hidden="true" onClick={onClose} />
     <aside className="side-pane drop-navigator" id="drop-navigator" data-placement={placement} data-open={open || undefined}
       role={isOverlay ? 'dialog' : undefined} aria-modal={isOverlay && isActive || undefined}
-      aria-label="방울" aria-hidden={!isActive || undefined} inert={!isActive || undefined}
+      aria-label="탐색" aria-hidden={!isActive || undefined} inert={!isActive || undefined}
       onKeyDown={e => {
         if (e.defaultPrevented || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); return; }
@@ -92,33 +97,51 @@ export function DropNavigator({ open, blocked, placement, projects, turns, runni
         }
       }}>
       <header data-tauri-drag-region>
-        <h2 className="side-pane-title" data-tauri-drag-region>방울</h2>
-        <NewDropAction onClick={onNew} />
-        <button type="button" className="side-pane-close" aria-label={isOverlay ? '방울 패널 닫기' : '방울 패널 접기'}
-          title={isOverlay ? '방울 패널 닫기' : '방울 패널 접기'} onClick={onClose}>{isOverlay ? <CloseIcon /> : <BackIcon />}</button>
+        <label className="drop-nav-search">
+          <SearchIcon />
+          <input ref={searchRef} type="search" aria-label="에이전트, 방울, 대화 검색" placeholder="검색" value={query}
+            onChange={e => { scrollAnchor.current = { gap: 0, top: 0 }; if (scroller.current) scroller.current.scrollTop = 0; setQuery(e.target.value); }}
+            onKeyDown={e => {
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229 || !query.trim()) return;
+              const first = entries[0]?.project.id ?? chats[0]?.id;
+              if (first !== undefined || showAgent) { e.preventDefault(); onChoose(first ?? null); }
+            }} />
+        </label>
+        <button type="button" className="side-pane-close" aria-label="탐색 접기" title="탐색 접기" onClick={onClose}>
+          {isOverlay ? <CloseIcon /> : <BackIcon />}
+        </button>
       </header>
-      <label className="drop-nav-search">
-        <SearchIcon />
-        <input ref={searchRef} type="search" aria-label="방울 이름 검색" placeholder="방울 검색" value={query}
-          onChange={e => { scrollAnchor.current = { gap: 0, top: 0 }; if (scroller.current) scroller.current.scrollTop = 0; setQuery(e.target.value); }}
-          onKeyDown={e => {
-            if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229 || !query.trim()) return;
-            const first = active[0] ?? recent[0];
-            if (first) { e.preventDefault(); onChoose(first.project.id); }
-          }} />
-      </label>
-      <div className="drop-nav-scroll" ref={scroller} onScroll={e => {
-        if (open && e.currentTarget.clientHeight) scrollAnchor.current = rememberScroll(e.currentTarget);
-      }}>
-        {!entries.length && <p role="status">{query.trim() ? '일치하는 방울이 없어요.' : '아직 방울이 없어요.'}</p>}
-        {!!active.length && <section aria-labelledby="drop-nav-active">
-          <h3 id="drop-nav-active">진행 중</h3><ul>{render(active)}</ul>
-        </section>}
-        {!!recent.length && <section aria-labelledby="drop-nav-recent">
-          <h3 id="drop-nav-recent">{query.trim() ? '검색 결과' : '최근'}</h3><ul>{render(recent)}</ul>
-        </section>}
-      </div>
-      {manage && <footer><button type="button" className="drop-nav-manage" onClick={onManage}>모두 보기<ChevronIcon /></button></footer>}
+      {showAgent && <section aria-label="에이전트">
+        <h3>에이전트</h3>
+        <button type="button" className="drop-nav-row nav-agent" aria-current={(home && !latest) || undefined} onClick={() => onChoose(null)}>
+          <PersonalAgent profile={profile} size="inline" />
+          <span className="nav-copy"><strong>{name}</strong><span>{latest?.runs.some(run => run.state === 'running') ? '작업 중' : '메인 에이전트'}</span></span>
+          {latest && <time dateTime={latest.at}>{shortWhen(latest.at)}</time>}
+        </button>
+      </section>}
+      <section className="nav-projects" aria-label="방울">
+        <h3>방울
+          {manage && <button type="button" title="모두 보기" aria-label="모든 방울 보기" onClick={onManage}><ChevronIcon /></button>}
+          <button type="button" aria-label="새 방울" title="새 방울" aria-haspopup="dialog" onClick={onNew}><PlusIcon /></button>
+        </h3>
+        <div className="drop-nav-scroll" ref={scroller} onScroll={e => {
+          if (open && e.currentTarget.clientHeight) scrollAnchor.current = rememberScroll(e.currentTarget);
+        }}>
+          {entries.length ? <ul>{render(entries)}</ul> : <p role="status">{query.trim() ? '일치하는 방울이 없어요.' : '아직 방울이 없어요.'}</p>}
+        </div>
+      </section>
+      <section className="nav-chats" aria-label="대화">
+        <h3>대화</h3>
+        <div className="drop-nav-scroll">
+          {!chats.length && <p>{query.trim() ? '일치하는 대화가 없어요.' : '아직 대화가 없어요.'}</p>}
+          {chats.map(chat => <button key={chat.id ?? 'main-chat'} type="button" className="drop-nav-row nav-chat"
+            aria-current={(chat.id === null ? home : chat.id === current) || undefined} onClick={() => onChoose(chat.id)}>
+            <MessageIcon />
+            <span className="nav-copy"><strong>{chat.name}</strong><span>{chat.preview}</span></span>
+            <time dateTime={chat.at}>{shortWhen(chat.at)}</time>
+          </button>)}
+        </div>
+      </section>
     </aside>
   </>;
 }
