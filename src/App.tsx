@@ -481,7 +481,7 @@ export default function App() {
             </main>
             <Chat project={project} onEngineOverlay={setEngineOverlay} onEngineSettings={() => setSettings('engines')}
               onCompare={(target,trigger) => { setFreshDrop(null); setDropDesign({target,trigger}); }}
-              onPersona={() => setSettings('agent')} stageOpen={stageVisible} focusOnOpen={focusFreshChat && !modal && !page}
+              stageOpen={stageVisible} focusOnOpen={focusFreshChat && !modal && !page}
               stageToggleRef={dropStageToggle} onStageToggle={compareOpen ? closeDropDesign : stageOpen ? closeDropStage : openDropStage} />
           </div>
         ) : null}
