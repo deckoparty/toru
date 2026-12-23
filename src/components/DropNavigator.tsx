@@ -4,6 +4,7 @@ import type { Project } from '../types';
 import { listConversations, listDropRows, loadChatOrder, saveChatOrder, type ChatRow, type DropNavPlacement } from '../lib/dropNavigator';
 import { agentName, type AgentProfile } from '../lib/persona';
 import { PersonalAgent } from './PersonalAgent';
+import { ChatStateIcon } from './ChatStateIcon';
 import { ProjectMark } from './ProjectMark';
 import { BackIcon, ChevronIcon, MessageIcon, PlusIcon, CloseIcon, SearchIcon } from './Icons';
 import { shortWhen } from '../lib/when';
@@ -74,12 +75,12 @@ export function DropNavigator({ profile, home, target, open, blocked, placement,
     lastFocusRequest.current = focusRequest;
     searchRef.current?.focus({ preventScroll: true });
   }, [focusRequest, isActive, searchRef]);
-  const render = (batch: typeof entries) => batch.map(({project,mood,status}) => <li key={project.id}>
+  const render = (batch: typeof entries) => batch.map(({project,status}) => <li key={project.id}>
     <button type="button" className="drop-nav-row" aria-current={project.id === current || undefined}
       data-drop-id={project.id} title={project.name} onClick={() => onChoose(project.id)}>
       <ProjectMark space={project} size={23} />
       <span className="drop-nav-name">{project.name}</span>
-      {status ? <small className="drop-nav-status" data-mood={mood}>{status}</small>
+      {status ? <ChatStateIcon status={status} />
         : <time dateTime={project.updatedAt}>{shortWhen(project.updatedAt)}</time>}
     </button>
   </li>);
@@ -158,7 +159,7 @@ export function DropNavigator({ profile, home, target, open, blocked, placement,
               title={chat.name + ' · ' + chat.preview} onClick={() => chooseChat(chat)}>
               {chat.project ? <ProjectMark space={chat.project} size={18} /> : <MessageIcon />}
               <strong>{order === 'priority' ? chat.name : chat.preview}</strong>
-              <small data-mood={chat.mood}>{chat.status}</small>
+              <ChatStateIcon status={chat.status} />
               <span>{order === 'priority' ? chat.preview : chat.target ? '메인 대화' : '방울 대화'}</span>
               <time dateTime={chat.at}>{shortWhen(chat.at)}</time>
             </button>)}

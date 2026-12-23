@@ -2,6 +2,7 @@ import { mailIntent } from '../lib/mail';
 import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { OfficeRun, OfficeTurn } from '../lib/officeRuns';
+import { ChatStateIcon } from './ChatStateIcon';
 import { GENERAL_SCOPE, officeStatus } from '../lib/officeRuns';
 import { pickLiveRun, safeOfficeNote } from '../lib/workPulse';
 import type { Project } from '../types';
@@ -532,7 +533,7 @@ function OfficeTask({ run, space, picked, canPreview, menu, onMenu, onPreview, o
   const reviewPanel = useRef<HTMLDivElement>(null);
   const scoped = run.project !== null;
   const isStopping = run.note === '중지 중…';
-  const state = isStopping ? run.note : !scoped && run.state === 'running' ? '답변 중' : officeStatus[run.state];
+  const state = isStopping ? '중지 중…' : !scoped && run.state === 'running' ? '답변 중' : officeStatus[run.state];
   const pending = run.state === 'queued' || run.state === 'running';
   const directOnly = run.state==='error' && run.engineIssue && run.provider==='gemini' && !!run.project && canPreview;
   const canResume = !run.webSearch && !run.reviewOnly && !directOnly && (!scoped || canPreview) && ['interrupted', 'error', 'stopped'].includes(run.state);
@@ -553,7 +554,7 @@ function OfficeTask({ run, space, picked, canPreview, menu, onMenu, onPreview, o
       {space && <span className="office-space-tag" aria-label={`방울: ${run.title}`} title={run.title}>
         <ProjectMark space={space} size={16} /><b>{run.title}</b>
       </span>}
-      {!(run.state === 'done' && run.answer) && <span className="office-task-state">{run.state === 'running' && !isStopping && <i />}{state}</span>}
+      {!(run.state === 'done' && run.answer) && <ChatStateIcon status={state} />}
       <div className="office-task-actions">
         {needsReview ? <button ref={reviewButton} type="button" className="office-task-action" aria-expanded={review} onClick={toggleReview}>
           <ShieldIcon />{review ? '검토 닫기' : '검토하기'}

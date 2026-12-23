@@ -1,0 +1,7 @@
+.chat-state-icon { display: inline-grid; flex: none; vertical-align: middle; place-items: center; width: 18px; height: 18px; color: var(--dim); }
+.chat-state-icon svg { width: 16px; height: 16px; }
+.chat-state-icon[data-state=running] { color: var(--accent); }
+.chat-state-icon[data-state=done] { color: var(--ok); }
+.chat-state-icon[data-state=error] { color: var(--err); }
+.chat-state-icon:is([data-state=input],[data-state=route],[data-state=review],[data-state=interrupted]) { color: #8a541e; }
+:root[data-theme=dark] .chat-state-icon:is([data-state=input],[data-state=route],[data-state=review],[data-state=interrupted]) { color: #efb87b; }

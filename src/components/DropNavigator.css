@@ -35,10 +35,7 @@
 .drop-nav-name, .nav-chat > :is(strong,span), .nav-chats h4 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .drop-nav-name { font-size: 13px; font-weight: 540; }
 .drop-nav-row[aria-current=true] .drop-nav-name { font-weight: 670; }
-.drop-nav-row :is(time,small) { font-variant-numeric: tabular-nums; font-size: 11px; line-height: 1.1; color: var(--dim); }
-.drop-nav-row small[data-mood=running] { color: var(--accent); font-weight: 650; }
-.drop-nav-row small[data-mood=attention] { color: #8a541e; font-weight: 640; }
-:root[data-theme=dark] .drop-nav-row small[data-mood=attention] { color: #efb87b; }
+.drop-nav-row time { font-variant-numeric: tabular-nums; font-size: 11px; line-height: 1.1; color: var(--dim); }
 .drop-nav-row.nav-agent { flex: none; width: auto; margin: 0 6px 6px; grid-template-columns: 38px minmax(0,1fr); padding-left: 0; }
 .nav-agent .drop-nav-name { font-weight: 650; }
 .nav-chats select {

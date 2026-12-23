@@ -13,11 +13,8 @@
 .section-workspace-drop h3 { margin: 11px 0 4px; font-size: 13px; font-weight: 650; display: flex; align-items: center; gap: 6px; }
 .section-workspace-drop p, .section-workspace-list nav > p { color: var(--faint); margin: 3px 0; font-size: 12px; }
 .section-workspace-drop ul { display: grid; gap: 3px; list-style: none; margin: 0; padding: 0; }
-.section-thread-button { width: 100%; display: grid; gap: 1px; text-align: start; font-size: 12px; border-color: transparent; background: transparent; }
+.section-thread-button { width: 100%; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 6px; text-align: start; font-size: 12px; border-color: transparent; background: transparent; }
 .section-thread-button span { overflow: hidden; text-overflow: ellipsis; }
-.section-thread-button small { color: var(--dim); }
-.section-thread-button small[data-state="running"] { color: var(--accent); }
-.section-thread-button small[data-state="error"] { color: var(--err); }
 .section-workspace-new[aria-current], .section-thread-button[aria-current] { background: var(--accent-wash); border-color: var(--accent); color: var(--text); }
 .section-workspace-chat { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
 .section-workspace-chat > header, .section-workspace-stage > header { margin: 0; padding: 12px 18px; border-bottom: 1px solid var(--hair); }
