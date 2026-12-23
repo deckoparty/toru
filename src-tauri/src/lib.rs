@@ -629,7 +629,7 @@ async fn set_space_icon(webview: tauri::Webview, rgba: Vec<u8>, png: String) -> 
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .manage(BrowserManager::default())
         .plugin(tauri_plugin_dialog::init())
         .manage(Runs::default())
@@ -644,8 +644,10 @@ pub fn run() {
             browser_open, browser_show, browser_hide, browser_go, browser_action, browser_close, browser_idle, set_space_icon
         ])
         .build(tauri::generate_context!())
-        .expect("또르를 시작하지 못했어요")
-        .run(|app, event| match event {
+        .expect("또르를 시작하지 못했어요");
+    // Carry the pre-rename Google desktop client file over before anything reads it.
+    if let Ok(config) = app.path().app_config_dir() { copy_legacy_oauth(&config); }
+    app.run(|app, event| match event {
             // The main window is the app: closing it quits on every platform instead of leaving an empty Dock or tray entry.
             tauri::RunEvent::WindowEvent { label, event: tauri::WindowEvent::Destroyed, .. } if label == "main" => app.exit(0),
             tauri::RunEvent::Exit => {
