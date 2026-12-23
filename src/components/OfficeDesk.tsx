@@ -28,10 +28,10 @@ import './OfficeDesk.css';
 
 const withoutTurns: OfficeTurn[] = [];
 
-interface Props { workspaceHost?: HTMLElement | null; hidden: boolean; overlay: boolean; navigatorPinned?: boolean; onDrops: (source: HTMLElement) => void; onNew: () => void; onPersona: () => void; onEngines: () => void; onMail?: (intent: NonNullable<ReturnType<typeof mailIntent>>) => void }
+interface Props { jump?: { target?: string }; workspaceHost?: HTMLElement | null; hidden: boolean; overlay: boolean; navigatorPinned?: boolean; onDrops: (source: HTMLElement) => void; onNew: () => void; onPersona: () => void; onEngines: () => void; onMail?: (intent: NonNullable<ReturnType<typeof mailIntent>>) => void }
 interface StageFocus { project: string | null; browser?: true; task?: string; direct?: boolean; automatic?: boolean; returnTo?: HTMLElement }
 
-export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, onDrops, onNew, onPersona, onEngines, onMail }: Props) {
+export function OfficeDesk({ jump, workspaceHost, hidden, overlay, navigatorPinned, onDrops, onNew, onPersona, onEngines, onMail }: Props) {
   const data = useStore(s => s.data);
   const turns = data.office ?? withoutTurns;
   const projects = useStore(s => s.data.projects);
@@ -213,6 +213,31 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
     ro.observe(content.current);
     return () => ro.disconnect();
   }, [hidden, userFollowing, empty, stageVisible, pip]);
+  const lastJump = useRef(jump);
+  useLayoutEffect(() => {
+    if (!jump || jump === lastJump.current || hidden) return;
+    lastJump.current = jump;
+    setDesignView(undefined);
+    setStageList(null);
+    setExpanded(false);
+    setStage(undefined);
+    setUserFollowing(!jump.target);
+    const frame = requestAnimationFrame(() => {
+      const el = scroll.current;
+      if (!el || !el.clientHeight) return;
+      const target = jump.target && el.querySelector<HTMLElement>('[data-chat-target="' + CSS.escape(jump.target) + '"]');
+      if (target) {
+        target.scrollIntoView({ block: 'start' });
+        target.focus({ preventScroll: true });
+        setUserFollowing(atNewest(el));
+      } else {
+        el.scrollTop = el.scrollHeight;
+        setUserFollowing(true);
+        field.current?.focus({ preventScroll: true });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [jump, hidden]);
 
   const closeDesign = () => {
     const trigger = designView?.trigger;
@@ -421,7 +446,7 @@ export function OfficeDesk({ workspaceHost, hidden, overlay, navigatorPinned, on
           if (el.clientHeight) { syncConversationFade(el); setUserFollowing(atNewest(el)); }
         }}>
           <div ref={content} className="office-messages" role="log" aria-label="대화 기록" aria-live="polite" aria-relevant="additions">
-            {turns.map(turn => <article key={turn.id} className="office-turn">
+            {turns.map(turn => <article key={turn.id} className="office-turn" tabIndex={-1} data-chat-target={'turn:' + turn.id}>
               <ConversationUser at={turn.at} files={turn.runs.flatMap(run => run.files ?? [])}><TurnText turn={turn} spaces={byId} /></ConversationUser>
               {turn.summary && <p className="office-summary">{turn.summary}</p>}
               <ul className="office-tasks">{turn.runs.map(r => <OfficeTask key={r.id} run={r} space={identityOf(r, byId)}
@@ -523,7 +548,7 @@ function OfficeTask({ run, space, picked, canPreview, menu, onMenu, onPreview, o
   };
   const design = run.state === 'done' && canPreview ? readDesignComparison(run.design) : undefined;
   const showRow = scoped || run.state !== 'done' || !run.answer;
-  return <li className="office-task" data-state={run.state} data-scope={scoped ? 'space' : 'general'}>
+  return <li className="office-task" tabIndex={-1} data-chat-target={'run:' + run.id} data-state={run.state} data-scope={scoped ? 'space' : 'general'}>
     {showRow && <div className="office-task-row" data-picked={picked || undefined}>
       {space && <span className="office-space-tag" aria-label={`방울: ${run.title}`} title={run.title}>
         <ProjectMark space={space} size={16} /><b>{run.title}</b>

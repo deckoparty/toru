@@ -155,6 +155,8 @@
 .office-summary { white-space: pre-wrap; margin: 13px 0 4px; color: var(--office-quiet); }
 .office-tasks { list-style: none; margin: 13px 0 0; padding: 0; display: grid; gap: 13px; }
 .office-task { min-width: 0; }
+.office-scroll [data-chat-target] { scroll-margin-top: 14px; }
+.office-scroll [data-chat-target]:focus { outline: 1px solid var(--hair-2); outline-offset: 3px; }
 .office-task + .office-task { border-top: 1px solid var(--hair); padding-top: 8px; }
 .office-task-row { display: flex; align-items: center; min-height: 34px; padding: 0 1px; gap: 8px; border-radius: 8px; }
 .office-space-tag {

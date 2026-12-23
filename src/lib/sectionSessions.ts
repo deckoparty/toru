@@ -7,8 +7,8 @@ export interface SectionWorkThread { id: string; projectId: string; runs: Office
 
 /** Project IDs and the explicit receipt chain are the only links. Never copy
  * a parent turn's combined text, use a title as identity, or read another drop. */
-export function sectionWorkThreads(projects: readonly Project[], turns: readonly OfficeTurn[], sectionId: string) {
-  const ids = new Set(projects.filter(p => p.sectionId === sectionId).map(p => p.id));
+export function sectionWorkThreads(projects: readonly Project[], turns: readonly OfficeTurn[], sectionId?: string) {
+  const ids = new Set(projects.filter(p => sectionId === undefined || p.sectionId === sectionId).map(p => p.id));
   const threads: SectionWorkThread[] = [];
   const found = new Map<string, { thread: SectionWorkThread; run: OfficeRun }>();
   for (const turn of turns) for (const run of turn.runs) {

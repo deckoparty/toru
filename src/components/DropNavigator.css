@@ -22,7 +22,7 @@
 .drop-navigator h3 button:first-child { margin-left: auto; }
 .drop-navigator h3 button:hover { color: var(--text); background: var(--user); }
 .drop-navigator h3 svg, .nav-chat svg { width: 16px; height: 16px; }
-.nav-projects { flex: 1.25 1 0; min-height: 0; }
+.nav-projects { flex: 0.9 1 0; min-height: 0; }
 .nav-chats { flex: 1 1 0; min-height: 0; }
 .drop-nav-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .drop-nav-scroll p { margin: 9px 7px; color: var(--dim); font-size: 13px; }
@@ -32,20 +32,26 @@
   border: none; border-radius: 6px; color: var(--text); background: transparent; padding: 2px 7px; text-align: start;
 }
 .drop-nav-row:hover, .drop-nav-row[aria-current=true] { background: var(--user); }
-.drop-nav-name, .nav-copy > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drop-nav-name, .nav-chat > :is(strong,span), .nav-chats h4 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .drop-nav-name { font-size: 13px; font-weight: 540; }
 .drop-nav-row[aria-current=true] .drop-nav-name { font-weight: 670; }
 .drop-nav-row :is(time,small) { font-variant-numeric: tabular-nums; font-size: 11px; line-height: 1.1; color: var(--dim); }
 .drop-nav-row small[data-mood=running] { color: var(--accent); font-weight: 650; }
 .drop-nav-row small[data-mood=attention] { color: #8a541e; font-weight: 640; }
 :root[data-theme=dark] .drop-nav-row small[data-mood=attention] { color: #efb87b; }
-.drop-nav-row.nav-agent { grid-template-columns: 38px minmax(0,1fr) auto; padding: 6px 8px 6px 0; }
-.nav-copy { min-width: 0; display: grid; gap: 2px; }
-.nav-copy strong { font-size: 13px; font-weight: 600; }
-.nav-copy span { color: var(--dim); font-size: 12px; }
-.drop-nav-row.nav-chat { min-height: 50px; }
-.nav-chat svg { color: var(--dim); }
-.nav-chat time, .nav-agent time { align-self: start; margin-top: 4px; }
+.drop-nav-row.nav-agent { flex: none; width: auto; margin: 0 6px 6px; grid-template-columns: 38px minmax(0,1fr); padding-left: 0; }
+.nav-agent .drop-nav-name { font-weight: 650; }
+.nav-chats select {
+  margin-left: auto; padding: 3px; border: none; border-radius: 4px; background: var(--side);
+  color: var(--dim); font: inherit; font-weight: 500; cursor: pointer;
+}
+.nav-chats select:hover { color: var(--text); background: var(--user); }
+.nav-chats h4 { margin: 8px 7px 2px; color: var(--dim); font-size: 12px; font-weight: 600; }
+.drop-nav-row.nav-chat { min-height: 50px; gap: 3px 5px; padding-block: 6px; grid-template-columns: 18px minmax(0,1fr) auto; }
+.nav-chat > strong { font-size: 13px; font-weight: 600; }
+.nav-chat > span { grid-column: 2; color: var(--dim); font-size: 12px; }
+.nav-chat > :is(small,time) { justify-self: end; }
+.nav-chat > svg { color: var(--dim); }
 @media (pointer: coarse) {
   .shell .side-pane :is(.drop-nav-row,.drop-nav-search,h3 button) { min-height: 44px; }
   .drop-nav-search input { font-size: 16px; }
