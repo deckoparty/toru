@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import type { SidePanelId, SidePanelPlacement } from '../lib/dropNavigator';
-import { BellIcon } from './Icons';
+import { BellIcon, CompassIcon } from './Icons';
 import { pages, type PageId } from './pages';
 import { ToolbarIcon } from './ToolbarIcon';
 import './SideRail.css';
@@ -16,20 +16,22 @@ interface Props {
   onSettings: () => void;
 }
 
-/** 가장 왼쪽 활동 막대: 탐색·알림 패널, 페이지(도구), 맨 아래 설정. 빈 머리글 없이 첫 아이콘부터 시작한다. */
+/**
+ * 가장 왼쪽 활동 막대. 같은 24 격자 선 아이콘 한 벌로, 위부터 탐색·알림(옆 패널), 얇은 구분선,
+ * 메일·자동화·스킬(본 화면을 갈아 끼우는 페이지), 맨 아래 설정. 빈 머리글 없이 첫 아이콘부터 시작한다.
+ */
 export function SideRail({ panel, placement, unread, dropsRef, onPanel, page, onPage, onSettings }: Props) {
   const popup = placement === 'overlay';
   return <nav className="side-rail" aria-label="또르 메뉴">
     <button ref={dropsRef} type="button" className="activity-item" title="탐색" aria-label="탐색"
       aria-expanded={panel === 'drops'} aria-controls="drop-navigator" aria-haspopup={popup ? 'dialog' : undefined}
-      aria-keyshortcuts="Meta+k Control+k" onClick={() => onPanel('drops')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
-        <path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" />
-      </svg></button>
+      aria-keyshortcuts="Meta+k Control+k" onClick={() => onPanel('drops')}><CompassIcon /></button>
     <button type="button" className="activity-item" title="알림" aria-label="알림" aria-expanded={panel === 'alerts'}
       aria-controls="alert-center" aria-haspopup={popup ? 'dialog' : undefined} onClick={() => onPanel('alerts')}>
       <BellIcon />{unread > 0 && <span className="activity-dot" aria-hidden="true" />}
       <span className="activity-sr">{unread > 0 ? `새 알림 ${unread}개` : ''}</span>
     </button>
+    <span className="activity-rule" aria-hidden="true" />
     {pages.map(({ id, label, Icon }) => <button key={id} type="button" className="activity-item" data-page={id}
       title={label} aria-label={label} aria-current={page === id ? 'page' : undefined} onClick={() => onPage(id)}><Icon /></button>)}
     <span className="activity-spacer" />

@@ -1,4 +1,4 @@
-import { BookOpenIcon, CalendarClockIcon } from './Icons';
+import { BookOpenIcon, ZapIcon } from './Icons';
 
 export function MailIcon() {
   return <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.7" aria-hidden="true">
@@ -10,7 +10,7 @@ export function MailIcon() {
 /** 활동 막대에 올라가는 페이지. 각 페이지는 메인 화면을 갈아 끼운다. */
 export const pages = [
   { id: 'mail', label: '메일', Icon: MailIcon },
-  { id: 'automations', label: '자동화', Icon: CalendarClockIcon },
+  { id: 'automations', label: '자동화', Icon: ZapIcon },
   { id: 'skills', label: '스킬', Icon: BookOpenIcon },
 ] as const;
 export type PageId = (typeof pages)[number]['id'];
