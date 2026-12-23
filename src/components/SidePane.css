@@ -1,6 +1,6 @@
 /* 사이드 패널 공유 틀: 넓은 창에서는 활동 막대 옆 셸 열로 붙고, 좁은 창에서는 잠시 열리는 서랍이다. */
 .shell {
-  --rail-width: 40px;
+  --rail-width: 44px;
   --panel-width: clamp(218px, 23vw, 278px);
 }
 .side-pane { display: none; flex-direction: column; min-width: 0; min-height: 0; width: var(--panel-width); color: var(--text); }
