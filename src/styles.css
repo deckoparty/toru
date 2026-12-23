@@ -75,7 +75,8 @@ h1, h3 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; }
 
 .boot { display: grid; place-items: center; height: 100%; color: var(--dim); font-family: var(--serif); font-size: 18px; }
 /* 열: 활동 막대 | 붙은 방울 패널 | 제목 줄과 화면. 패널이 없으면 가운데 열은 0이 된다. 행: 제목 줄, 화면, 상태 표시줄. */
-.shell { --titlebar-height: 49px; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: auto auto minmax(0, 1fr); background: var(--side); }
+.shell { --titlebar-height: 49px; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: var(--rail-width) 0px minmax(0, 1fr); background: var(--side); }
+.shell[data-side-panel] { grid-template-columns: var(--rail-width) var(--panel-width) minmax(0, 1fr); }
 .shell-context > .titlebar { grid-column: 3; grid-row: 1; }
 /* 화면은 틀 안쪽의 한 장이다. 틀(활동 막대·제목 줄·상태 표시줄)과 가는 선으로 나뉜다. */
 .shell-stage { grid-column: 3; grid-row: 2; min-width: 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); margin: 0 10px 8px; overflow: hidden; background: var(--bg); border: 1px solid var(--hair); border-radius: 10px; }
@@ -164,6 +165,18 @@ button.danger { color: var(--err); }
 .modal .actions { justify-content: flex-end; }
 
 /* 사용량 표시줄 — 항상 보인다 */
+
+/* ── 전환 ── 붙은 패널은 열 너비로, 화면과 대화상자는 짧게 들어온다. 기기의 동작 줄이기를 따른다. ── */
+@media (prefers-reduced-motion: no-preference) {
+  .shell { transition: grid-template-columns 220ms cubic-bezier(.22,.65,.25,1); }
+  .shell-stage > :is(.office-desk, .section-workspace, .app, .mail-panel, .catalog-page):not([hidden]),
+  .app > .center:not([hidden]) { animation: stage-enter 200ms cubic-bezier(.22,.65,.25,1); }
+  .overlay { animation: scrim-enter 160ms ease-out; }
+  .overlay > .modal { animation: modal-enter 180ms cubic-bezier(.22,.65,.25,1); }
+  @keyframes stage-enter { from { opacity: 0; transform: translateY(4px); } }
+  @keyframes scrim-enter { from { opacity: 0; } }
+  @keyframes modal-enter { from { opacity: 0; transform: translateY(4px) scale(.985); } }
+}
 
 /* 상단 바 · 설정 */
 .settings { width: min(460px, 100%); }

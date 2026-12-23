@@ -388,6 +388,7 @@ export default function App() {
       if (e.target instanceof HTMLElement && !e.target.closest('.shell-modal')) lastShellFocus.current = e.target;
     }}>
       <SpaceBrandRuntime />
+      <div className="side-track">
       <DropNavigator open={dropsOpen} blocked={!!modal} placement={side.placement}
         projects={data.projects} turns={data.office ?? NO_TURNS} running={running} current={!page && inWork ? project.id : null}
         profile={preferences.persona} home={view === 'home'} target={chatJump?.target}
@@ -400,6 +401,8 @@ export default function App() {
           if (id === null) goHome(); else openSession(id);
           if (sideDrawer) requestAnimationFrame(() => document.querySelector<HTMLElement>('.tb-title h1')?.focus({ preventScroll: true }));
         }} />
+      </div>
+      <div className="side-track">
       <AlertCenter open={side.panel === 'alerts'} blocked={!!modal} placement={side.placement} rows={notices} projects={data.projects}
         onClose={() => closePanel('alerts')} onMark={markNotice} onMarkAll={markAllNoticesRead} onClearRead={clearReadNotices}
         onOpen={row => {
@@ -410,6 +413,7 @@ export default function App() {
           if (sideDrawer) setPanelOverlay(null);
           else if (!contextual) setPreferredPanel('drops');
         }} />
+      </div>
       <div className="shell-context" inert={!!modal || sideDrawer || undefined}>
         <SideRail panel={side.panel} placement={side.placement} unread={unread} dropsRef={dropToggle} onPanel={togglePanel}
           home={view === 'home'} onHome={() => {
