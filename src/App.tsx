@@ -4,7 +4,6 @@ import { Chat } from './components/Chat';
 import { DesignStage } from './components/DesignReview';
 import { designRecord, type DesignTarget } from './lib/designComparison';
 import { Progress } from './components/Progress';
-import { Home } from './components/Home';
 import { OfficeDesk } from './components/OfficeDesk';
 import { DropNavigator } from './components/DropNavigator';
 import { DROP_NAV_DOCK_WIDTH, sidePanelPresentation, loadSidePanel, saveSidePanel, type SidePanelId } from './lib/dropNavigator';
@@ -129,7 +128,7 @@ function OfficeRecovery({ retry }: { retry: () => Promise<void> }) {
 }
 
 export default function App() {
-  const { ready, loadError, init, data, running, view, workFrom, activeId, settings: preferences, goHome, goLibrary, openSession, openOfficeSection, deleteSession, renameSession, browserFocus, dismissAsk, addAutomation, removeAutomation, noticeMarks, markNotice, markAllNoticesRead, clearReadNotices } = useStore();
+  const { ready, loadError, init, data, running, view, activeId, settings: preferences, goHome, openSession, openOfficeSection, deleteSession, renameSession, browserFocus, dismissAsk, addAutomation, removeAutomation, noticeMarks, markNotice, markAllNoticesRead, clearReadNotices } = useStore();
   const [workspaceHost, setWorkspaceHost] = useState<HTMLSpanElement | null>(null);
   const [usageOverlay, setUsageOverlay] = useState(false);
   const [engineOverlay, setEngineOverlay] = useState(false);
@@ -143,8 +142,6 @@ export default function App() {
   const [panelDock, setPanelDock] = useState<SidePanelId | null>(loadSidePanel);
   const [panelOverlay, setPanelOverlay] = useState<SidePanelId | null>(null);
   const [newAutomation, setNewAutomation] = useState(false);
-  const librarySearch = useRef<HTMLInputElement>(null);
-  const libraryHeading = useRef<HTMLHeadingElement>(null);
   const [settings, setSettings] = useState<SettingsTab | null>(null);
   const [chatJump, setChatJump] = useState<{ target?: string }>();
   const [page, setPage] = useState<{ id: PageId; query?: ReturnType<typeof mailIntent> }>();
@@ -173,8 +170,8 @@ export default function App() {
   const compact = useNarrow('(width < 1120px)');
   const wideDrop = useNarrow(`(width >= ${DROP_NAV_DOCK_WIDTH}px)`);
   const prevWideDrop = useRef(wideDrop);
-  // The library and section workspace already have their own navigation.
-  const contextual = view === 'library' || view === 'office-section';
+  // The section workspace already has its own navigation.
+  const contextual = view === 'office-section';
   const [localPanel, setLocalPanel] = useState<SidePanelId | null>(null);
   useEffect(() => {
     setLocalPanel(null);
@@ -328,26 +325,19 @@ export default function App() {
       requestAnimationFrame(() => panelButton(id)?.focus({ preventScroll: true }));
     }
   }, [wideDrop, side.panel]);
-  useLayoutEffect(() => {
-    if (view === 'library') libraryHeading.current?.focus({ preventScroll: true });
-  }, [view]);
   useEffect(() => {
     const search = (e: KeyboardEvent) => {
       if (page || !ready || e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.altKey || e.shiftKey
         || (!e.metaKey && !e.ctrlKey) || e.key.toLowerCase() !== 'k' || document.querySelector('.shell-modal')) return;
-      if (view === 'library') {
-        e.preventDefault();
-        (librarySearch.current ?? libraryHeading.current)?.focus();
-      } else if (dropToggle.current) {
-        e.preventDefault();
-        setMenu(null); setSessions(null);
-        if (dropsOpen && dropSearch.current) dropSearch.current.focus({ preventScroll: true });
-        else showPanel('drops', document.activeElement instanceof HTMLElement ? document.activeElement : dropToggle.current);
-      }
+      if (!dropToggle.current) return;
+      e.preventDefault();
+      setMenu(null); setSessions(null);
+      if (dropsOpen && dropSearch.current) dropSearch.current.focus({ preventScroll: true });
+      else showPanel('drops', document.activeElement instanceof HTMLElement ? document.activeElement : dropToggle.current);
     };
     document.addEventListener('keydown', search);
     return () => document.removeEventListener('keydown', search);
-  }, [ready, view, wideDrop, dropsOpen, page]);
+  }, [ready, wideDrop, dropsOpen, page]);
 
   if (loadError) return <OfficeRecovery retry={init} />;
   if (!ready) return <div className="boot" role="status">{APP_NAME}를 여는 중…</div>;
@@ -363,7 +353,6 @@ export default function App() {
   const panelOpen = docked || !!sessions;
   // Do not interrupt a user dialog with an agent's information prompt.
   const modal = ask ? 'confirm' : newSpace !== null ? 'new' : settings ? 'settings' : newAutomation ? 'automation' : inWork && project.ask?.length ? 'information' : null;
-  const backToList = view === 'office-section' || inWork && workFrom === 'library';
   const overlay = !!(page || modal || menu || sessions || sideDrawer || usageOverlay || engineOverlay);
   const closeModal = () => {
     if (modal === 'confirm') { setAsk(null); closePrompt.current = false; }
@@ -397,7 +386,7 @@ export default function App() {
         projects={data.projects} turns={data.office ?? NO_TURNS} running={running} current={!page && inWork ? project.id : null}
         profile={preferences.persona} home={view === 'home'} target={chatJump?.target}
         searchRef={dropSearch} focusRequest={dropFocusRequest} onNew={() => startNew()}
-        onClose={() => closePanel('drops')} onManage={() => { setPanelOverlay(null); setPage(undefined); goLibrary(); }} manage={!!page || view !== 'library'}
+        onClose={() => closePanel('drops')} onAsk={setAsk}
         onChoose={(id, target) => {
           setPanelOverlay(null);
           setPage(undefined);
@@ -420,8 +409,8 @@ export default function App() {
           page={page?.id} onPage={id => page?.id === id ? closePage() : openPage(id)}
           onSettings={() => { setSessions(null); setMenu(null); setSettings('general'); }} />
         <TitleBar onUsageOverlay={setUsageOverlay} workspaceRef={setWorkspaceHost}
-          onBack={page ? closePage : view !== 'home' ? backToList ? goLibrary : goHome : undefined}
-          backTo={page ? '이전 화면' : backToList ? '내 방울' : '대화'}
+          onBack={page ? closePage : view !== 'home' ? goHome : undefined}
+          backTo={page ? '이전 화면' : '대화'}
           navigation={<>
             {!page && inWork && <>
               <button className="iconbtn" type="button" title="오늘 작업 목록" aria-label="오늘 작업 목록" aria-expanded={panelOpen}
@@ -462,7 +451,6 @@ export default function App() {
           onDelete={a => setAsk({ message: `'${a.name}' 자동화를 지울까요?`, yes: '삭제', onYes: () => removeAutomation(a.id) })} />}
         {page?.id === 'skills' && <Skills onClose={closePage} />}
         <OfficeDesk jump={chatJump} workspaceHost={workspaceHost} hidden={!!page || view !== 'home'} overlay={overlay} navigatorPinned={dropsOpen && side.placement === 'dock'} onDrops={source => showPanel('drops', source)} onPersona={() => setSettings('agent')} onEngines={() => setSettings('engines')} onMail={query => openPage('mail', query)} onNew={() => startNew(undefined, 'folder')} />
-        <Home hidden={!!page || view !== 'library'} headingRef={libraryHeading} searchRef={librarySearch} onNew={startNew} onAsk={setAsk} />
         <SectionWorkspace hidden={!!page || view !== 'office-section'} overlay={overlay} />
         {inWork ? (
           <div hidden={!!page} className={`app${docked ? ' with-rail' : ''}${!stageVisible ? ' chat-expanded' : stacked ? ' drop-stacked' : wideDesign ? ' wide-stage' : ''}`}>

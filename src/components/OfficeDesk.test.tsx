@@ -4,7 +4,6 @@ import { LeadWorkspace } from './LeadWorkspace';
 import type { OfficeRun } from '../lib/officeRuns';
 import { UsageControl } from './UsageBar';
 import { OfficeDesk } from './OfficeDesk';
-import { Home, chooseScope, sessionsInScope } from './Home';
 import { canCreateSpace, NewSessionDialog } from './NewSession';
 import type { Project } from '../types';
 
@@ -16,8 +15,6 @@ function project(id: string, sectionId: string, name: string, day: number): Proj
   };
 }
 const a = project('1', 's', '서울 Office', 1);
-const b = project('2', 's', '서울 OFFICE 행사', 3);
-const c = project('3', 't', '서울 Office 제안서', 2);
 
 describe('작업실', () => {
   it('offers a workspace from main chat before any drop has run', () => {
@@ -62,19 +59,6 @@ describe('작업실', () => {
     expect(render([{ ...main, state: 'done' }])).toContain('최근 작업 · 완료');
   });
 
-  it('leaves the empty library as a list with an explicit creation action', () => {
-    const home = renderToStaticMarkup(<Home onAsk={() => {}} onNew={() => {}} />);
-    expect(home).toContain('내 방울</h1>');
-    expect(home).toContain('아직 방울이 없어요');
-    expect(home).toContain('새 방울');
-    expect(home).toContain('new-drop-action');
-    expect(home).toContain('aria-haspopup="dialog"');
-    expect(home).toContain('new-drop-edge');
-    expect(home).not.toContain('class="primary desk-new"');
-    expect(home).not.toContain('role="dialog"');
-    expect(home).not.toContain('<textarea');
-  });
-
   it('creates a Drop with a name, not a section, first request or engine', () => {
     const popup = renderToStaticMarkup(<NewSessionDialog sectionId="s" close={() => {}} onCreated={() => {}} />);
     expect(popup).toContain('role="dialog"');
@@ -86,21 +70,5 @@ describe('작업실', () => {
     expect(popup).not.toContain('<textarea');
     expect(canCreateSpace('방울만 만들기')).toBe(true);
     expect(canCreateSpace('  ')).toBe(false);
-  });
-
-  it('정규화된 한글과 영문으로 검색하고 원본을 바꾸지 않고 최근 작업순으로 연다', () => {
-    const data = [a, b, c];
-    expect(sessionsInScope(data, ' 서울 office '.normalize('NFD'), 's')).toEqual([b, a]);
-    expect(sessionsInScope(data, '', '')).toEqual([b, c, a]);
-    expect(data).toEqual([a, b, c]);
-  });
-
-  it('검색 결과 전체 선택과 해제가 다른 섹션의 선택을 바꾸지 않는다', () => {
-    const selected = [c.id, a.id];
-    const all = chooseScope(selected, [a, b]);
-    expect(all).toEqual([c.id, a.id, b.id]);
-    expect(chooseScope(all, [b, a])).toEqual([c.id]);
-    expect(chooseScope(selected, [])).toEqual(selected);
-    expect(selected).toEqual([c.id, a.id]);
   });
 });

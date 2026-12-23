@@ -3,10 +3,12 @@ import type { OfficeTurn } from '../lib/officeRuns';
 import type { Project } from '../types';
 import { listConversations, listDropRows, loadChatOrder, saveChatOrder, type ChatRow, type DropNavPlacement } from '../lib/dropNavigator';
 import { agentName, type AgentProfile } from '../lib/persona';
+import type { Ask } from './Confirm';
+import { DropSettings } from './DropSettings';
 import { PersonalAgent } from './PersonalAgent';
 import { ChatStateIcon } from './ChatStateIcon';
 import { ProjectMark } from './ProjectMark';
-import { BackIcon, ChevronIcon, MessageIcon, PlusIcon, CloseIcon, SearchIcon } from './Icons';
+import { BackIcon, MessageIcon, PlusIcon, CloseIcon, SearchIcon } from './Icons';
 import { shortWhen } from '../lib/when';
 import './SidePane.css';
 import './DropNavigator.css';
@@ -27,9 +29,7 @@ interface Props {
   onChoose: (id: string | null, target?: string) => void;
   onNew: () => void;
   onClose: () => void;
-  onManage: () => void;
-  /** 전체 관리 화면 안에서는 같은 곳으로 돌아가는 걸 감춘다. */
-  manage?: boolean;
+  onAsk: (ask: Ask) => void;
 }
 const controls = 'button:not([disabled]), input:not([disabled]), select:not([disabled])';
 type ScrollAnchor = { id?: string; gap: number; top: number };
@@ -52,7 +52,7 @@ function restoreScroll(el: HTMLDivElement, anchor: ScrollAnchor) {
     ? el.scrollTop + row.getBoundingClientRect().top - el.getBoundingClientRect().top - anchor.gap
     : anchor.top;
 }
-export function DropNavigator({ profile, home, target, open, blocked, placement, projects, turns, running, current, searchRef, focusRequest, onChoose, onNew, onClose, onManage, manage = true }: Props) {
+export function DropNavigator({ profile, home, target, open, blocked, placement, projects, turns, running, current, searchRef, focusRequest, onChoose, onNew, onClose, onAsk }: Props) {
   const [query, setQuery] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
   const scrollAnchor = useRef<ScrollAnchor>({ gap: 0, top: 0 });
@@ -75,7 +75,8 @@ export function DropNavigator({ profile, home, target, open, blocked, placement,
     lastFocusRequest.current = focusRequest;
     searchRef.current?.focus({ preventScroll: true });
   }, [focusRequest, isActive, searchRef]);
-  const render = (batch: typeof entries) => batch.map(({project,status}) => <li key={project.id}>
+  const render = (batch: typeof entries) => batch.map(({project,status}) => <li key={project.id} className="drop-nav-item"
+    data-current={project.id === current || undefined}>
     <button type="button" className="drop-nav-row" aria-current={project.id === current || undefined}
       data-drop-id={project.id} title={project.name} onClick={() => onChoose(project.id)}>
       <ProjectMark space={project} size={23} />
@@ -83,6 +84,7 @@ export function DropNavigator({ profile, home, target, open, blocked, placement,
       {status ? <ChatStateIcon status={status} />
         : <time dateTime={project.updatedAt}>{shortWhen(project.updatedAt)}</time>}
     </button>
+    <DropSettings project={project} active={isActive} onAsk={onAsk} />
   </li>);
   return <>
     <div className="side-pane-backdrop" data-open={isActive && isOverlay || undefined} aria-hidden="true" onClick={onClose} />
@@ -129,7 +131,6 @@ export function DropNavigator({ profile, home, target, open, blocked, placement,
       </button>}
       <section className="nav-projects" aria-label="방울">
         <h3>방울
-          {manage && <button type="button" title="모두 보기" aria-label="모든 방울 보기" onClick={onManage}><ChevronIcon /></button>}
           <button type="button" aria-label="새 방울" title="새 방울" aria-haspopup="dialog" onClick={onNew}><PlusIcon /></button>
         </h3>
         <div className="drop-nav-scroll" ref={scroller} onScroll={e => {

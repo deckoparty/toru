@@ -1,6 +1,6 @@
 # Drop creation and working folders
 
-Creating a Drop is not an agent request. Require only a name. From the full library or quick search the Drop is ungrouped; from a selected group it stays in that group. A folder is optional and comes from the native directory chooser. Do not treat text typed as its name (including a path) as permission, a prompt, or a request to resume. Enter the new Drop's chat with the input ready after creation. Existing groups, conversation history and single-folder links retain their saved identifiers.
+Creating a Drop is not an agent request. Require only a name. From the sidebar the Drop is created without choosing a section; its row settings can move it to one. A folder is optional and comes from the native directory chooser. Do not treat text typed as its name (including a path) as permission, a prompt, or a request to resume. Enter the new Drop's chat with the input ready after creation. Existing groups, conversation history and single-folder links retain their saved identifiers.
 
 ## Multiple folders: proposed, not implemented
 

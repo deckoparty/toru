@@ -35,7 +35,7 @@ export function SectionWorkspace({ hidden, overlay }: { hidden: boolean; overlay
   useEffect(() => {
     if (!hidden && following.current && log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [active?.answer, active?.state, hidden]);
-  if (!section) return hidden ? null : <main className="section-workspace"><p role="status">선택한 섹션이 없어요. 내 방울에서 다시 골라 주세요.</p></main>;
+  if (!section) return hidden ? null : <main className="section-workspace"><p role="status">섹션을 찾을 수 없어요. 방울을 다시 열어 주세요.</p></main>;
   const canReply = !active || active.state === 'done';
   const canStop = active?.state === 'queued' || active?.state === 'running';
   const canResume = active && !active.reviewOnly && ['error', 'stopped', 'interrupted'].includes(active.state);

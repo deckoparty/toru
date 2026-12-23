@@ -9,7 +9,7 @@ import { ClaudeMark } from './OfficeMarks';
 import { Popover } from './Popover';
 import './EngineSettings.css';
 
-type Choice = { id: Provider | 'inherit'; label: string; hint: string; disabled?: boolean; graphic: ReactNode };
+export type Choice = { id: Provider | 'inherit'; label: string; hint: string; disabled?: boolean; graphic: ReactNode };
 
 function EngineMark({ engine }: { engine: Choice['id'] }) {
   if (engine === 'claude') return <ClaudeMark />;
@@ -21,7 +21,7 @@ function EngineMark({ engine }: { engine: Choice['id'] }) {
   </svg>;
 }
 
-function useChoices(target: Project | undefined, direct: boolean): Choice[] {
+export function useChoices(target: Project | undefined, direct: boolean): Choice[] {
   const { agents, settings } = useStore();
   const rows: Choice[] = ENGINES.filter(e => allowsOffice(e.id) || !!target && direct && e.id === 'gemini').map(e => {
     const seen = direct ? agents[e.id]?.installed : agents[e.id]?.office_installed;
@@ -35,7 +35,7 @@ function useChoices(target: Project | undefined, direct: boolean): Choice[] {
   return rows;
 }
 
-function ChoiceText({ choice, checked }: { choice: Choice; checked: boolean }) {
+export function ChoiceText({ choice, checked }: { choice: Choice; checked: boolean }) {
   return <>
     <span className="engine-card-mark">{choice.graphic}</span>
     <span className="engine-card-label"><b>{choice.label}</b><small>{choice.hint}</small></span>
@@ -75,7 +75,7 @@ export function EngineSettings() {
         </label>;
       })}
     </fieldset>
-    <p className="engine-inherit-note">방울 하나만 다르게 쓰려면 대화 입력창에서 모델을 바꾸세요.</p>
+    <p className="engine-inherit-note">방울 하나만 다르게 쓰려면 사이드바의 방울 설정이나 대화 입력창에서 모델을 바꾸세요.</p>
     <div className="engine-upcoming" aria-label="추가 모델">
       <div><span>Gemini</span><small>개별 방울에서 연결</small></div>
       {ENGINES.filter(engine => engine.scope === 'discovery').map(engine => (
@@ -86,7 +86,7 @@ export function EngineSettings() {
   </section>;
 }
 
-function moveFocus(e: KeyboardEvent<HTMLDivElement>) {
+export function moveFocus(e: KeyboardEvent<HTMLDivElement>) {
   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key) || e.nativeEvent.isComposing) return;
   const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('button[role=menuitemradio]:not(:disabled)')];
   if (!items.length) return;

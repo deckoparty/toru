@@ -167,14 +167,12 @@ interface Store {
   settings: Settings;
   setSettings: (s: Partial<Settings>) => void;
   init: () => Promise<void>;
-  /** Home is the main conversation; the existing library and sessions remain. */
-  view: 'home' | 'work' | 'library' | 'office-section';
+  /** Home is the main conversation; a Drop chat or a section workspace opens over it. */
+  view: 'home' | 'work' | 'office-section';
   officeSection: { id: string; projectId?: string } | null;
   openOfficeSection: (id: string, projectId?: string) => void;
-  workFrom: 'home' | 'library';
   activeId: string | null;
   goHome: () => void;
-  goLibrary: () => void;
   submitOffice: (text: string, selection?: string | null, files?: File[], webSearch?: boolean, section?: SectionWorkScope) => Promise<string>;
   resumeOffice: (id: string) => Promise<void>;
   stopOffice: (id: string) => void;
@@ -282,9 +280,7 @@ export const useStore = create<Store>((set, get) => {
     usage: countUsage, rateLimit: setLimit,
   });
 
-  const openWork = (activeId: string) => set(s => ({
-    view: 'work', activeId, workFrom: s.view === 'work' ? s.workFrom : s.view === 'office-section' ? 'library' : s.view,
-  }));
+  const openWork = (activeId: string) => set({ view: 'work', activeId });
   let opening: Promise<void> | undefined;
 
   const discoverEngines = async () => Object.fromEntries(await Promise.all(
@@ -350,7 +346,6 @@ export const useStore = create<Store>((set, get) => {
     },
     data: emptyData(),
     view: 'home',
-    workFrom: 'home',
     activeId: null,
     agents: {},
     refreshAgents: async () => set({ agents: await discoverEngines() }),
@@ -386,7 +381,6 @@ export const useStore = create<Store>((set, get) => {
       set({ view: 'office-section', officeSection: { id, projectId: data.projects.some(p => p.id === projectId && p.sectionId === id) ? projectId : undefined } });
     },
     goHome: () => set({ view: 'home' }),
-    goLibrary: () => set({ view: 'library' }),
     submitOffice: office.submit,
     resumeOffice: office.resume,
     stopOffice: office.stop,
@@ -553,7 +547,7 @@ export const useStore = create<Store>((set, get) => {
       retireSession(id);
       commit((d) => { d.projects = d.projects.filter((p) => p.id !== id); d.today = d.today.filter((t) => t !== id); });
       if (get().activeId === id) set({ activeId: get().data.today[0] ?? null });
-      if (get().view === 'work' && !get().activeId) set({ view: get().workFrom });
+      if (get().view === 'work' && !get().activeId) set({ view: 'home' });
       office.pump();
     },
 
