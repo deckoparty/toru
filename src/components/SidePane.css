@@ -4,7 +4,7 @@
   --panel-width: clamp(218px, 23vw, 278px);
 }
 .side-pane { display: none; flex-direction: column; min-width: 0; min-height: 0; width: var(--panel-width); color: var(--text); }
-.side-pane[data-placement=dock] { grid-column: 2; grid-row: 1 / -1; background: var(--side); box-shadow: inset -1px 0 0 var(--hair); }
+.side-pane[data-placement=dock] { grid-column: 2; grid-row: 1 / 3; background: var(--side); box-shadow: inset -1px 0 0 var(--hair); }
 .side-pane[data-placement=dock][data-open] { display: flex; }
 .side-pane[data-placement=overlay] {
   display: flex; position: fixed; z-index: 27;

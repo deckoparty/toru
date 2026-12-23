@@ -1,6 +1,6 @@
 /* 활동 막대: 가장 왼쪽 한 줄. 패널은 바로 옆 셸 열을 채운다. */
 .side-rail {
-  grid-column: 1; grid-row: 1 / -1; width: var(--rail-width); min-height: 0;
+  grid-column: 1; grid-row: 1 / 3; width: var(--rail-width); min-height: 0;
   display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 10px 0;
   background: var(--side); color: var(--text); box-shadow: inset -1px 0 0 var(--hair);
   user-select: none; -webkit-user-select: none;

@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import { inTauri } from '../lib/bridge';
 import { BackIcon } from './Icons';
-import { UsageControl } from './UsageBar';
 
 type WinAction = 'min' | 'max' | 'close';
 
@@ -10,7 +9,7 @@ async function currentWindow() {
 }
 
 /** 창 제목 줄: 기본 윈도우 틀을 없애고 직접 그린다. 빈 곳을 잡고 끌면 창이 움직이고, 더블클릭하면 최대화된다. */
-export function TitleBar({ title, navigation, workspaceRef, onBack, backTo = '대화', onUsageOverlay }: { title?: ReactNode; navigation?: ReactNode; workspaceRef?: Ref<HTMLSpanElement>; onBack?: () => void; backTo?: string; onUsageOverlay?: (open: boolean) => void }) {
+export function TitleBar({ title, navigation, workspaceRef, onBack, backTo = '대화' }: { title?: ReactNode; navigation?: ReactNode; workspaceRef?: Ref<HTMLSpanElement>; onBack?: () => void; backTo?: string }) {
   const backLabel = backTo === '대화' ? '대화로 돌아가기' : backTo + '으로 돌아가기';
   const [maximized, setMaximized] = useState(false);
 
@@ -38,7 +37,6 @@ export function TitleBar({ title, navigation, workspaceRef, onBack, backTo = '�
       </div>
       <div className="tb-title" data-tauri-drag-region>{title}</div>
       <div className="tb-right" data-tauri-drag-region>
-        <UsageControl onOpenChange={onUsageOverlay} />
         <span ref={workspaceRef} className="tb-workspace-slot" />
         {inTauri && (
           <div className="wincontrols">

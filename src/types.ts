@@ -1,4 +1,4 @@
-import type { UsageByEngine } from './lib/usage';
+import type { SavedLimit, UsageByEngine } from './lib/usage';
 import type { SpaceIdentity } from './lib/spaceIdentity';
 import type { Provider } from './lib/providers';
 import type { DesignComparison } from './lib/designComparison';
@@ -138,6 +138,8 @@ export interface OfficeData {
   usageByEngine?: UsageByEngine;
   /** Recent telemetry receipts prevent duplicates during native replay. */
   usageReceipts?: string[];
+  /** Plan windows CLIs reported during runs; older files simply have none. */
+  limits?: SavedLimit[];
   /** Persistent main thread. Native processes still run independently of these records. */
   office?: OfficeTurn[];
   /* 선택 필드라 옛 저장 파일은 그대로 열린다. 실행 자체는 아직 연결되지 않았다. */

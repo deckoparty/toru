@@ -74,8 +74,8 @@ h1, h3 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; }
 :hover::-webkit-scrollbar-thumb { background-color: var(--hair-2); }
 
 .boot { display: grid; place-items: center; height: 100%; color: var(--dim); font-family: var(--serif); font-size: 18px; }
-/* 열: 활동 막대 | 붙은 방울 패널 | 제목 줄과 화면. 패널이 없으면 가운데 열은 0이 된다. */
-.shell { --titlebar-height: 49px; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: auto auto minmax(0, 1fr); }
+/* 열: 활동 막대 | 붙은 방울 패널 | 제목 줄과 화면. 패널이 없으면 가운데 열은 0이 된다. 행: 제목 줄, 화면, 상태 표시줄. */
+.shell { --titlebar-height: 49px; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: auto auto minmax(0, 1fr); }
 .shell-context > :is(.titlebar, .office-desk, .section-workspace, .app, .mail-panel, .catalog-page) { grid-column: 3; }
 .app { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(330px, 31vw, 440px); }
 .app.with-rail { grid-template-columns: clamp(184px, 15vw, 248px) minmax(0, 1fr) clamp(334px, 31vw, 440px); }

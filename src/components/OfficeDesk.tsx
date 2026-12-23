@@ -40,7 +40,7 @@ export function OfficeDesk({ jump, workspaceHost, hidden, overlay, navigatorPinn
   const byId = useMemo(() => new Map(projects.map(space => [space.id, space])), [projects]);
   const profile = useStore(s => s.settings.persona);
   const [engineOpen, setEngineOpen] = useState(false);
-  const { submitOffice, resumeOffice, stopOffice, retrySave, saveError } = useStore();
+  const { submitOffice, resumeOffice, stopOffice } = useStore();
   const [text, setText] = useState('');
   const [scope, setScope] = useState<string | null>();
   const [error, setError] = useState('');
@@ -337,7 +337,6 @@ export function OfficeDesk({ jump, workspaceHost, hidden, overlay, navigatorPinn
     onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(true); } }}
     onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
     onDrop={e => { e.preventDefault(); setDragging(false); add([...e.dataTransfer.files]); }}>
-    {saveError && <div className="office-notice" role="alert"><span>기록을 저장하지 못했어요.</span><button onClick={() => void retrySave()}>저장 다시 시도</button></div>}
     {error && <div className="office-notice" role="alert"><span>{error}</span>
       <button type="button" className="iconbtn" aria-label="알림 닫기" onClick={() => setError('')}><CloseIcon /></button></div>}
     <Composer fieldRef={field} value={text} onChange={s => { setText(s); if (error) setError(''); }} provider="모델"

@@ -5,20 +5,14 @@ import { useStore } from '../store';
 import type { Project } from '../types';
 import { SettingTick } from './SettingControls';
 import { ChevronIcon, CloseIcon, RefreshIcon } from './Icons';
-import { ClaudeMark } from './OfficeMarks';
+import { EngineGlyph } from './EngineGlyph';
 import { Popover } from './Popover';
 import './EngineSettings.css';
 
 export type Choice = { id: Provider | 'inherit'; label: string; hint: string; disabled?: boolean; graphic: ReactNode };
 
 function EngineMark({ engine }: { engine: Choice['id'] }) {
-  if (engine === 'claude') return <ClaudeMark />;
-  return <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
-    strokeLinejoin="round" aria-hidden="true">
-    {engine === 'codex' ? <path d="m4.4 5.6 4.3 4.3-4.3 4.3m6.8 0h4.4" />
-      : engine === 'gemini' ? <path d="M10 2.8c.7 4.2 3 6.5 7.2 7.2-4.2.7-6.5 3-7.2 7.2-.7-4.2-3-6.5-7.2-7.2 4.2-.7 6.5-3 7.2-7.2Z" />
-        : <path d="M5 6h10M5 10h7M5 14h10" />}
-  </svg>;
+  return <EngineGlyph engine={engine} />;
 }
 
 export function useChoices(target: Project | undefined, direct: boolean): Choice[] {

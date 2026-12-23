@@ -30,6 +30,7 @@ import { EditableText } from './components/EditableText';
 import { BackIcon, FolderIcon, StopIcon, TrashIcon } from './components/Icons';
 import { Popover } from './components/Popover';
 import { TitleBar } from './components/TitleBar';
+import { UsageBar } from './components/UsageBar';
 import { inTauri, openPath } from './lib/bridge';
 import { createQuit } from './lib/shutdown';
 import './officeShell.css';
@@ -413,7 +414,7 @@ export default function App() {
         <SideRail panel={side.panel} placement={side.placement} unread={unread} dropsRef={dropToggle} onPanel={togglePanel}
           page={page?.id} onPage={id => page?.id === id ? closePage() : openPage(id)}
           onSettings={() => { setSessions(null); setMenu(null); setSettings('general'); }} />
-        <TitleBar onUsageOverlay={setUsageOverlay} workspaceRef={setWorkspaceHost}
+        <TitleBar workspaceRef={setWorkspaceHost}
           onBack={page ? closePage : view !== 'home' ? goHome : undefined}
           backTo={page ? '이전 화면' : '대화'}
           navigation={<>
@@ -479,6 +480,7 @@ export default function App() {
           </div>
         ) : null}
 
+        <UsageBar onOpenChange={setUsageOverlay} />
         <div className="shell-floats" />
       </div>
       {modal && <ModalScope key={modal} close={closeModal} restore={lastShellFocus.current}>
