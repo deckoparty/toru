@@ -7,7 +7,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   container-type: inline-size;
-  margin: 0 14px 14px;
+  margin: 0 14px 5px;
   padding: 8px;
   gap: 6px;
   background: var(--raise);
@@ -65,6 +65,10 @@
 .composer .pfile button { width: 26px; height: 26px; color: var(--dim); }
 
 .composer-actions { display: flex; align-items: center; gap: 8px; }
+.composer-actions .composer-add svg { width: 17px; height: 17px; }
+/* 대상·범위 칩은 입력창 아래 한 줄에 둔다. 입력창 안에는 추가·모델·보내기만 남는다. */
+.composer-context { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; padding: 7px 2px 0; }
+.chat .composer-context { margin: 0 14px; padding-bottom: 11px; }
 .composer-state, .composer-hint { font-size: 12px; color: var(--dim); white-space: nowrap; }
 .composer-state { margin-inline-end: auto; overflow: hidden; text-overflow: ellipsis; }
 .composer-hint { visibility: hidden; opacity: 0; transition: opacity 160ms ease; }

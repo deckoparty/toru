@@ -37,7 +37,7 @@
 .office-presence[data-home] .personal-agent--presence { width: 94px; height: 75px; }
 .office-sr-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .office-start h1 { font-size: clamp(27px, 3.4vw, 35px); font-weight: 660; line-height: 1.19; letter-spacing: -.045em; margin: 0 0 17px; text-align: center; }
-.office-compose { --compose-inset: 24px; width: 100%; max-width: var(--conversation-measure); margin: 0 auto; padding: 8px var(--compose-inset) max(20px, env(safe-area-inset-bottom)); flex: none; }
+.office-compose { --compose-inset: 24px; width: 100%; max-width: var(--conversation-measure); margin: 0 auto; padding: 6px var(--compose-inset) max(8px, env(safe-area-inset-bottom)); flex: none; }
 .office-compose.hero-compose { padding: 0; }
 .office-thread .office-compose .composer {
   --edge-radius: 19px; --action-size: 36px; display: flex; flex-direction: column;
@@ -51,12 +51,12 @@
 .office-thread .office-compose .composer-hint { display: none; }
 .office-thread .office-compose .send { border-radius: 13px; }
 .office-thread .office-compose .send:not(:disabled) { color: var(--accent-ink); }
-.office-scope { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 33px; border: 0; background: none; color: var(--dim); font-size: 13px; font-weight: 560; padding: 3px 5px; }
+.office-scope { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 28px; padding: 0 9px; border: 1px solid var(--hair-2); border-radius: 8px; background: transparent; color: var(--dim); font-size: 12px; font-weight: 560; transition: background-color 140ms ease, border-color 140ms ease; }
 .office-scope:hover, .office-scope[aria-expanded=true], .office-engine-control:hover { background: var(--user); }
-.office-scope[data-scoped] { background: var(--accent-wash); color: var(--accent); }
-.office-scope-at { flex: none; font-size: 17px; line-height: 1; font-weight: 670; }
+.office-scope[data-scoped] { background: var(--accent-wash); border-color: transparent; color: var(--accent); }
+.office-scope-at { flex: none; font-size: 15px; line-height: 1; font-weight: 670; }
 .office-scope-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.office-scope > svg:not(.office-project-mark) { flex: none; width: 13px; height: 13px; transform: rotate(90deg); }
+.office-scope > svg:not(.office-project-mark) { flex: none; width: 12px; height: 12px; transform: rotate(90deg); }
 .office-project-picker { min-width: 227px; padding: 6px; }
 .office-project-picker label { display: flex; align-items: center; gap: 7px; margin: 3px 0 4px; padding: 5px 6px; border-bottom: 1px solid var(--hair); }
 .office-project-picker label input { width: 100%; min-width: 0; padding: 3px; border: 0; background: transparent; color: var(--text); }
@@ -227,14 +227,16 @@
   .office-task-actions .iconbtn { width: 44px; }
   .office-stage-secondary, .office-preview-title .iconbtn { min-height: 44px; min-width: 44px; }
 }
-.office-engine-control { display: inline-flex; align-items: center; gap: 3px; background: none; border: 0; color: var(--dim); padding: 2px; min-height: 32px; }
-.office-engine-control svg { width: 12px; height: 12px; transform: rotate(90deg); }
+.office-engine-control { display: inline-flex; align-items: center; gap: 5px; background: none; border: 0; border-radius: 8px; color: var(--dim); padding: 2px 4px; min-height: 32px; transition: color 140ms ease, background-color 140ms ease; }
+.office-engine-control > svg { width: 12px; height: 12px; transform: rotate(90deg); }
+.office-engine-control .engine-glyph { display: inline-flex; flex: none; }
+.office-engine-control .engine-glyph :is(svg, .office-claude-mark) { width: 14px; height: 14px; }
 @media (pointer: coarse) { .office-engine-control { min-height: 44px; } }
 .office-engine-missing { font-size: 11px; color: var(--dim); }
 .office-engine-missing { color: var(--err); }
 @media (max-width: 420px) { .office-engine-missing { display: none; } }
 
-.conversation-scope { cursor: default; height: 29px; padding-inline: 7px; border-radius: 8px; }
+.conversation-scope { cursor: default; height: 28px; padding-inline: 8px; }
 .conversation-scope[data-scoped], .conversation-scope[data-scoped]:hover {
   background: color-mix(in srgb, var(--accent-wash) 73%, transparent);
 }
@@ -255,7 +257,8 @@
   .with-stage .office-thread :is(.office-presence, .office-recent, .office-start h1) { display: none; }
   .with-stage .office-thread.fresh { height: auto; max-height: 46cqh; }
   .with-stage .office-start { margin: 0 auto; padding: 0; width: 100%; }
-  .with-stage .office-thread .office-compose { padding: 5px 10px max(9px, env(safe-area-inset-bottom)); }
+  .with-stage .office-thread .office-compose { padding: 4px 10px max(6px, env(safe-area-inset-bottom)); }
+  .with-stage .office-thread .composer-context { padding-top: 4px; }
   .with-stage .office-thread:not(.fresh) .office-compose { overflow-y: auto; max-height: 65%; }
   .with-stage .office-thread .composer { min-height: 0; padding: 6px 8px; }
   .with-stage .office-thread .office-compose textarea { min-height: 32px; max-height: 12cqh; }

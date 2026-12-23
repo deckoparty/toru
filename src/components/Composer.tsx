@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { ClipIcon, CloseIcon } from './Icons';
+import { CloseIcon, PlusIcon } from './Icons';
 import './Composer.css';
 
 export interface Attachment { id: string; file: File }
@@ -63,7 +63,7 @@ export function Composer({
   const busy = active || sending;
   const awaiting = active || !!pendingWork;
   const canSend = !busy && (!!value.trim() || !!attachments.length);
-  return (
+  return <>
     <div className="composer" data-running={awaiting || undefined}
       style={pulseTone ? { '--pulse-on-light': pulseTone.light, '--pulse-on-dark': pulseTone.dark } as CSSProperties : undefined}>
       {awaiting && <ReplyPulse />}
@@ -102,10 +102,9 @@ export function Composer({
           onFiles([...(e.target.files ?? [])]);
           e.target.value = '';
         }} />
-        <button type="button" className="iconbtn" title="파일이나 그림 올리기" aria-label="파일이나 그림 올리기" disabled={sending} onClick={() => picker.current?.click()}>
-          <ClipIcon />
+        <button type="button" className="iconbtn composer-add" title="파일이나 그림 올리기" aria-label="파일이나 그림 올리기" disabled={sending} onClick={() => picker.current?.click()}>
+          <PlusIcon />
         </button>
-        {scopeControl}
         <span className="composer-state">{providerControl ?? provider}<span role="status">{sending ? ' · 첨부 중' : stopping ? ' · 중지 중' : active ? ' · ' + (progress ?? '작업 중') : ''}</span></span>
         {!busy && <span className="composer-hint">Shift + Enter 줄바꿈</span>}
         {active ? (
@@ -124,5 +123,6 @@ export function Composer({
         )}
       </div>
     </div>
-  );
+    {scopeControl && <div className="composer-context">{scopeControl}</div>}
+  </>;
 }

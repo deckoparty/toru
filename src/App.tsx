@@ -27,7 +27,7 @@ import { NewDropAction } from './components/NewDropAction';
 import { Confirm, type Ask } from './components/Confirm';
 import { AskDialog } from './components/AskDialog';
 import { EditableText } from './components/EditableText';
-import { BackIcon, FolderIcon, StopIcon, TrashIcon } from './components/Icons';
+import { BackIcon, FolderIcon, PanelIcon, StopIcon, TrashIcon } from './components/Icons';
 import { Popover } from './components/Popover';
 import { TitleBar } from './components/TitleBar';
 import { UsageBar } from './components/UsageBar';
@@ -412,9 +412,15 @@ export default function App() {
         }} />
       <div className="shell-context" inert={!!modal || sideDrawer || undefined}>
         <SideRail panel={side.panel} placement={side.placement} unread={unread} dropsRef={dropToggle} onPanel={togglePanel}
+          home={view === 'home'} onHome={() => {
+            // Like the agent row in the navigator: return to the main conversation and follow its latest turn.
+            setMenu(null); setSessions(null); setPanelOverlay(null); setPage(undefined); setChatJump(view === 'home' ? {} : undefined); goHome();
+          }}
           page={page?.id} onPage={id => page?.id === id ? closePage() : openPage(id)}
           onSettings={() => { setSessions(null); setMenu(null); setSettings('general'); }} />
         <TitleBar workspaceRef={setWorkspaceHost}
+          tools={<button className="iconbtn tb-panel" type="button" title="탐색" aria-label={dropsOpen ? '탐색 패널 닫기' : '탐색 패널 열기'}
+            aria-expanded={dropsOpen} aria-controls="drop-navigator" onClick={() => togglePanel('drops')}><PanelIcon /></button>}
           onBack={page ? closePage : view !== 'home' ? goHome : undefined}
           backTo={page ? '이전 화면' : '대화'}
           navigation={<>
@@ -452,6 +458,7 @@ export default function App() {
           </>}
         />
 
+        <div className="shell-stage">
         {page?.id === 'mail' && <MailPanel initial={page.query} onClose={closePage} />}
         {page?.id === 'automations' && <Automations onClose={closePage} onNew={() => setNewAutomation(true)}
           onDelete={a => setAsk({ message: `'${a.name}' 자동화를 지울까요?`, yes: '삭제', onYes: () => removeAutomation(a.id) })} />}
@@ -479,6 +486,7 @@ export default function App() {
               stageToggleRef={dropStageToggle} onStageToggle={compareOpen ? closeDropDesign : stageOpen ? closeDropStage : openDropStage} />
           </div>
         ) : null}
+        </div>
 
         <UsageBar onOpenChange={setUsageOverlay} />
         <div className="shell-floats" />
