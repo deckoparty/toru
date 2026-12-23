@@ -14,11 +14,10 @@ const turn = (...runs: OfficeRun[]): OfficeTurn => ({ id: runs[0].id, text: '', 
 
 describe('Drop navigator', () => {
   it('keeps the explicit dock preference separate from the transient narrow drawer', () => {
-    expect(dropNavigatorPresentation(true, true, true, false)).toEqual({ open: true, placement: 'dock' });
-    expect(dropNavigatorPresentation(true, false, true, false)).toEqual({ open: false, placement: 'overlay' });
-    expect(dropNavigatorPresentation(true, false, false, true)).toEqual({ open: true, placement: 'overlay' });
-    expect(dropNavigatorPresentation(true, true, false, true)).toEqual({ open: false, placement: 'dock' });
-    expect(dropNavigatorPresentation(false, true, true, true).open).toBe(false);
+    expect(dropNavigatorPresentation(true, true, false)).toEqual({ open: true, placement: 'dock' });
+    expect(dropNavigatorPresentation(false, true, false)).toEqual({ open: false, placement: 'overlay' });
+    expect(dropNavigatorPresentation(false, false, true)).toEqual({ open: true, placement: 'overlay' });
+    expect(dropNavigatorPresentation(true, false, true)).toEqual({ open: false, placement: 'dock' });
   });
 
   it('reports real overlapping work and review without attributing a general conversation to a Drop', () => {

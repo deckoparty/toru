@@ -13,8 +13,9 @@ export function saveDropDock(open: boolean) {
   try { localStorage.setItem(preferenceKey, open ? 'open' : 'closed'); }
   catch { /* Keep this window's explicit choice if storage is unavailable. */ }
 }
-export function dropNavigatorPresentation(enabled: boolean, wide: boolean, dock: boolean, overlay: boolean) {
-  return { open: enabled && (wide ? dock : overlay), placement: (wide ? 'dock' : 'overlay') as DropNavPlacement };
+/** 어느 화면에서든 같은 패널이 열린다. 넓은 창은 저장된 선호(dock), 좁은 창은 임시 서랍(overlay)만 본다. */
+export function dropNavigatorPresentation(wide: boolean, dock: boolean, overlay: boolean) {
+  return { open: wide ? dock : overlay, placement: (wide ? 'dock' : 'overlay') as DropNavPlacement };
 }
 
 type EntryMood = 'running' | 'waiting' | 'attention' | 'quiet';

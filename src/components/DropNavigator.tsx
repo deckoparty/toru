@@ -4,7 +4,7 @@ import type { Project } from '../types';
 import { listDropRows, type DropNavPlacement } from '../lib/dropNavigator';
 import { NewDropAction } from './NewDropAction';
 import { ProjectMark } from './ProjectMark';
-import { ChevronIcon, CloseIcon, SearchIcon } from './Icons';
+import { BackIcon, ChevronIcon, CloseIcon, SearchIcon } from './Icons';
 import './DropNavigator.css';
 
 interface Props {
@@ -21,6 +21,8 @@ interface Props {
   onNew: () => void;
   onClose: () => void;
   onManage: () => void;
+  /** 전체 관리 화면 안에서는 같은 곳으로 돌아가는 걸 감춘다. */
+  manage?: boolean;
 }
 const displayDate = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric' });
 const displayTime = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -51,7 +53,7 @@ const when = (str: string) => {
   return (today.toDateString() === at.toDateString() ? displayTime : displayDate).format(at);
 };
 
-export function DropNavigator({ open, blocked, placement, projects, turns, running, current, searchRef, focusRequest, onChoose, onNew, onClose, onManage }: Props) {
+export function DropNavigator({ open, blocked, placement, projects, turns, running, current, searchRef, focusRequest, onChoose, onNew, onClose, onManage, manage = true }: Props) {
   const [query, setQuery] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
   const scrollAnchor = useRef<ScrollAnchor>({ gap: 0, top: 0 });
@@ -95,9 +97,11 @@ export function DropNavigator({ open, blocked, placement, projects, turns, runni
           e.preventDefault(); (e.shiftKey ? last : first).focus();
         }
       }}>
-      <header>
+      <header data-tauri-drag-region>
+        <h2 className="drop-nav-title" data-tauri-drag-region>방울</h2>
         <NewDropAction onClick={onNew} />
-        <button type="button" className="drop-nav-close" aria-label="방울 패널 닫기" title="방울 패널 닫기" onClick={onClose}><CloseIcon /></button>
+        <button type="button" className="drop-nav-close" aria-label={isOverlay ? '방울 패널 닫기' : '방울 패널 접기'}
+          title={isOverlay ? '방울 패널 닫기' : '방울 패널 접기'} onClick={onClose}>{isOverlay ? <CloseIcon /> : <BackIcon />}</button>
       </header>
       <label className="drop-nav-search">
         <SearchIcon />
@@ -120,7 +124,7 @@ export function DropNavigator({ open, blocked, placement, projects, turns, runni
           <h3 id="drop-nav-recent">{query.trim() ? '검색 결과' : '최근'}</h3><ul>{render(recent)}</ul>
         </section>}
       </div>
-      <footer><button type="button" className="drop-nav-manage" onClick={onManage}>모두 보기<ChevronIcon /></button></footer>
+      {manage && <footer><button type="button" className="drop-nav-manage" onClick={onManage}>모두 보기<ChevronIcon /></button></footer>}
     </aside>
   </>;
 }
