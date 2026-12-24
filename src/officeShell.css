@@ -122,11 +122,12 @@
 .shell .popover-sheet { border-radius: 22px; }
 .shell .popover[data-exiting] { pointer-events: none; opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .shell .popover[data-exiting] { transition: opacity 150ms cubic-bezier(.22,.65,.25,1); }
+  .shell .popover[data-exiting] { transition: opacity 150ms cubic-bezier(.22,.65,.25,1), translate 150ms cubic-bezier(.22,.65,.25,1); }
   @starting-style {
-    .shell .popover:not([data-exiting]) { opacity: 0; }
+    .shell .popover:not([data-exiting]) { opacity: 0; translate: 0 3px; }
+    .shell .popover-sheet:not([data-exiting]) { translate: 0 10px; }
   }
-  .shell .popover:not([data-exiting]) { transition: opacity 135ms ease-out; }
+  .shell .popover:not([data-exiting]) { transition: opacity 135ms ease-out, translate 135ms ease-out; }
 }
 
 /* Filled settings pictograms sit on the surface. No tile behind each icon. */

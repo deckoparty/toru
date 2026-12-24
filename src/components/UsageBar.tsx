@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { fetchCodexQuota, inTauri } from '../lib/bridge';
 import { useStore } from '../store';
-import { allowsDirect, conversationEngine, providerName, type Provider } from '../lib/providers';
+import { allowsDirect, conversationEngine, ENGINES, providerName, type EngineId, type Provider } from '../lib/providers';
+import { usageChips, type LimitDisplay } from '../lib/usageChips';
 import { totalTokens, type UsageSnapshot } from '../lib/usage';
 import { liveQuota, quotaTimeline, readCodexQuota, remainingQuota, windowLabel, type CodexQuota, type QuotaWindow } from '../lib/quota';
-import { CloseIcon, RefreshIcon } from './Icons';
+import { CloseIcon, RefreshIcon, ScreenIcon } from './Icons';
+import { EngineGlyph } from './EngineGlyph';
 import { Popover } from './Popover';
 import './UsageBar.css';
 
@@ -84,7 +86,6 @@ function TokenDetails({ sample }: { sample?: UsageSnapshot }) {
   </section>;
 }
 
-interface LimitDisplay { name: string; remaining?: number; reset?: number; status?: string; }
 function Limits({ limits }: { limits: LimitDisplay[] }) {
   return <dl className="usage-limits" aria-label="플랜의 남은 한도">
     {limits.map(l => <div className="usage-limit" key={l.name}>
@@ -134,37 +135,48 @@ function QuotaHistory({ quota, current, fallback }: { quota: CodexQuota; current
   </section>;
 }
 
-export function UsageControl({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
+/** 하단 상태 표시줄: 설치된 각 실행기의 한도를 한 줄에 보여 준다. 보는 중인 모델과 무관하게 모두 읽는다. */
+export function UsageBar({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
   const engine = useEngineSelection();
-  const engineReady = useStore(s => !!s.agents.codex?.installed);
+  const agents = useStore(s => s.agents);
+  const refreshAgents = useStore(s => s.refreshAgents);
   const byEngine = useStore(s => s.data.usageByEngine);
   const claudeSource = useStore(s => s.rateLimits);
+  const runningCount = useStore(s => s.running.length + (s.data.office ?? []).reduce((n, t) => n + t.runs.filter(r => r.state === 'running').length, 0));
+  const saveError = useStore(s => s.saveError);
+  const retrySave = useStore(s => s.retrySave);
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const [picked, setPicked] = useState<EngineId | null>(null);
   const [clock, setClock] = useState(inSeconds);
   const [filter, setFilter] = useState<Provider | null>(null);
   const [tokenDetail, setTokenDetail] = useState(false);
   const labelId = useId();
-  const selected = filter ?? engine;
-  const { quota, state, refresh } = useCodexQuota(engineReady && (engine === 'codex' || selected === 'codex'), !!anchor, byEngine?.codex?.runId);
+  const installed = ENGINES.filter(({ id }) => agents[id]?.installed);
+  const isInstalled = new Set(installed.map(item => item.id));
+  const viewed = filter ?? picked ?? engine;
+  const { quota, state, refresh } = useCodexQuota(isInstalled.has('codex'), !!anchor && viewed === 'codex', byEngine?.codex?.runId);
   const codexLimits = liveQuota(quota, clock);
   const claudeLimits = Object.values(claudeSource)
     .filter(w => !!w.resetsAt && w.resetsAt > clock)
     .sort((a,b) => ({ five_hour:0, seven_day:1 }[a.kind] ?? 2) - ({ five_hour:0, seven_day:1 }[b.kind] ?? 2));
-  const limits = (provider: Provider | null): LimitDisplay[] => provider === 'codex'
+  const limits = (id: EngineId | null): LimitDisplay[] => id === 'codex'
     ? codexLimits.map(l => ({ name:windowLabel(l.minutes), remaining:remainingQuota(l.usedPercent), reset:l.resetsAt }))
-    : provider === 'claude' ? claudeLimits.map(l => ({ name:periods[l.kind] ?? '계정 한도',
+    : id === 'claude' ? claudeLimits.map(l => ({ name:periods[l.kind] ?? '계정 한도',
       remaining:l.utilization === undefined ? undefined : 100 - Math.round(l.utilization * 100), reset:l.resetsAt,
       status:l.status === 'rejected' ? '한도 도달' : l.status === 'allowed_warning' ? '한도 임박' : undefined })) : [];
-  const featured = limits(engine).find(l => l.remaining !== undefined);
-  const tokens = totalTokens(engine ? byEngine?.[engine]?.usage : undefined);
-  const remaining = featured?.remaining;
-  const summary = remaining !== undefined ? `${remaining}% 남음`
-    : tokens !== undefined ? `최근 ${number.format(tokens)} 토큰` : '사용량 —';
-  const detail = [engine && providerName(engine), featured?.name, summary].filter(Boolean).join(' · ');
-  const selectedLimits = limits(selected);
-  const sample = selected ? byEngine?.[selected] : undefined;
-  const realReports = [...new Set([...Object.keys(byEngine ?? {}), ...(engineReady ? ['codex'] : [])])]
-    .filter(allowsDirect).filter(p => p !== engine);
+  const measured = (id: EngineId | null) => id && allowsDirect(id) ? byEngine?.[id] : undefined;
+  const chips = usageChips({ installed: installed.map(item => item.id), engine, limits, sample: measured });
+  const nameOf = (id: EngineId) => ENGINES.find(item => item.id === id)?.name ?? id;
+  const sample = measured(viewed);
+  // The switch offers every installed engine or one with a record; the chip that opened the panel stays first.
+  const origin = picked ?? engine;
+  const direct = (id: EngineId | null): id is Provider => !!id && allowsDirect(id);
+  const others = [...new Set<EngineId>([...installed.map(item => item.id), ...Object.keys(byEngine ?? {}) as Provider[]])].filter(direct);
+  const tabs = direct(origin) && !others.includes(origin) ? [origin, ...others] : others;
+  const unavailable = !inTauri ? '미리보기에는 계정 사용량이 없어요.' : !viewed ? '설치된 실행기를 찾지 못했어요. 설정의 모델에서 설치 상태를 확인해 주세요.'
+    : !allowsDirect(viewed) ? `${nameOf(viewed)}는 아직 연결할 수 없어서 사용량을 받지 않아요.`
+    : viewed === 'codex' ? state === 'loading' ? '한도를 확인하는 중이에요.' : '현재 Codex 계정의 한도를 확인할 수 없어요.'
+    : !isInstalled.has(viewed) ? '이 실행기는 이 기기에 설치되어 있지 않아요.' : '이 모델에서 남은 한도를 제공하지 않았어요.';
   useEffect(() => {
     const tick = () => setClock(inSeconds());
     tick();
@@ -176,37 +188,49 @@ export function UsageControl({ onOpenChange }: { onOpenChange?: (open: boolean) 
   useEffect(() => { onOpenChange?.(!!anchor); }, [anchor, onOpenChange]);
   const close = (restore = false) => {
     if (restore) anchor?.focus();
-    setAnchor(null); setFilter(null);
+    setAnchor(null); setFilter(null); setPicked(null);
   };
-  const unavailable = !inTauri ? '미리보기에는 계정 사용량이 없어요.' : !selected ? '입력창에서 모델을 먼저 선택해 주세요.'
-    : selected === 'codex' ? state === 'loading' ? '한도를 확인하는 중이에요.' : '현재 Codex 계정의 한도를 확인할 수 없어요.'
-    : '이 모델에서 남은 한도를 제공하지 않았어요.';
-  const inspect = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const inspect = (target: HTMLButtonElement, id: EngineId | null) => {
     if (anchor) { close(); return; }
-    setFilter(null); setTokenDetail(false); setAnchor(e.currentTarget);
-    if (engine === 'codex') void refresh(true, true);
+    setFilter(null); setTokenDetail(false); setPicked(id); setAnchor(target);
+    if (id === 'codex') void refresh(true, true);
   };
+  const shownLimits = limits(viewed);
   return <>
-    <button className="usage-trigger" type="button" aria-haspopup="dialog" aria-expanded={!!anchor}
-      aria-label={`사용량 보기 · ${detail}`} title={`사용량 보기 · ${detail}`} onClick={inspect}>
-      {remaining !== undefined && <span className="usage-level" aria-hidden="true" data-low={remaining <= 15 || undefined}>
-        <span style={{ width: `${remaining}%` }} />
-      </span>}
-      <span>{summary}</span>
-    </button>
-    {anchor && <Popover anchor={anchor} onClose={() => close()} align="right" minWidth={324} maxHeight={440} focusWithin adaptive>
+    <footer className="status-bar" aria-label="앱 상태">
+      <div className="status-usage" role="group" aria-label="사용량">
+        <span className="status-label" aria-hidden="true">사용</span>
+        {chips.length ? chips.map(chip => <button key={chip.id} type="button" className="usage-chip" data-engine={chip.id}
+          data-active={chip.current || undefined} data-low={chip.low || undefined} aria-haspopup="dialog"
+          aria-expanded={!!anchor && picked === chip.id && !filter}
+          aria-label={`사용량 보기 · ${chip.detail}`} title={`사용량 보기 · ${chip.detail}`} onClick={e => inspect(e.currentTarget, chip.id)}>
+          <EngineGlyph engine={chip.id} />
+          <span className="usage-value">{chip.text}</span>
+        </button>)
+          : <button type="button" className="usage-chip usage-chip-empty" aria-haspopup="dialog" aria-expanded={!!anchor && !filter}
+            aria-label={`사용량 보기 · ${unavailable}`} title={`사용량 보기 · ${unavailable}`} onClick={e => inspect(e.currentTarget, null)}>
+            <span className="usage-value">사용량 —</span>
+          </button>}
+        <button type="button" className="iconbtn status-refresh" aria-label="사용량 새로고침" title="설치 상태와 한도 새로고침"
+          onClick={() => { void refreshAgents(); void refresh(true, true); }}><RefreshIcon /></button>
+      </div>
+      {saveError && <button type="button" className="status-alert" role="alert" onClick={() => void retrySave()}>기록을 저장하지 못했어요 · 다시 시도</button>}
+      <span className="status-spacer" />
+      {runningCount > 0 && <span className="status-activity" aria-label={`진행 중인 작업 ${runningCount}개`}><ScreenIcon />{runningCount}</span>}
+    </footer>
+    {anchor && <Popover anchor={anchor} onClose={() => close()} align="right" minWidth={324} maxHeight={440} focusWithin adaptive floating>
       <section className="usage-panel" role="dialog" aria-labelledby={labelId}>
-        <header><h2 id={labelId}>{selected && realReports.length === 0 ? providerName(selected) + ' ' : ''}사용량</h2>
-          {selected === 'codex' && engineReady && <button type="button" className="iconbtn usage-refresh" aria-label="사용량 새로고침"
+        <header><h2 id={labelId}>{viewed && tabs.length <= 1 ? (direct(viewed) ? providerName(viewed) : nameOf(viewed)) + ' ' : ''}사용량</h2>
+          {viewed === 'codex' && isInstalled.has('codex') && <button type="button" className="iconbtn usage-refresh" aria-label="사용량 새로고침"
             title="새로고침" disabled={state === 'loading'} onClick={() => void refresh(true,true)}><RefreshIcon /></button>}
           <button type="button" className="iconbtn" aria-label="사용량 닫기" onClick={() => close(true)}><CloseIcon /></button>
         </header>
-        {!!realReports.length && <div className="usage-switch" aria-label="사용량을 볼 모델 선택">
-          {engine && <button type="button" aria-pressed={selected === engine} onClick={() => setFilter(null)}>{providerName(engine)}</button>}
-          {realReports.map(p => <button type="button" key={p} aria-pressed={selected === p} onClick={() => { setFilter(p); if (p === 'codex') setTokenDetail(false); }}>{providerName(p)}</button>)}
+        {tabs.length > 1 && <div className="usage-switch" aria-label="사용량을 볼 모델 선택">
+          {tabs.map(tab => <button type="button" key={tab} aria-pressed={viewed === tab}
+            onClick={() => { setFilter(tab === origin ? null : tab); setPicked(null); if (tab === 'codex') setTokenDetail(false); }}>{providerName(tab)}</button>)}
         </div>}
-        {selectedLimits.length > 0 ? <Limits limits={selectedLimits} /> : <p className="usage-empty" role="status">{unavailable}</p>}
-        {selected === 'codex' && quota && (quota.history.length > 0 || quota.daily) && <QuotaHistory quota={quota} current={codexLimits}
+        {shownLimits.length > 0 ? <Limits limits={shownLimits} /> : <p className="usage-empty" role="status">{unavailable}</p>}
+        {viewed === 'codex' && quota && (quota.history.length > 0 || quota.daily) && <QuotaHistory quota={quota} current={codexLimits}
           fallback="이 계정의 한도 관측 기록이 아직 없어요." />}
         {sample && <button type="button" className="usage-details-trigger" aria-expanded={tokenDetail} onClick={() => setTokenDetail(x => !x)}>
           {tokenDetail ? '요청별 토큰 닫기' : '최근 요청의 토큰 보기'}

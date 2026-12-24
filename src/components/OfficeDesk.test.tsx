@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { LeadWorkspace } from './LeadWorkspace';
 import type { OfficeRun } from '../lib/officeRuns';
-import { UsageControl } from './UsageBar';
+import { UsageBar } from './UsageBar';
 import { OfficeDesk } from './OfficeDesk';
 import { canCreateSpace, NewSessionDialog } from './NewSession';
 import type { Project } from '../types';
@@ -25,7 +25,7 @@ describe('작업실', () => {
       expect(home).toContain('aria-label="작업 공간"');
       expect(home).not.toContain('작업 공간</button>');
       expect(home).toContain('모델 선택');
-      const usage = renderToStaticMarkup(<UsageControl />);
+      const usage = renderToStaticMarkup(<UsageBar />);
       expect(usage).toContain('aria-label="사용량 보기');
       expect(usage).not.toContain('>사용량 보기<');
       expect(usage).toContain('사용량 —');

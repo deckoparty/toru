@@ -1,33 +1,31 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { inTauri } from '../lib/bridge';
-import { allowsOffice, chosenEngine, connectionLabel, conversationEngine, ENGINES, providerName, type Provider } from '../lib/providers';
+import { allowsOffice, chosenEngine, connectionLabel, conversationEngine, ENGINES, providerName, type EngineId, type Provider } from '../lib/providers';
 import { useStore } from '../store';
 import type { Project } from '../types';
 import { SettingTick } from './SettingControls';
 import { ChevronIcon, CloseIcon, RefreshIcon } from './Icons';
-import { ClaudeMark } from './OfficeMarks';
+import { EngineGlyph } from './EngineGlyph';
 import { Popover } from './Popover';
 import './EngineSettings.css';
 
 export type Choice = { id: Provider | 'inherit'; label: string; hint: string; disabled?: boolean; graphic: ReactNode };
 
 function EngineMark({ engine }: { engine: Choice['id'] }) {
-  if (engine === 'claude') return <ClaudeMark />;
-  return <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
-    strokeLinejoin="round" aria-hidden="true">
-    {engine === 'codex' ? <path d="m4.4 5.6 4.3 4.3-4.3 4.3m6.8 0h4.4" />
-      : engine === 'gemini' ? <path d="M10 2.8c.7 4.2 3 6.5 7.2 7.2-4.2.7-6.5 3-7.2 7.2-.7-4.2-3-6.5-7.2-7.2 4.2-.7 6.5-3 7.2-7.2Z" />
-        : <path d="M5 6h10M5 10h7M5 14h10" />}
-  </svg>;
+  return <EngineGlyph engine={engine} />;
 }
 
-export function useChoices(target: Project | undefined, direct: boolean): Choice[] {
+export function useChoices(target: Project | undefined, direct: boolean, every = false): Choice[] {
   const { agents, settings } = useStore();
-  const rows: Choice[] = ENGINES.filter(e => allowsOffice(e.id) || !!target && direct && e.id === 'gemini').map(e => {
+  const supported = (id: EngineId) => allowsOffice(id) || (!!target && direct && id === 'gemini');
+  // The input lists every CLI the app can work with, including the ones still being connected,
+  // so the picker never reads as a single-provider choice. Settings lists the runnable ones only.
+  const rows: Choice[] = ENGINES.filter(e => every || supported(e.id)).map(e => {
     const seen = direct ? agents[e.id]?.installed : agents[e.id]?.office_installed;
-    const blocked = inTauri && seen !== true;
+    const blocked = !supported(e.id) || (inTauri && seen !== true);
     return { id: e.id as Provider, label: e.name, disabled: blocked, graphic: <EngineMark engine={e.id as Provider} />,
-      hint: inTauri && !direct && e.id === 'codex' && agents.codex?.installed && seen === false
+      hint: !supported(e.id) && e.id === 'gemini' ? '개별 방울에서 연결'
+        : inTauri && supported(e.id) && !direct && e.id === 'codex' && agents.codex?.installed && seen === false
         ? '네이티브 버전 필요' : connectionLabel(e, seen === undefined ? undefined : { installed: seen }, inTauri) };
   });
   if (target) rows.unshift({ id: 'inherit', label: '기본 모델 사용', graphic: <EngineMark engine="inherit" />,
@@ -101,7 +99,7 @@ export function EnginePicker({ project, direct = false, onOpen, onSettings }: {
   project?: Project; direct?: boolean; onOpen?: (value: boolean) => void; onSettings?: () => void;
 }) {
   const { settings, agents, setSettings, setDropEngine } = useStore();
-  const choices = useChoices(project, direct);
+  const choices = useChoices(project, direct, true);
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [visible, show] = useState(false);
   const exit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -141,7 +139,7 @@ export function EnginePicker({ project, direct = false, onOpen, onSettings }: {
         if (visible) { close(); return; }
         clearTimeout(exit.current); setNotice(''); setAnchor(e.currentTarget); show(true); onOpen?.(true);
       }}>
-      {label}{unavailable && !unsupported && <span className="office-engine-missing">설치 확인</span>}<ChevronIcon />
+      {current && <span className="engine-glyph"><EngineGlyph engine={current} /></span>}{label}{unavailable && !unsupported && <span className="office-engine-missing">설치 확인</span>}<ChevronIcon />
     </button>
     {anchor?.isConnected && <Popover anchor={anchor} onClose={() => close()} align="right" minWidth={248} focusWithin adaptive floating visible={visible}>
       <section className="engine-picker" id={id} role="dialog" aria-labelledby={id + '-heading'}>

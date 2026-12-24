@@ -1,11 +1,11 @@
 [package]
-name = "claude-office"
+name = "toru"
 version = "0.2.3"
 edition = "2021"
 license = "MIT"
 
 [lib]
-name = "claude_office_lib"
+name = "toru_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

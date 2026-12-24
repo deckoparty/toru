@@ -95,3 +95,35 @@ export function decodeClaudeLimits(raw: unknown): RateLimit[] {
   const one = make(typeof info.rateLimitType === 'string' ? info.rateLimitType : 'reported', info);
   return one ? [one] : [];
 }
+
+/** A plan window a CLI reported mid-run, kept with the record so it survives a restart. */
+export interface SavedLimit extends RateLimit { observedAt: number }
+const WEEK = 7 * 86400;
+
+export function readSavedLimits(raw: unknown): SavedLimit[] {
+  if (!Array.isArray(raw)) return [];
+  const now = Math.floor(Date.now() / 1000);
+  const seen = new Set<string>();
+  return raw.flatMap(item => {
+    const row = rec(item), kind = row.kind, status = row.status, observedAt = count(row.observedAt);
+    if (typeof kind !== 'string' || !kind || kind.length > 32 || typeof status !== 'string' || !status || seen.has(kind)
+      || observedAt === undefined || observedAt > now + 300 || now - observedAt > WEEK) return [];
+    const utilization = decimals(row.utilization), resetsAt = decimals(row.resetsAt);
+    if (utilization !== undefined && utilization > 1) return [];
+    if (resetsAt !== undefined && (!Number.isFinite(new Date(resetsAt * 1000).getTime()) || resetsAt < now - 86400)) return [];
+    seen.add(kind);
+    const limit: SavedLimit = { kind, status, observedAt };
+    if (utilization !== undefined) limit.utilization = utilization;
+    if (resetsAt !== undefined) limit.resetsAt = resetsAt;
+    return [limit];
+  });
+}
+
+/** One window per kind: a fresh report replaces the older observation of the same window. */
+export function mergeLimit(current: SavedLimit[] | undefined, limit: RateLimit, now = Math.floor(Date.now() / 1000)): SavedLimit[] {
+  return [{ ...limit, observedAt: now }, ...(current ?? []).filter(item => item.kind !== limit.kind)].slice(0, 6);
+}
+
+const compactTokens = new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumFractionDigits: 1 });
+/** A short token count for the status bar, such as 1.2만. */
+export const tokenLabel = (tokens: number) => compactTokens.format(tokens);

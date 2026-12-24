@@ -20,7 +20,9 @@ fn google_desktop_config(webview: &tauri::Webview, pick: bool) -> Result<Option<
             .add_filter("Google OAuth", &["json"]).blocking_pick_file()
             .ok_or("설정 파일 선택을 취소했어요.")?.into_path().map_err(|_| error)?
     } else {
-        webview.path().app_config_dir().map_err(|_| error)?.join("oauth/google-desktop.json")
+        let config = webview.path().app_config_dir().map_err(|_| error)?;
+        copy_legacy_oauth(&config);
+        config.join("oauth/google-desktop.json")
     };
     let metadata = match path.symlink_metadata() {
         Err(e) if !pick && e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -33,6 +35,32 @@ use design_images::read_design_image;
 use codex_quota::{codex_quota, UsageState};
 use engines::{codex_office_args, safe_session_id, Engine};
 use run_receipts::{office_id, Feed, Receipts};
+
+const DATA_DIR: &str = "Toru";
+/// Folder name used before the app took its own name.
+const LEGACY_DATA_DIR: &str = "ClaudeOffice";
+/// Bundle identifier used before the app took its own name.
+const LEGACY_IDENTIFIER: &str = "com.chaering.claudeoffice";
+
+fn ensure_dir(dir: &Path) -> Result<PathBuf, String> {
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    Ok(dir.to_path_buf())
+}
+
+/// The app's folder under Documents. A pre-rename `ClaudeOffice` folder moves
+/// here once, only while `Toru` does not exist yet. If the move fails, the old
+/// folder stays in use instead of starting from an empty record.
+fn resolve_data_dir(base: &Path) -> Result<PathBuf, String> {
+    let dir = base.join(DATA_DIR);
+    match dir.symlink_metadata() {
+        Ok(_) => return ensure_dir(&dir),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e.to_string()),
+    }
+    let legacy = base.join(LEGACY_DATA_DIR);
+    if legacy.is_dir() && std::fs::rename(&legacy, &dir).is_err() { return ensure_dir(&legacy); }
+    ensure_dir(&dir)
+}
 
 
 #[derive(Default)]
@@ -73,10 +101,25 @@ struct Entry {
 }
 
 fn data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let base = app.path().document_dir().map_err(|e| e.to_string())?;
-    let dir = base.join("ClaudeOffice");
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    Ok(dir)
+    resolve_data_dir(&app.path().document_dir().map_err(|e| e.to_string())?)
+}
+
+/// The Google desktop client file saved by the pre-rename build is copied
+/// once into the new config folder. An existing file is never replaced.
+fn copy_legacy_oauth(config: &Path) -> Option<()> {
+    let current = config.join("oauth").join("google-desktop.json");
+    let legacy = config.parent()?.join(LEGACY_IDENTIFIER).join("oauth").join("google-desktop.json");
+    if current.exists() { return None; }
+    let bytes = std::fs::read(&legacy).ok().filter(|bytes| !bytes.is_empty() && bytes.len() <= 16 * 1024)?;
+    std::fs::create_dir_all(current.parent()?).ok()?;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options.open(&current).ok()?.write_all(&bytes).ok()
 }
 
 /// 상대 경로만 허용한다 (`..` · 절대 경로 · 드라이브 접두어 거부).
@@ -586,7 +629,7 @@ async fn set_space_icon(webview: tauri::Webview, rgba: Vec<u8>, png: String) -> 
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .manage(BrowserManager::default())
         .plugin(tauri_plugin_dialog::init())
         .manage(Runs::default())
@@ -601,9 +644,13 @@ pub fn run() {
             browser_open, browser_show, browser_hide, browser_go, browser_action, browser_close, browser_idle, set_space_icon
         ])
         .build(tauri::generate_context!())
-        .expect("Claude Office 를 시작하지 못했습니다")
-        .run(|app, event| {
-            if matches!(event, tauri::RunEvent::Exit) {
+        .expect("또르를 시작하지 못했어요");
+    // Carry the pre-rename Google desktop client file over before anything reads it.
+    if let Ok(config) = app.path().app_config_dir() { copy_legacy_oauth(&config); }
+    app.run(|app, event| match event {
+            // The main window is the app: closing it quits on every platform instead of leaving an empty Dock or tray entry.
+            tauri::RunEvent::WindowEvent { label, event: tauri::WindowEvent::Destroyed, .. } if label == "main" => app.exit(0),
+            tauri::RunEvent::Exit => {
                 let owned = app.state::<Runs>();
                 if let Ok(mut active) = owned.0.lock() {
                     for entry in active.values_mut() {
@@ -612,6 +659,7 @@ pub fn run() {
                     }
                 };
             }
+            _ => {}
         });
 }
 
@@ -622,7 +670,7 @@ mod preview_tests {
 
     #[test]
     fn previews_only_bounded_session_files() {
-        let root = std::env::temp_dir().join(format!("claude-office-preview-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("toru-preview-{}", std::process::id()));
         fs::create_dir(&root).unwrap();
         let session = root.join("session");
         fs::create_dir(&session).unwrap();
@@ -637,6 +685,67 @@ mod preview_tests {
             assert!(preview_bytes(&session, "alias.txt", 32).is_err());
         }
         fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod data_dir_tests {
+    use super::{copy_legacy_oauth, resolve_data_dir, LEGACY_IDENTIFIER};
+    use std::fs;
+
+    fn scratch(tag: &str) -> std::path::PathBuf {
+        let base = std::env::temp_dir().join(format!("toru-{tag}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).unwrap();
+        base
+    }
+
+    #[test]
+    fn data_folder_takes_the_app_name_and_keeps_saved_work() {
+        let base = scratch("data-dir");
+        fs::create_dir_all(base.join("ClaudeOffice/projects/drop")).unwrap();
+        fs::write(base.join("ClaudeOffice/office.json"), b"{}").unwrap();
+        let moved = resolve_data_dir(&base).unwrap();
+        assert_eq!(moved, base.join("Toru"));
+        assert_eq!(fs::read(moved.join("office.json")).unwrap(), b"{}");
+        assert!(moved.join("projects/drop").is_dir());
+        assert!(!base.join("ClaudeOffice").exists());
+        // A Toru folder that already exists is used as is; an old folder beside it is left alone.
+        fs::create_dir_all(base.join("ClaudeOffice")).unwrap();
+        fs::write(moved.join("office.json"), b"new").unwrap();
+        assert_eq!(resolve_data_dir(&base).unwrap(), moved);
+        assert_eq!(fs::read(moved.join("office.json")).unwrap(), b"new");
+        assert!(base.join("ClaudeOffice").is_dir());
+        // Without an old folder a fresh one is created under the new name.
+        let fresh = base.join("fresh");
+        fs::create_dir_all(&fresh).unwrap();
+        assert_eq!(resolve_data_dir(&fresh).unwrap(), fresh.join("Toru"));
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn oauth_file_is_copied_from_the_old_config_folder_once() {
+        let base = scratch("oauth");
+        let old = base.join(LEGACY_IDENTIFIER).join("oauth");
+        let new = base.join("party.decko.toru");
+        fs::create_dir_all(&old).unwrap();
+        fs::write(old.join("google-desktop.json"), b"{}").unwrap();
+        assert_eq!(copy_legacy_oauth(&new), Some(()));
+        assert_eq!(fs::read(new.join("oauth/google-desktop.json")).unwrap(), b"{}");
+        // A later change in the old folder never replaces the copied file.
+        fs::write(old.join("google-desktop.json"), b"changed").unwrap();
+        assert_eq!(copy_legacy_oauth(&new), None);
+        assert_eq!(fs::read(new.join("oauth/google-desktop.json")).unwrap(), b"{}");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(fs::metadata(new.join("oauth/google-desktop.json")).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        // Without an old file nothing is created anywhere.
+        fs::remove_dir_all(base.join(LEGACY_IDENTIFIER)).unwrap();
+        assert_eq!(copy_legacy_oauth(&base.join("elsewhere")), None);
+        assert!(!base.join("elsewhere").exists());
+        fs::remove_dir_all(base).unwrap();
     }
 }
 

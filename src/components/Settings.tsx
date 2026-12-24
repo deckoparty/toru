@@ -110,7 +110,7 @@ export function Settings({ close, theme, setTheme, initial = 'general', onMail }
           {tab === 'store' && <section className="space-storage">
             <h4>저장·복구</h4>
             <div className="space-store-row">
-              <div><b>저장 위치</b><small>{inTauri ? '문서 / ClaudeOffice' : '이 브라우저의 미리보기 데이터'}</small></div>
+              <div><b>저장 위치</b><small>{inTauri ? '문서 / Toru' : '이 브라우저의 미리보기 데이터'}</small></div>
               {inTauri && <button type="button" onClick={() => {
                 setStorageNotice(''); void openPath().catch(() => setStorageNotice('저장 폴더를 열지 못했어요.'));
               }}><FolderIcon />폴더 열기</button>}

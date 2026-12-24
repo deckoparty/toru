@@ -9,20 +9,26 @@ interface Props {
   panel: SidePanelId | null;
   placement: SidePanelPlacement;
   unread: number;
+  /** The main conversation is the screen in view. */
+  home: boolean;
   dropsRef: RefObject<HTMLButtonElement | null>;
   onPanel: (id: SidePanelId) => void;
+  onHome: () => void;
   page?: PageId;
   onPage: (id: PageId) => void;
   onSettings: () => void;
 }
 
 /**
- * 가장 왼쪽 활동 막대. 같은 24 격자 선 아이콘 한 벌로, 위부터 탐색·알림(옆 패널), 얇은 구분선,
- * 메일·자동화·스킬(본 화면을 갈아 끼우는 페이지), 맨 아래 설정. 빈 머리글 없이 첫 아이콘부터 시작한다.
+ * 가장 왼쪽 활동 막대. 같은 24 격자 선 아이콘 한 벌로, 위부터 또르 표시(메인 대화로 돌아가기),
+ * 탐색·알림(옆 패널), 얇은 구분선, 메일·자동화·스킬(본 화면을 갈아 끼우는 페이지), 맨 아래 설정.
+ * 빈 머리글 없이 첫 아이콘부터 시작한다.
  */
-export function SideRail({ panel, placement, unread, dropsRef, onPanel, page, onPage, onSettings }: Props) {
+export function SideRail({ panel, placement, unread, home, dropsRef, onPanel, onHome, page, onPage, onSettings }: Props) {
   const popup = placement === 'overlay';
   return <nav className="side-rail" aria-label="또르 메뉴">
+    <button type="button" className="activity-item activity-home" title="메인 대화" aria-label="메인 대화"
+      aria-current={home && !page ? 'page' : undefined} onClick={onHome}><ToolbarIcon name="drop" /></button>
     <button ref={dropsRef} type="button" className="activity-item" title="탐색" aria-label="탐색"
       aria-expanded={panel === 'drops'} aria-controls="drop-navigator" aria-haspopup={popup ? 'dialog' : undefined}
       aria-keyshortcuts="Meta+k Control+k" onClick={() => onPanel('drops')}><CompassIcon /></button>

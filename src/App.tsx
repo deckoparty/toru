@@ -27,10 +27,12 @@ import { NewDropAction } from './components/NewDropAction';
 import { Confirm, type Ask } from './components/Confirm';
 import { AskDialog } from './components/AskDialog';
 import { EditableText } from './components/EditableText';
-import { BackIcon, FolderIcon, StopIcon, TrashIcon } from './components/Icons';
+import { BackIcon, FolderIcon, PanelIcon, StopIcon, TrashIcon } from './components/Icons';
 import { Popover } from './components/Popover';
 import { TitleBar } from './components/TitleBar';
+import { UsageBar } from './components/UsageBar';
 import { inTauri, openPath } from './lib/bridge';
+import { createQuit } from './lib/shutdown';
 import './officeShell.css';
 
 function useNarrow(query: string) {
@@ -154,9 +156,19 @@ export default function App() {
     setPage(undefined);
     requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`.activity-item[data-page="${page?.id}"]`)?.focus());
   };
-  const confirmedClose = useRef(false);
-  const closePrompt = useRef(false);
   const [ask, setAsk] = useState<Ask | null>(null);
+  const quit = useMemo(() => createQuit({
+    save: () => useStore.getState().retrySave(),
+    saveFailed: () => useStore.getState().saveError,
+    destroy: async () => {
+      const { getCurrentWindow } = await import('@tauri-apps/api/window');
+      // Destroy skips the close request that already brought us here. A second close() would only re-enter this flow.
+      await getCurrentWindow().destroy();
+    },
+    confirm: quitAnyway => setAsk({
+      message: '기록을 저장하지 못했어요. 그래도 종료하면 마지막 변경 내용이 남지 않을 수 있어요.',
+      yes: '그래도 종료', no: '돌아가기', onYes: quitAnyway }),
+  }), []);
   const [theme, setTheme] = useState<ColorMode>(restoreTheme);
   const lastShellFocus = useRef<HTMLElement | null>(null);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
@@ -263,27 +275,21 @@ export default function App() {
       const window = getCurrentWindow();
       const off = await window.onCloseRequested(event => {
         const state = useStore.getState();
-        if (confirmedClose.current || !state.ready) return;
+        // Before the record loads, or while the window is already going away, let this close request through.
+        if (quit.closing || !state.ready) return;
         event.preventDefault();
-        if (closePrompt.current) return;
-        const leave = async () => {
-          await useStore.getState().retrySave();
-          if (useStore.getState().saveError) { closePrompt.current = false; useStore.getState().goHome(); return; }
-          confirmedClose.current = true;
-          try { await window.close(); } catch { confirmedClose.current = false; }
-          finally { closePrompt.current = false; }
-        };
-        closePrompt.current = true;
+        if (quit.busy) return;
         const general = state.data.office?.some(t => t.runs.some(r => r.project === null && r.state === 'running'));
         const activeCount = state.running.length + (general ? 1 : 0);
-        if (!activeCount) { void leave(); return; }
+        if (!activeCount) { void quit.run(); return; }
+        quit.hold();
         setAsk({ message: `실행 중인 요청 ${activeCount}개가 있어요. 닫으면 멈추고, 다시 열었을 때 이어갈 수 있어요. 계속 실행하려면 이 창을 최소화하세요.`,
-          yes: '기록 저장 후 종료', no: '계속 작업', onYes: () => { void leave(); } });
+          yes: '기록 저장 후 종료', no: '계속 작업', onYes: () => { quit.release(); void quit.run(); } });
       });
       if (disposed) off(); else unlisten = off;
     }).catch(() => {});
     return () => { disposed = true; unlisten?.(); };
-  }, []);
+  }, [quit]);
 
   useEffect(() => { if (dropDesign && !currentDesign) setDropDesign(undefined); }, [dropDesign, currentDesign]);
   useEffect(() => { setSessions(null); setMenu(null); setEngineOverlay(false); }, [activeId, view, compact]);
@@ -355,7 +361,7 @@ export default function App() {
   const modal = ask ? 'confirm' : newSpace !== null ? 'new' : settings ? 'settings' : newAutomation ? 'automation' : inWork && project.ask?.length ? 'information' : null;
   const overlay = !!(page || modal || menu || sessions || sideDrawer || usageOverlay || engineOverlay);
   const closeModal = () => {
-    if (modal === 'confirm') { setAsk(null); closePrompt.current = false; }
+    if (modal === 'confirm') { setAsk(null); quit.release(); }
     if (modal === 'new') setNewSpace(null);
     if (modal === 'settings') setSettings(null);
     if (modal === 'automation') setNewAutomation(false);
@@ -382,6 +388,7 @@ export default function App() {
       if (e.target instanceof HTMLElement && !e.target.closest('.shell-modal')) lastShellFocus.current = e.target;
     }}>
       <SpaceBrandRuntime />
+      <div className="side-track">
       <DropNavigator open={dropsOpen} blocked={!!modal} placement={side.placement}
         projects={data.projects} turns={data.office ?? NO_TURNS} running={running} current={!page && inWork ? project.id : null}
         profile={preferences.persona} home={view === 'home'} target={chatJump?.target}
@@ -394,6 +401,8 @@ export default function App() {
           if (id === null) goHome(); else openSession(id);
           if (sideDrawer) requestAnimationFrame(() => document.querySelector<HTMLElement>('.tb-title h1')?.focus({ preventScroll: true }));
         }} />
+      </div>
+      <div className="side-track">
       <AlertCenter open={side.panel === 'alerts'} blocked={!!modal} placement={side.placement} rows={notices} projects={data.projects}
         onClose={() => closePanel('alerts')} onMark={markNotice} onMarkAll={markAllNoticesRead} onClearRead={clearReadNotices}
         onOpen={row => {
@@ -404,11 +413,18 @@ export default function App() {
           if (sideDrawer) setPanelOverlay(null);
           else if (!contextual) setPreferredPanel('drops');
         }} />
+      </div>
       <div className="shell-context" inert={!!modal || sideDrawer || undefined}>
         <SideRail panel={side.panel} placement={side.placement} unread={unread} dropsRef={dropToggle} onPanel={togglePanel}
+          home={view === 'home'} onHome={() => {
+            // Like the agent row in the navigator: return to the main conversation and follow its latest turn.
+            setMenu(null); setSessions(null); setPanelOverlay(null); setPage(undefined); setChatJump(view === 'home' ? {} : undefined); goHome();
+          }}
           page={page?.id} onPage={id => page?.id === id ? closePage() : openPage(id)}
           onSettings={() => { setSessions(null); setMenu(null); setSettings('general'); }} />
-        <TitleBar onUsageOverlay={setUsageOverlay} workspaceRef={setWorkspaceHost}
+        <TitleBar workspaceRef={setWorkspaceHost}
+          tools={<button className="iconbtn tb-panel" type="button" title="탐색" aria-label={dropsOpen ? '탐색 패널 닫기' : '탐색 패널 열기'}
+            aria-expanded={dropsOpen} aria-controls="drop-navigator" onClick={() => togglePanel('drops')}><PanelIcon /></button>}
           onBack={page ? closePage : view !== 'home' ? goHome : undefined}
           backTo={page ? '이전 화면' : '대화'}
           navigation={<>
@@ -446,6 +462,7 @@ export default function App() {
           </>}
         />
 
+        <div className="shell-stage">
         {page?.id === 'mail' && <MailPanel initial={page.query} onClose={closePage} />}
         {page?.id === 'automations' && <Automations onClose={closePage} onNew={() => setNewAutomation(true)}
           onDelete={a => setAsk({ message: `'${a.name}' 자동화를 지울까요?`, yes: '삭제', onYes: () => removeAutomation(a.id) })} />}
@@ -473,7 +490,9 @@ export default function App() {
               stageToggleRef={dropStageToggle} onStageToggle={compareOpen ? closeDropDesign : stageOpen ? closeDropStage : openDropStage} />
           </div>
         ) : null}
+        </div>
 
+        <UsageBar onOpenChange={setUsageOverlay} />
         <div className="shell-floats" />
       </div>
       {modal && <ModalScope key={modal} close={closeModal} restore={lastShellFocus.current}>

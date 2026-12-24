@@ -1,4 +1,4 @@
-import { addMeasurement, measuredRequest, readUsageReceipts, readUsageSeries, type RunUsage, type UsageSnapshot } from './lib/usage';
+import { addMeasurement, measuredRequest, mergeLimit, readSavedLimits, readUsageReceipts, readUsageSeries, type RunUsage, type UsageSnapshot } from './lib/usage';
 import { designGuide, designRecord, finishDesign, readDesignComparison, type DesignTarget } from './lib/designComparison';
 import type { Provider } from './lib/providers';
 import { create } from 'zustand';
@@ -102,7 +102,7 @@ const emptyData = (): OfficeData => ({
 /** 미리보기가 예시 데이터로 바꾸는 텅 빈 상태. 한 번이라도 뭔가 남긴 상태는 건드리지 않는다 */
 const isEmpty = (d: OfficeData) => !d.projects.length && !d.office?.length && !d.automations?.length && !d.skills?.length;
 export function migrate(raw: unknown): OfficeData | null {
-  const d = raw as { version?: number; projects?: any[]; sections?: Section[]; today?: string[]; usage?: OfficeData['usage']; office?: unknown; usageByEngine?: unknown; usageReceipts?: unknown; automations?: unknown; skills?: unknown } | null;
+  const d = raw as { version?: number; projects?: any[]; sections?: Section[]; today?: string[]; usage?: OfficeData['usage']; office?: unknown; usageByEngine?: unknown; usageReceipts?: unknown; limits?: unknown; automations?: unknown; skills?: unknown } | null;
   if (!d || (d.version !== 2 && d.version !== 3)) return null;
   // 깨진 문서를 첫 실행 데이터로 바꾸지 않는다. v2의 선택 필드는 그대로 허용한다.
   if (!Array.isArray(d.projects) || d.projects.some(p => !p || typeof p.id !== 'string')) return null;
@@ -127,7 +127,7 @@ export function migrate(raw: unknown): OfficeData | null {
       staff: { ...emptyStaff(), ...Object.fromEntries(Object.entries(p.staff ?? {}).map(([k, v]) => [k, { ...(v as StaffState), status: 'idle' as const }])) },
     };
   });
-  return { ...base, version: 3, sections, projects, today: (d.today ?? []).filter((id) => projects.some((p) => p.id === id)), usage: d.usage ?? base.usage, ...(d.usageByEngine === undefined ? {} : { usageByEngine: readUsageSeries(d.usageByEngine) }), ...(d.usageReceipts === undefined ? {} : { usageReceipts: readUsageReceipts(d.usageReceipts) }), ...(d.office === undefined ? {} : { office: d.office }), ...(d.automations === undefined ? {} : { automations: readAutomations(d.automations) }), ...(d.skills === undefined ? {} : { skills: readSkills(d.skills) }) };
+  return { ...base, version: 3, sections, projects, today: (d.today ?? []).filter((id) => projects.some((p) => p.id === id)), usage: d.usage ?? base.usage, ...(d.usageByEngine === undefined ? {} : { usageByEngine: readUsageSeries(d.usageByEngine) }), ...(d.usageReceipts === undefined ? {} : { usageReceipts: readUsageReceipts(d.usageReceipts) }), ...(d.limits === undefined ? {} : { limits: readSavedLimits(d.limits) }), ...(d.office === undefined ? {} : { office: d.office }), ...(d.automations === undefined ? {} : { automations: readAutomations(d.automations) }), ...(d.skills === undefined ? {} : { skills: readSkills(d.skills) }) };
 }
 
 /** Validate the parts that are rendered and edited after boot, after applying compatibility defaults. */
@@ -266,7 +266,11 @@ export const useStore = create<Store>((set, get) => {
       d.usage.costUsd += usage.costUsd ?? 0; d.usage.runs += 1;
     });
   };
-  const setLimit = (l: RateLimit) => set({ rateLimits: { ...get().rateLimits, [l.kind]: l } });
+  // Keep the last reported window with the record, so a restart does not blank the usage bar.
+  const setLimit = (l: RateLimit) => {
+    set({ rateLimits: { ...get().rateLimits, [l.kind]: l } });
+    commit(d => { d.limits = mergeLimit(d.limits, l); });
+  };
 
   const office = createOffice({
     get: () => ({ ...get(), installed: id => !!get().agents[id]?.office_installed }),
@@ -304,6 +308,7 @@ export const useStore = create<Store>((set, get) => {
     set({
       data: data ?? get().data, ready: true, loadError: false,
       agents: detected,
+      rateLimits: Object.fromEntries((data?.limits ?? []).map(limit => [limit.kind, limit])),
     });
     if (!data || data.office) commit(() => {}); // Never rewrite unreadable data.
     office.reattach(rejoin);
