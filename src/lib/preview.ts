@@ -1,6 +1,6 @@
 import type { FileEntry } from './bridge';
 
-export type PreviewKind = 'image' | 'slides' | 'web' | 'document' | 'code' | 'unsupported';
+export type PreviewKind = 'image' | 'slides' | 'web' | 'document' | 'hwp' | 'office' | 'pdf' | 'code' | 'unsupported';
 
 /** Only automatically read recognized artifacts. Paths are session-relative, not tool input. */
 export function previewKind(path: string): PreviewKind {
@@ -10,6 +10,10 @@ export function previewKind(path: string): PreviewKind {
   if (parts.some(p => /(?:^|[._-])(?:credentials?|secrets?|id_rsa|id_ed25519|private[-_]key|service[-_]account)(?:[._-]|$)/i.test(p))) return 'unsupported';
   if (/\.(png|jpe?g|webp|gif|svg)$/i.test(name)) return 'image';
   if (/\.pptx$/i.test(name)) return 'slides';
+  if (/^~\$/.test(name)) return 'unsupported';
+  if (/\.hwpx?$/i.test(name)) return 'hwp';
+  if (/\.(docx|xlsx)$/i.test(name)) return 'office';
+  if (/\.pdf$/i.test(name)) return 'pdf';
   if (/\.html?$/i.test(name)) return 'web';
   if (/\.(md|markdown)$/i.test(name)) return 'document';
   if (/\.(?:[cm]?[jt]sx?|css|less|s[ac]ss|vue|svelte|astro|jsonc?|txt|csv|toml|ya?ml|xml|py|rb|rs|go|c|cpp|h|hpp|cs|java|kt|swift|dart|sql|lua|php|sh|ps1|r|exs?|hs|bat|scala|tex|mdx|graphql)$/i.test(name) || /^(Dockerfile|Makefile)$/i.test(name)) return 'code';

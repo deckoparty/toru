@@ -3,6 +3,8 @@ import type { Project } from '../types';
 import { readDataUrl, readText, type FileEntry } from '../lib/bridge';
 import { changedLines, localPage, previewHead, previewKind, previewRevision } from '../lib/preview';
 import { DOC_CSS, markdownToHtml } from '../lib/render';
+import { docxHtml, xlsxHtml } from '../lib/officeDocs';
+import { readHwp, type HwpPages } from '../lib/hwp';
 import { changedPage, readDeck, readSlide, type Deck } from '../lib/slides';
 import { ChevronIcon } from './Icons';
 import { DeviceBar, DeviceScreen } from './DeviceViewport';
@@ -21,7 +23,13 @@ type Frame =
   | { kind: 'code'; body: string; changed?: ReturnType<typeof changedLines> }
   | { kind: 'image'; body: string }
   | Page
-  | { kind: 'slides'; deck: Deck; page: number };
+  | { kind: 'slides'; deck: Deck; page: number }
+  | { kind: 'hwp'; pages: HwpPages; page: number }
+  | { kind: 'pdf'; body: string };
+
+const base64Bytes = (url: string) => Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), c => c.charCodeAt(0));
+
+const OFFICE_CSS = 'table{border-collapse:collapse;margin:8px 0}td{border:1px solid #ccc;padding:4px 8px;vertical-align:top;min-width:3em;white-space:pre-wrap}img{max-width:100%}';
 
 async function loadFrame(dir: string, path: string, files: FileEntry[]): Promise<Frame> {
   const kind = previewKind(path);
@@ -34,6 +42,13 @@ async function loadFrame(dir: string, path: string, files: FileEntry[]): Promise
     return { kind, body };
   }
   if (kind === 'slides') return { kind, deck: readDeck(await readDataUrl(dir, path)), page: 0 };
+  if (kind === 'hwp') return { kind, pages: await readHwp(base64Bytes(await readDataUrl(dir, path))), page: 0 };
+  if (kind === 'pdf') return { kind, body: await readDataUrl(dir, path) };
+  if (kind === 'office') {
+    const bytes = base64Bytes(await readDataUrl(dir, path));
+    const html = /\.docx$/i.test(path) ? docxHtml(bytes) : xlsxHtml(bytes);
+    return { kind: 'document', revision: 0, body: previewHead + '<style>' + DOC_CSS + OFFICE_CSS + '</style>' + html };
+  }
   const text = await readText(dir, path);
   if (kind === 'web') return { kind, revision: 0, body: await localPage(text, path, files, p =>
     previewKind(p) === 'image' ? readDataUrl(dir, p) : readText(dir, p)) };
@@ -51,6 +66,7 @@ function nextFrame(prev: Frame | undefined, next: Frame, pinned: boolean): Frame
   if (next.kind === 'slides' && prev?.kind === 'slides') {
     return { ...next, page: (pinned ? undefined : changedPage(prev.deck, next.deck)) ?? Math.min(prev.page, next.deck.paths.length - 1) };
   }
+  if (next.kind === 'hwp' && prev?.kind === 'hwp') return { ...next, page: Math.min(prev.page, next.pages.count - 1) };
   return next;
 }
 
@@ -128,6 +144,14 @@ const Slide = memo(function Slide({ deck, page, move }: { deck: Deck; page: numb
   </div>;
 });
 
+function Pager({ page, count, move }: { page: number; count: number; move: (i: number) => void }) {
+  return <div className="stage-pages">
+    <button aria-label="이전 쪽" disabled={page === 0} onClick={() => move(page - 1)}><ChevronIcon /></button>
+    <span aria-live="polite">{page + 1} / {count}</span>
+    <button aria-label="다음 쪽" disabled={page + 1 >= count} onClick={() => move(page + 1)}><ChevronIcon /></button>
+  </div>;
+}
+
 /** A scriptless preview cannot communicate its load state or scroll position
  * across the sandbox. Keep the previous document painted until its successor
  * fires load, then exchange them atomically, without a second stage animation. */
@@ -195,6 +219,12 @@ function Preview({ project, path, files, busy, pinned = false, onReady }: Props)
       : frame.kind === 'image' ? <div className="stage-image"><img alt={path} src={frame.body} /></div>
       : frame.kind === 'slides' ? <Slide deck={frame.deck} page={frame.page}
         move={page => setFrame({ ...frame, page })} />
+      : frame.kind === 'hwp' ? <div className="stage-deck stage-hwp">
+        <div className="stage-hwp-page" tabIndex={0}><img alt={`${path} ${frame.page + 1}쪽`} src={frame.pages.render(frame.page)} /></div>
+        <Pager page={frame.page} count={frame.pages.count} move={page => setFrame({ ...frame, page })} />
+      </div>
+      // PDF 는 WebView 의 내장 뷰어가 그린다. sandbox 를 걸면 뷰어가 열리지 않는다.
+      : frame.kind === 'pdf' ? <iframe className="stage-page" src={frame.body} title={path} />
       : <PageView page={frame} path={path} onReady={onReady} />}
     {failed && <div className="stage-stale" role="status">갱신 실패 · 이전 화면{retryButton}</div>}
   </>;
