@@ -1,6 +1,6 @@
 import type { FileEntry } from './bridge';
 
-export type PreviewKind = 'image' | 'slides' | 'web' | 'document' | 'hwp' | 'office' | 'pdf' | 'code' | 'unsupported';
+export type PreviewKind = 'image' | 'video' | 'slides' | 'web' | 'document' | 'hwp' | 'office' | 'pdf' | 'code' | 'unsupported';
 
 /** Only automatically read recognized artifacts. Paths are session-relative, not tool input. */
 export function previewKind(path: string): PreviewKind {
@@ -9,6 +9,7 @@ export function previewKind(path: string): PreviewKind {
   const name = parts.at(-1)!;
   if (parts.some(p => /(?:^|[._-])(?:credentials?|secrets?|id_rsa|id_ed25519|private[-_]key|service[-_]account)(?:[._-]|$)/i.test(p))) return 'unsupported';
   if (/\.(png|jpe?g|webp|gif|svg)$/i.test(name)) return 'image';
+  if (/\.(mp4|m4v|webm|mov)$/i.test(name)) return 'video';
   if (/\.pptx$/i.test(name)) return 'slides';
   if (/^~\$/.test(name)) return 'unsupported';
   if (/\.hwpx?$/i.test(name)) return 'hwp';

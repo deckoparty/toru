@@ -12,7 +12,7 @@ import './workStage.css';
 
 const label = {
   browser: '브라우저', journal: '작업 기록', web: '웹 미리보기', slides: '프레젠테이션',
-  image: '이미지', document: '문서', hwp: '한글 문서', office: '문서', pdf: 'PDF', code: '코드', unsupported: '파일',
+  image: '이미지', video: '영상', document: '문서', hwp: '한글 문서', office: '문서', pdf: 'PDF', code: '코드', unsupported: '파일',
 };
 
 function useStageFiles(project: Project, busy: boolean, inspecting: boolean, hidden?: boolean) {
