@@ -1,23 +1,23 @@
-/* Toru: pale sea-glass by day, neutral soft black by night, one personal accent. */
+/* Toru: plain white by day, neutral soft black by night, one personal accent. */
 @import "pretendard/dist/web/variable/pretendardvariable.css";
 
 :root {
-  --bg: #eff5f2;
-  --side: #f3f8f5;
-  --raise: #fbfdfb;
-  --sunk: #e7efeb;
+  --bg: #ffffff;
+  --side: #fafafa;
+  --raise: #ffffff;
+  --sunk: #f5f5f5;
   --text: #192c2c;
   --dim: #445b59;
   --faint: #536a66;
-  --hair: #dae5df;
-  --hair-2: #baccc4;
+  --hair: #e6e6e6;
+  --hair-2: #c4c4c4;
   --accent: #28695d;
   --accent-ink: #ffffff;
   --accent-soft: var(--accent);
   --accent-hover: #235f54;
-  --accent-wash: #e4f4ec;
-  --accent-mute: #e1f1e9;
-  --user: #e2ece7;
+  --accent-wash: #eef6f3;
+  --accent-mute: #f0f5f3;
+  --user: #f2f2f2;
   --ok: #246746;
   --err: #a84439;
   --scrim: #26383240;
@@ -303,7 +303,7 @@ button.primary:disabled { background: var(--hair-2); border-color: var(--hair-2)
 .theme.on { border-color: var(--accent); background: var(--accent-wash); }
 .theme .swatch { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 4px; height: 54px; padding: 6px; border-radius: 6px; border: 1px solid var(--hair); }
 .theme .swatch i { border-radius: 3px; }
-.theme.light .swatch { background: #eff5f2; } .theme.light .swatch i { background: #dce9e2; } .theme.light .swatch i:nth-child(2) { background: #fbfdfb; }
+.theme.light .swatch { background: #ffffff; } .theme.light .swatch i { background: #ececec; } .theme.light .swatch i:nth-child(2) { background: #f7f7f7; }
 .theme.dark .swatch { background: var(--graphite-bg); } .theme.dark .swatch i { background: var(--graphite-side); } .theme.dark .swatch i:nth-child(2) { background: var(--graphite-raise); }
 
 .models { display: grid; gap: 8px; }

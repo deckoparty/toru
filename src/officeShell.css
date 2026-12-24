@@ -36,8 +36,8 @@
   border: 0;
 }
 .office-settings .theme .swatch i { border-radius: 3px; }
-.office-settings .theme.system .swatch { background: #dce9e2; }
-.office-settings .theme.system .swatch i:first-child { background: #fbfdfb; }
+.office-settings .theme.system .swatch { background: #ececec; }
+.office-settings .theme.system .swatch i:first-child { background: #ffffff; }
 .office-settings .theme.system .swatch i:nth-child(2) { background: var(--graphite-raise); }
 .office-settings .theme-name { font-size: 13px; white-space: nowrap; font-weight: 610; }
 .office-settings .settings-detail { color: var(--dim); margin-top: 7px; font-size: 13px; }

@@ -8,7 +8,7 @@ export type ToruMode = 'light' | 'dark';
 // These are the canvas, raised and recessed surfaces in styles.css. Every accent
 // must remain readable on all three and on its own tinted selected surface.
 export const TORU_SURFACES = {
-  light: ['#eff5f2', '#fbfdfb', '#e7efeb'],
+  light: ['#ffffff', '#ffffff', '#f5f5f5'],
   dark: [GRAPHITE.bg, GRAPHITE.raise, GRAPHITE.sunk, GRAPHITE.side],
 } as const;
 
