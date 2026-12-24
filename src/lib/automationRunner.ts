@@ -39,7 +39,7 @@ export function createAutomationRunner(io: Io) {
       if (due && due.getTime() > Date.parse(automation.handledAt ?? automation.createdAt)) {
         io.update(id, { handledAt: due.toISOString() });
         if (now.getTime() - due.getTime() <= GRACE_MS) waiting.add(id);
-        else io.update(id, { lastRun: { at: due.toISOString(), state: 'missed', note: '또르가 꺼져 있어 실행하지 못했어요.' } });
+        else io.update(id, { lastRun: { at: due.toISOString(), state: 'missed', note: 'Toru가 꺼져 있어 실행하지 못했어요.' } });
       }
       if (waiting.has(id) && !running.has(id) && !io.busy(automation)) {
         waiting.delete(id);

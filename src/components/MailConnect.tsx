@@ -44,7 +44,7 @@ export function MailConnect({ busy, back, connect }: Props) {
   if (provider === 'google') return <section className="mail-connect">
     <h2>Google 로그인 대기 중</h2>
     {address && <>
-      <p>아래 버튼을 이 PC의 브라우저 주소창으로 끌어 놓거나, 클릭해서 주소를 복사한 뒤 붙여 넣으세요. Google에서 권한을 허용하면 또루로 돌아옵니다.</p>
+      <p>아래 버튼을 이 PC의 브라우저 주소창으로 끌어 놓거나, 클릭해서 주소를 복사한 뒤 붙여 넣으세요. Google에서 권한을 허용하면 Toru로 돌아옵니다.</p>
       <label>일회용 로그인 주소 · 10분간 유효<input ref={url} readOnly value={address} onFocus={event => event.target.select()} /></label>
       <button className="primary mail-login-link" draggable onDragStart={event => dragGoogleLogin(event.dataTransfer, address)}
         onClick={async () => {
@@ -73,7 +73,7 @@ export function MailConnect({ busy, back, connect }: Props) {
 
   return <section className="mail-connect">
     <h2>메일 계정 추가</h2>
-    <p>Gmail은 Google에서 직접 로그인하세요. 또루는 메일을 조회하고 읽음 상태를 변경합니다. 발송하거나 삭제하지 않아요.</p>
+    <p>Gmail은 Google에서 직접 로그인하세요. Toru는 메일을 조회하고 읽음 상태를 변경합니다. 발송하거나 삭제하지 않아요.</p>
     {configError && <p role="alert">{configError}</p>}
     {mode === 'file' && <p>Google Cloud에서 받은 데스크톱 앱용 OAuth JSON 파일을 선택하세요. 파일은 이 연결에만 사용하고 복사하지 않습니다.</p>}
     {mode !== 'file' && <button disabled={busy || !mode} className="primary" onClick={() => mode && google(mode)}>Google로 로그인</button>}

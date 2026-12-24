@@ -672,7 +672,7 @@ pub fn run() {
             preview_media, browser_open, browser_show, browser_hide, browser_go, browser_action, browser_close, browser_idle, set_space_icon
         ])
         .build(tauri::generate_context!())
-        .expect("또르를 시작하지 못했어요");
+        .expect("Toru를 시작하지 못했어요");
     // Carry the pre-rename Google desktop client file over before anything reads it.
     if let Ok(config) = app.path().app_config_dir() { copy_legacy_oauth(&config); }
     app.run(|app, event| match event {

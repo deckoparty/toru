@@ -10,7 +10,7 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{ "title": "또르", "decorations": false, "width": 1360, "height": 860, "minWidth": 600, "minHeight": 528 }],
+    "windows": [{ "title": "Toru", "decorations": false, "width": 1360, "height": 860, "minWidth": 600, "minHeight": 528 }],
     "security": { "csp": null, "assetProtocol": { "enable": true, "scope": [] } }
   },
   "bundle": {

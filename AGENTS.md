@@ -26,4 +26,4 @@ Windows용 Tauri 2 + React 19 + TypeScript 앱이다. 구조와 실행 환경은
 
 ## Windows에서 실행 파일만 빌드할 때
 
-실행 중인 `toru.exe`를 먼저 종료한 뒤 루트에서 `npm run tauri build -- --no-bundle`을 실행한다. 바탕화면의 `또르` 바로가기는 `src-tauri/target/release/toru.exe`를 가리킨다. 긴 일회용 JS는 셸 한 줄에 넣지 말고 파일로 실행한 뒤 삭제한다.
+실행 중인 `toru.exe`를 먼저 종료한 뒤 루트에서 `npm run tauri build -- --no-bundle`을 실행한다. 바탕화면의 `Toru` 바로가기는 `src-tauri/target/release/toru.exe`를 가리킨다. 긴 일회용 JS는 셸 한 줄에 넣지 말고 파일로 실행한 뒤 삭제한다.
