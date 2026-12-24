@@ -31,6 +31,8 @@ import { EditableText } from './components/EditableText';
 import { BackIcon, FolderIcon, PanelIcon, StopIcon, TrashIcon } from './components/Icons';
 import { Popover } from './components/Popover';
 import { TitleBar } from './components/TitleBar';
+import { UpdateChip } from './components/UpdateControls';
+import { useAutoUpdate } from './lib/updater';
 import { UsageBar } from './components/UsageBar';
 import { inTauri, openPath } from './lib/bridge';
 import { createQuit } from './lib/shutdown';
@@ -267,6 +269,7 @@ export default function App() {
     try { localStorage.setItem(themeKey, theme); } catch { /* Optional persistence. */ }
   }, [theme]);
   useEffect(() => { void init(); }, [init]);
+  useAutoUpdate(ready);
   useEffect(() => {
     if (!inTauri || !ready) return;
     const tick = () => useStore.getState().tickAutomations();
@@ -433,8 +436,8 @@ export default function App() {
           page={page?.id} onPage={id => page?.id === id ? closePage() : openPage(id)}
           onSettings={() => { setSessions(null); setMenu(null); setSettings('general'); }} />
         <TitleBar workspaceRef={setWorkspaceHost}
-          tools={<button className="iconbtn tb-panel" type="button" title="탐색" aria-label={dropsOpen ? '탐색 패널 닫기' : '탐색 패널 열기'}
-            aria-expanded={dropsOpen} aria-controls="drop-navigator" onClick={() => togglePanel('drops')}><PanelIcon /></button>}
+          tools={<><UpdateChip /><button className="iconbtn tb-panel" type="button" title="탐색" aria-label={dropsOpen ? '탐색 패널 닫기' : '탐색 패널 열기'}
+            aria-expanded={dropsOpen} aria-controls="drop-navigator" onClick={() => togglePanel('drops')}><PanelIcon /></button></>}
           onBack={page ? closePage : view !== 'home' ? goHome : undefined}
           backTo={page ? '이전 화면' : '대화'}
           navigation={<>

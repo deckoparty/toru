@@ -43,7 +43,9 @@ jobs:
           TORU_BUNDLED_GOOGLE_DESKTOP: '{"installed":{"client_id":"smoke.apps.googleusercontent.com","client_secret":"desktop-smoke-placeholder"}}'
         shell: pwsh
         run: |
-          npm run tauri -- build --ci --bundles nsis
+          # Pull requests have no signing key, so they skip the updater signature.
+          '{"bundle":{"createUpdaterArtifacts":false}}' | Set-Content -LiteralPath $env:RUNNER_TEMP/unsigned.json
+          npm run tauri -- build --ci --bundles nsis --config $env:RUNNER_TEMP/unsigned.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node .github/scripts/check-desktop-client.cjs --built
       - name: Verify one installer was built
@@ -60,7 +62,7 @@ jobs:
         run: node .github/scripts/check-installed-mail.cjs
 
   release:
-    name: Draft the verified Windows release
+    name: Release the verified Windows build
     environment: toru-windows-desktop
     if: >-
       github.event_name == 'workflow_run' &&
@@ -69,7 +71,7 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.conclusion == 'success' &&
-      vars.TORU_WINDOWS_RELEASE_MODE == 'draft'
+      (vars.TORU_WINDOWS_RELEASE_MODE == 'draft' || vars.TORU_WINDOWS_RELEASE_MODE == 'publish')
     runs-on: windows-2025
     timeout-minutes: 25
     concurrency:
@@ -104,6 +106,8 @@ jobs:
         if: steps.plan.outputs.eligible == 'true'
         env:
           TORU_BUNDLED_GOOGLE_DESKTOP: ${{ secrets.TORU_BUNDLED_GOOGLE_DESKTOP }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
         shell: pwsh
         run: |
           node .github/scripts/check-desktop-client.cjs
@@ -117,7 +121,7 @@ jobs:
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: node .github/scripts/check-installed-mail.cjs
-      - name: Attach the installer and checksum to an unpublished draft
+      - name: Attach the installer, checksum and update manifest to the release
         if: steps.plan.outputs.eligible == 'true'
         shell: pwsh
         env:
