@@ -39,6 +39,7 @@ export const PanelIcon = () => svg(<><rect x="2.5" y="4" width="19" height="16" 
 export const BellIcon = () => svg(<><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15L6 16Z" /><path d="M10 21a2.2 2.2 0 0 0 4 0" /></>);
 /** 자동화: 시각에 저절로 돌아가는 일. 달력·시계는 ‘일정’으로 읽혀 번개를 쓴다. */
 export const ZapIcon = () => svg(<path d="M13 2.5 3.5 14h9l-1 7.5L21 10h-9l1-7.5z" />);
+export const CupIcon = () => svg(<><path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z" /><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3m5-3v3" /></>);
 /** 탐색: 방울과 대화를 둘러보는 나침반. */
 export const CompassIcon = () => svg(<><circle cx="12" cy="12" r="9.2" /><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z" /></>);
 export const BookOpenIcon = () => svg(<><path d="M12 6.5C10.5 5 8.5 4.5 4 4.5v14c4.5 0 6.5.5 8 2 1.5-1.5 3.5-2 8-2v-14c-4.5 0-6.5.5-8 2Z" /><path d="M12 6.5v14" /></>);

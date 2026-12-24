@@ -18,6 +18,7 @@ import { pages, type PageId } from './components/pages';
 import { AlertCenter } from './components/AlertCenter';
 import { Automations, AutomationDialog } from './components/Automations';
 import { Skills } from './components/Skills';
+import { BreakRoom } from './components/BreakRoom';
 import { MailPanel } from './components/MailPanel';
 import type { mailIntent } from './lib/mail';
 import { Settings, type ColorMode, type SettingsTab } from './components/Settings';
@@ -366,7 +367,9 @@ export default function App() {
   const panelOpen = docked || !!sessions;
   // Do not interrupt a user dialog with an agent's information prompt.
   const modal = ask ? 'confirm' : newSpace !== null ? 'new' : settings ? 'settings' : newAutomation ? 'automation' : inWork && project.ask?.length ? 'information' : null;
-  const overlay = !!(page || modal || menu || sessions || sideDrawer || usageOverlay || engineOverlay);
+  // A page is itself an overlay for the screens below it; only what covers the page pauses the break game.
+  const overPage = !!(modal || menu || sessions || sideDrawer || usageOverlay || engineOverlay);
+  const overlay = !!page || overPage;
   const closeModal = () => {
     if (modal === 'confirm') { setAsk(null); quit.release(); }
     if (modal === 'new') setNewSpace(null);
@@ -474,6 +477,7 @@ export default function App() {
         {page?.id === 'automations' && <Automations onClose={closePage} onNew={() => setNewAutomation(true)}
           onDelete={a => setAsk({ message: `'${a.name}' 자동화를 지울까요?`, yes: '삭제', onYes: () => removeAutomation(a.id) })} />}
         {page?.id === 'skills' && <Skills onClose={closePage} />}
+        {page?.id === 'break' && <BreakRoom paused={overPage} unread={unread} onClose={closePage} />}
         <OfficeDesk jump={chatJump} workspaceHost={workspaceHost} hidden={!!page || view !== 'home'} overlay={overlay} navigatorPinned={dropsOpen && side.placement === 'dock'} onDrops={source => showPanel('drops', source)} onPersona={() => setSettings('agent')} onEngines={() => setSettings('engines')} onMail={query => openPage('mail', query)} onNew={() => startNew(undefined, 'folder')} />
         <SectionWorkspace hidden={!!page || view !== 'office-section'} overlay={overlay} />
         {inWork ? (
