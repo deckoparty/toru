@@ -4,6 +4,8 @@ import {
   activeTab, closeTab, createTab, hideTab, navigateTab, officeBrowser, selectTab, showTab,
   tabAction, useBrowsers, type BrowserPage,
 } from '../lib/browser';
+import { fitViewport, useViewport, viewportSize } from '../lib/viewport';
+import { DeviceBar } from './DeviceViewport';
 import { consumeBrowserAddressBarEditSession, saveBrowserAddressBarEditSession } from '../lib/orca/addressEdit';
 import { BackIcon, ChevronIcon, CloseIcon, IconButton, PlusIcon, RefreshIcon, StopIcon } from './Icons';
 
@@ -12,6 +14,7 @@ import { BackIcon, ChevronIcon, CloseIcon, IconButton, PlusIcon, RefreshIcon, St
 function NativePage({ id }: { id: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [error, setError] = useState(false);
+  const view = useViewport();
   useLayoutEffect(() => {
     const el = box.current;
     if (!inTauri || !el || error) return;
@@ -20,14 +23,18 @@ function NativePage({ id }: { id: string }) {
     function sync() {
       const r = el!.getBoundingClientRect();
       const hidden = !r.width || !r.height || document.hidden || document.querySelector('.overlay, .popover');
-      const bounds = [r.x, r.y, r.width, r.height];
-      const key = hidden ? 'hidden' : bounds.join(',');
+      // A device size is the page's CSS viewport: shrink the view and zoom out together.
+      const size = viewportSize(view);
+      const fit = size && !hidden ? fitViewport(r, size, .25) : undefined;
+      const bounds = fit ? [r.x + fit.x, r.y + fit.y, fit.width, fit.height] : [r.x, r.y, r.width, r.height];
+      const zoom = fit?.scale ?? 1;
+      const key = hidden ? 'hidden' : [...bounds, zoom].join(',');
       if (last === key) return;
       last = key;
       const ticket = ++version;
       if (hidden) return hide();
       const current = () => ticket === version;
-      void showTab(id, bounds, current).catch(() => { if (current()) setError(true); });
+      void showTab(id, bounds, zoom, current).catch(() => { if (current()) setError(true); });
     }
     function schedule() {
       cancelAnimationFrame(frame);
@@ -46,7 +53,7 @@ function NativePage({ id }: { id: string }) {
       events.forEach(event => window.removeEventListener(event, schedule, true));
       hide();
     };
-  }, [id, error]);
+  }, [id, error, view]);
   return <div ref={box} className="browserview">
     {error && <div className="stage-notice" role="status">브라우저를 표시하지 못했어요.
       <button onClick={() => setError(false)}>다시 시도</button></div>}
@@ -143,6 +150,7 @@ export function BrowserView({ scope = officeBrowser }: { scope?: string }) {
     </div>
     {closeError && <p role="status" className="browser-error">탭을 닫지 못했어요.</p>}
     <PageBar key={active.id} page={active} />
+    <DeviceBar />
     <NativePage key={`view-${active.id}`} id={active.id} />
   </div>;
 }

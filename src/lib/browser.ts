@@ -145,11 +145,11 @@ function ensurePage(id: string): Promise<void> {
   native.set(id, ready);
   return ready;
 }
-export async function showTab(id: string, bounds: number[], current: () => boolean) {
+export async function showTab(id: string, bounds: number[], zoom: number, current: () => boolean) {
   await ensurePage(id);
   if (!current() || !owners.has(id) || closing.has(id)) return;
   cancelIdle(id);
-  await browserCommand('show', id, { bounds });
+  await browserCommand('show', id, { bounds, zoom });
 }
 export function hideTab(id: string) {
   scheduleIdle(id);

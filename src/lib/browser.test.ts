@@ -99,10 +99,10 @@ describe('session browser', () => {
   it('suspends only after the tab stays hidden and any agent handoff ends', async () => {
     vi.useFakeTimers();
     const id = activeTab(a);
-    await showTab(id, [0, 0, 400, 300], () => true);
+    await showTab(id, [0, 0, 400, 300], 1, () => true);
     await hideTab(id);
     await vi.advanceTimersByTimeAsync(89_999);
-    await showTab(id, [0, 0, 400, 300], () => true);
+    await showTab(id, [0, 0, 400, 300], 1, () => true);
     await vi.advanceTimersByTimeAsync(1000);
     expect(invoke).not.toHaveBeenCalledWith('idle', id);
     await prepareAgent(a);
@@ -116,7 +116,7 @@ describe('session browser', () => {
 
   it('creates once, drops stale show requests and forwards only normalized addresses', async () => {
     const id = activeTab(a);
-    await Promise.all([showTab(id, [0, 0, 200, 100], () => false), navigateTab(id, 'localhost:5173')]);
+    await Promise.all([showTab(id, [0, 0, 200, 100], 1, () => false), navigateTab(id, 'localhost:5173')]);
     expect(invoke.mock.calls).toEqual([['open', id, { project: a }], ['go', id, { url: 'http://localhost:5173/' }]]);
     applyBrowserChange({ id, kind: 'start', value: 'http://localhost:5173/' });
     applyBrowserChange({ id, kind: 'title', value: '작업' });
@@ -127,7 +127,7 @@ describe('session browser', () => {
 
   it('tears down a pending native page instead of showing it after deletion', async () => {
     const id = activeTab(a);
-    await Promise.all([showTab(id, [0, 0, 100, 100], () => true), disposeBrowser(a)]);
+    await Promise.all([showTab(id, [0, 0, 100, 100], 1, () => true), disposeBrowser(a)]);
     expect(invoke.mock.calls.map(([cmd]) => cmd)).toEqual(['open', 'close']);
     await expect(navigateTab(id, 'example.org')).rejects.toThrow();
   });
