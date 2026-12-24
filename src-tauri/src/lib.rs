@@ -279,6 +279,11 @@ fn read_data_url(app: tauri::AppHandle, project: String, path: String) -> Result
         Some("webp") => "image/webp",
         Some("svg") => "image/svg+xml",
         Some("pptx") => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        Some("docx") => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        Some("xlsx") => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        Some("hwp") => "application/x-hwp",
+        Some("hwpx") => "application/hwp+zip",
+        Some("pdf") => "application/pdf",
         _ => return Err("지원하지 않는 미리보기 형식입니다.".into()),
     };
     let limit = if mime.starts_with("image/") { 10 } else { 25 };

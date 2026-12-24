@@ -69,3 +69,5 @@ pre.stage-code { padding-inline: 18px; }
   .stage-edit-mark { left: .4ch; }
   .stage-pages button { width: 40px; height: 40px; }
 }
+.stage-hwp-page { overflow: auto; min-height: 0; text-align: center; }
+.stage-hwp-page img { width: 100%; max-width: 900px; background: white; box-shadow: 0 0 0 1px var(--hair); }
