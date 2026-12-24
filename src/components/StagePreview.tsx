@@ -5,6 +5,7 @@ import { changedLines, localPage, previewHead, previewKind, previewRevision } fr
 import { DOC_CSS, markdownToHtml } from '../lib/render';
 import { changedPage, readDeck, readSlide, type Deck } from '../lib/slides';
 import { ChevronIcon } from './Icons';
+import { DeviceBar, DeviceScreen } from './DeviceViewport';
 import './stagePreview.css';
 
 interface Props {
@@ -133,12 +134,14 @@ const Slide = memo(function Slide({ deck, page, move }: { deck: Deck; page: numb
 function PageView({ page, path, onReady }: { page: Page; path: string; onReady?: () => void }) {
   const [painted, setPainted] = useState<Page>();
   useLayoutEffect(() => { if (painted) onReady?.(); }, [painted, onReady]);
-  return <div className="stage-pages-buffer">
+  const frames = <div className="stage-pages-buffer">
     {(painted && painted !== page ? [painted, page] : [page]).map(item =>
       <iframe key={item.revision} className="stage-page" sandbox="" referrerPolicy="no-referrer"
         srcDoc={item.body} title={path} inert={item !== painted} aria-hidden={item !== painted}
         onLoad={() => { if (item === page) setPainted(item); }} />)}
   </div>;
+  // 문서는 창 폭에 맞춰 읽고, 웹 화면만 기종 크기를 고른다.
+  return page.kind === 'web' ? <><DeviceBar /><DeviceScreen>{frames}</DeviceScreen></> : frames;
 }
 
 function Preview({ project, path, files, busy, pinned = false, onReady }: Props) {

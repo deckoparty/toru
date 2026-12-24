@@ -1,0 +1,17 @@
+.devicebar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px;
+  border-bottom: 1px solid var(--hair); font-size: 12px; color: var(--dim);
+}
+.devicebar select, .devicebar input, .devicebar button {
+  height: 28px; padding: 0 8px; border: 1px solid var(--hair-2); border-radius: 6px;
+  background: var(--raise); color: var(--text); font: inherit;
+}
+.devicebar select { max-width: 100%; }
+.devicebar input { width: 72px; }
+.devicebar button[aria-pressed=true] { background: var(--sunk); }
+.devicebar-size { font-variant-numeric: tabular-nums; }
+.device-panel { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.device-panel[data-device] { background: var(--sunk); }
+.device-screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.device-panel[data-device] .device-screen { inset: auto; transform-origin: 0 0; background: white; box-shadow: 0 0 0 1px var(--hair-2); }
+@container work-stage (width < 320px) { .devicebar { display: none; } }

@@ -264,6 +264,7 @@ pub async fn browser_show(
     manager: State<'_, BrowserManager>,
     id: String,
     bounds: [f64; 4],
+    zoom: f64,
 ) -> Result<()> {
     owner(&webview)?;
     let mut registry = manager.0.lock().map_err(|e| e.to_string())?;
@@ -277,6 +278,9 @@ pub async fn browser_show(
         size: tauri::LogicalSize::new(w.max(1.), h.max(1.)).into(),
     })
     .map_err(|e| e.to_string())?;
+    // Below 1 the page lays out wider than the view, which reproduces a device size.
+    view.set_zoom(zoom.clamp(0.25, 1.0))
+        .map_err(|e| e.to_string())?;
     if registry.visible.as_ref() != Some(&id) {
         #[cfg(windows)]
         windows::idle(&view, false)?;
