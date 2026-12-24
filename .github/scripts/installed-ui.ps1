@@ -7,3 +7,8 @@ $references = @([System.Windows.Automation.AutomationElement].Assembly.Location,
 $source = Get-Content -Encoding UTF8 -Raw -LiteralPath (Join-Path $PSScriptRoot 'InstalledMail.cs')
 Add-Type -TypeDefinition $source -ReferencedAssemblies $references
 [InstalledMail]::Run($Exe)
+# Run has returned, so every check passed. UI Automation can still crash PowerShell while it shuts down
+# (0xC0020001 from a background RPC thread); leave without running finalizers.
+Write-Host 'UI teardown: finished'
+[Console]::Out.Flush()
+[Environment]::Exit(0)
