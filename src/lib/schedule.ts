@@ -40,9 +40,19 @@ export function nextRun(s: AutomationSchedule, from: Date): Date {
   return from;
 }
 
+/** 지금까지 지난 예정 시각 가운데 가장 가까운 것 */
+export function previousRun(s: AutomationSchedule, now: Date): Date | undefined {
+  // nextRun 은 주어진 시각보다 뒤를 고르므로, 8일 전부터 따라온다.
+  let found: Date | undefined;
+  const from = new Date(now);
+  from.setDate(from.getDate() - 8);
+  for (let next = nextRun(s, from); next <= now && next > (found ?? from); next = nextRun(s, next)) found = next;
+  return found;
+}
+
 /** 실행 기록 한 줄: 상태와 시각 */
-export function lastRunLabel(last: { at: string; state: 'done' | 'error' }, now = new Date()): string {
+export function lastRunLabel(last: { at: string; state: 'done' | 'error' | 'missed' }, now = new Date()): string {
   const minutes = Math.round((now.getTime() - new Date(last.at).getTime()) / 60_000);
   const when = minutes < 1 ? '방금' : minutes < 60 ? `${minutes}분 전` : minutes < 24 * 60 ? `${Math.floor(minutes / 60)}시간 전` : `${Math.floor(minutes / 60 / 24)}일 전`;
-  return `${last.state === 'done' ? '성공' : '실패'} · ${when}`;
+  return `${{ done: '성공', error: '실패', missed: '놓침' }[last.state]} · ${when}`;
 }

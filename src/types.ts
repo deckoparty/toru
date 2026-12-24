@@ -125,7 +125,9 @@ export interface Automation {
   schedule: AutomationSchedule;
   enabled: boolean;
   createdAt: string;
-  lastRun?: { at: string; state: 'done' | 'error' };
+  /** 마지막으로 처리한 예정 시각. 같은 시각을 두 번 실행하지 않는다. */
+  handledAt?: string;
+  lastRun?: { at: string; state: 'done' | 'error' | 'missed'; note?: string };
 }
 export interface OfficeData {
   version: 3;
