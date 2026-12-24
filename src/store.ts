@@ -1,3 +1,5 @@
+import { createAutomationRunner, UNATTENDED, type Outcome } from './lib/automationRunner';
+import { GENERAL_SCOPE } from './lib/officeRuns';
 import { addMeasurement, measuredRequest, mergeLimit, readSavedLimits, readUsageReceipts, readUsageSeries, type RunUsage, type UsageSnapshot } from './lib/usage';
 import { designGuide, designRecord, finishDesign, readDesignComparison, type DesignTarget } from './lib/designComparison';
 import type { Provider } from './lib/providers';
@@ -209,6 +211,8 @@ interface Store {
   addAutomation: (input: Omit<Automation, 'id' | 'createdAt'>) => void;
   setAutomationEnabled: (id: string, enabled: boolean) => void;
   removeAutomation: (id: string) => void;
+  /** 시각이 된 자동화를 실행한다. 데스크톱 앱이 켜져 있는 동안 주기적으로 부른다. */
+  tickAutomations: () => void;
   setSkillEnabled: (id: string, enabled: boolean) => void;
   stop: (projectId: string) => void;
 }
@@ -282,6 +286,35 @@ export const useStore = create<Store>((set, get) => {
     }),
     running: (add, id) => set(s => ({ running: add ? [...new Set([...s.running, id])] : s.running.filter(p => p !== id) })),
     usage: countUsage, rateLimit: setLimit,
+  });
+
+  const runAutomation = async (automation: Automation): Promise<Outcome> => {
+    const { project: id, prompt } = automation;
+    if (id === null) {
+      const turn = await get().submitOffice(prompt, GENERAL_SCOPE);
+      const runs = () => get().data.office?.find(t => t.id === turn)?.runs ?? [];
+      const pending = () => runs().some(r => r.state === 'queued' || r.state === 'running');
+      if (pending()) await new Promise<void>(resolve => {
+        const stop = useStore.subscribe(() => { if (!pending()) { stop(); resolve(); } });
+      });
+      const failed = runs().find(r => r.state !== 'done');
+      return failed ? { state: 'error', note: failed.note } : { state: 'done' };
+    }
+    if (!get().data.projects.some(p => p.id === id)) throw new Error('대상 방울이 지워졌어요.');
+    await get().send(id, prompt, { prompt: `${prompt}\n\n${UNATTENDED}` });
+    const project = get().data.projects.find(p => p.id === id);
+    const last = project?.activity.findLast(a => a.kind === 'done' || a.kind === 'error');
+    return last?.kind === 'done' ? { state: 'done' } : { state: 'error', note: last?.detail?.slice(0, 200) };
+  };
+  const tickAutomations = createAutomationRunner({
+    list: () => get().data.automations ?? [],
+    now: () => new Date(),
+    update: (id, patch) => commit(d => { const a = d.automations?.find(x => x.id === id); if (a) Object.assign(a, patch); }),
+    persist: () => persist(),
+    // 같은 방울(폴더)에는 두 작업을 동시에 보내지 않는다.
+    busy: ({ project }) => project !== null && (get().running.includes(project)
+      || !!get().data.office?.some(t => t.runs.some(r => r.project === project && r.state === 'running'))),
+    run: runAutomation,
   });
 
   const openWork = (activeId: string) => set({ view: 'work', activeId });
@@ -537,7 +570,13 @@ export const useStore = create<Store>((set, get) => {
       set({ noticeMarks: next });
     },
     addAutomation: input => commit(d => { (d.automations ??= []).push({ ...input, id: uid('auto'), createdAt: now() }); }),
-    setAutomationEnabled: (id, enabled) => commit(d => { const a = d.automations?.find(x => x.id === id); if (a) a.enabled = enabled; }),
+    setAutomationEnabled: (id, enabled) => commit(d => {
+      const a = d.automations?.find(x => x.id === id);
+      if (!a) return;
+      a.enabled = enabled;
+      if (enabled) a.handledAt = now(); // 꺼 둔 동안의 시각은 놓친 것으로 치지 않는다.
+    }),
+    tickAutomations: () => { if (get().ready) tickAutomations(); },
     removeAutomation: id => commit(d => { d.automations = d.automations?.filter(x => x.id !== id); }),
     setSkillEnabled: (id, enabled) => commit(d => { const s = d.skills?.find(x => x.id === id); if (s) s.enabled = enabled; }),
     async answerAsk(id, values) {

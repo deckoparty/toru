@@ -39,6 +39,16 @@ export function listNotices(data: OfficeData, marks: NoticeMarks = {}): NoticeRo
     rows.push({ id: `run:${run.id}`, kind: run.state as NoticeKind, project: run.project, title: titles[run.state as NoticeKind],
       line: run.request || run.title, at: run.at, todo: run.state !== 'done' });
   }
+  // 자동화는 지켜보지 않는 때에 돌아서 마지막 결과를 알림으로 남긴다.
+  for (const a of data.automations ?? []) {
+    const last = a.lastRun;
+    // 일반 대화에서 성공한 답변은 메인 대화에 이미 보인다.
+    if (!last || (last.state === 'done' && a.project === null)) continue;
+    const kind: NoticeKind = last.state === 'done' ? 'done' : 'error';
+    rows.push({ id: `auto:${a.id}:${last.at}`, kind, project: a.project !== null && known.has(a.project) ? a.project : null,
+      title: last.state === 'missed' ? '자동화 놓침' : last.state === 'error' ? '자동화 실패' : '자동화 완료',
+      line: last.note ? `${a.name} · ${last.note}` : a.name, at: last.at, todo: false });
+  }
   return rows.filter(n => marks[n.id] !== 'cleared')
     .map(n => ({ ...n, read: marks[n.id] === 'read' }))
     .sort((a, b) => Number(a.read) - Number(b.read) || b.at.localeCompare(a.at));

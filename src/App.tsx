@@ -267,6 +267,13 @@ export default function App() {
   }, [theme]);
   useEffect(() => { void init(); }, [init]);
   useEffect(() => {
+    if (!inTauri || !ready) return;
+    const tick = () => useStore.getState().tickAutomations();
+    tick();
+    const timer = window.setInterval(tick, 20_000);
+    return () => window.clearInterval(timer);
+  }, [ready]);
+  useEffect(() => {
     if (!inTauri) return;
     let disposed = false;
     let unlisten: (() => void) | undefined;

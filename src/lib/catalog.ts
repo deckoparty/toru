@@ -21,7 +21,9 @@ export function readAutomations(raw: unknown): Automation[] | undefined {
       id: a.id, name: a.name, prompt: a.prompt, project, enabled: a.enabled !== false,
       createdAt: text(a.createdAt) ? a.createdAt : new Date().toISOString(),
       schedule: { kind: s.kind as Automation['schedule']['kind'], time: s.time, ...(typeof s.weekday === 'number' ? { weekday: s.weekday } : {}) },
-      ...(text(last.at) && (last.state === 'done' || last.state === 'error') ? { lastRun: { at: last.at, state: last.state } } : {}),
+      ...(text(a.handledAt) ? { handledAt: a.handledAt } : {}),
+      ...(text(last.at) && (last.state === 'done' || last.state === 'error' || last.state === 'missed')
+        ? { lastRun: { at: last.at, state: last.state, ...(text(last.note) ? { note: last.note } : {}) } } : {}),
     });
   }
   return out;

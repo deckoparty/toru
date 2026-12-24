@@ -30,7 +30,7 @@ export function Automations({ onClose, onNew, onDelete }: { onClose: () => void;
     <header>
       <h1><ZapIcon />자동화</h1>
       {!!automations.length && <span className="catalog-count">{off ? `${automations.length}개 · ${off}개 꺼짐` : `${automations.length}개`}</span>}
-      {!inTauri && <small>예시 자동화 · 저장만 되고 실행은 연결되어 있지 않아요.</small>}
+      <small>{inTauri ? '또르가 켜져 있을 때 실행돼요.' : '예시 자동화 · 저장만 되고 실행은 연결되어 있지 않아요.'}</small>
       <button type="button" className="primary catalog-new" onClick={onNew}><PlusIcon />새 자동화</button>
     </header>
     {!!automations.length && <div className="catalog-columns has-side" aria-hidden="true">
@@ -54,7 +54,7 @@ export function Automations({ onClose, onNew, onDelete }: { onClose: () => void;
           <div className="catalog-side">
             <span className="catalog-cadence">{scheduleLabel(a.schedule)}</span>
             <span className="catalog-when">{a.enabled ? <>다음 실행 {upcomingWhen(nextRun(a.schedule, clock), clock)}</> : '꺼짐'}</span>
-            <small>{a.lastRun ? `마지막 실행 ${lastRunLabel(a.lastRun, clock)}` : '아직 실행되지 않았어요'}</small>
+            <small title={a.lastRun?.note}>{a.lastRun ? `마지막 실행 ${lastRunLabel(a.lastRun, clock)}` : '아직 실행되지 않았어요'}</small>
           </div>
           <div className="catalog-manage">
             <label className="catalog-switch">
