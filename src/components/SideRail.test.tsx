@@ -15,9 +15,9 @@ const pageButton = (html: string, id: string) => {
 describe('활동 막대', () => {
   it('항목마다 선 아이콘 하나씩: 또르 표시, 나침반·종, 구분선, 페이지, 설정', () => {
     const html = rail();
-    expect(html.match(/title="([^"]+)"/g)).toEqual(['title="메인 대화"', 'title="탐색"', 'title="알림"', 'title="메일"', 'title="자동화"', 'title="스킬"', 'title="앱 설정"']);
-    expect(html.match(/<svg/g)).toHaveLength(7);
-    expect(html.match(/class="activity-item"/g)).toHaveLength(6);
+    expect(html.match(/title="([^"]+)"/g)).toEqual(['title="메인 대화"', 'title="탐색"', 'title="알림"', 'title="메일"', 'title="자동화"', 'title="스킬"', 'title="쉬는시간"', 'title="앱 설정"']);
+    expect(html.match(/<svg/g)).toHaveLength(8);
+    expect(html.match(/class="activity-item"/g)).toHaveLength(7);
     expect(html.match(/class="activity-item activity-home"/g)).toHaveLength(1);
     // 옆 패널(탐색·알림)과 본 화면을 바꾸는 페이지 사이에 구분선이 하나 있다.
     expect(html.match(/class="activity-rule"/g)).toHaveLength(1);
@@ -35,7 +35,7 @@ describe('활동 막대', () => {
     expect(html.match(/<rect/g)).toHaveLength(1); // 메일 봉투만 네모다. 또르 표시의 원은 circle이다.
     const { Icon } = pages.find(p => p.id === 'automations')!;
     expect(renderToStaticMarkup(<Icon />)).toContain(BOLT);
-    expect(pages.map(p => p.label)).toEqual(['메일', '자동화', '스킬']);
+    expect(pages.map(p => p.label)).toEqual(['메일', '자동화', '스킬', '쉬는시간']);
   });
 
   it('안 읽은 알림은 종에, 열린 페이지는 해당 항목에 표시한다', () => {

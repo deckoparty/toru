@@ -1,4 +1,4 @@
-import { BookOpenIcon, ZapIcon } from './Icons';
+import { BookOpenIcon, CupIcon, ZapIcon } from './Icons';
 
 export function MailIcon() {
   return <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.7" aria-hidden="true">
@@ -12,5 +12,6 @@ export const pages = [
   { id: 'mail', label: '메일', Icon: MailIcon },
   { id: 'automations', label: '자동화', Icon: ZapIcon },
   { id: 'skills', label: '스킬', Icon: BookOpenIcon },
+  { id: 'break', label: '쉬는시간', Icon: CupIcon },
 ] as const;
 export type PageId = (typeof pages)[number]['id'];

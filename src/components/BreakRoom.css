@@ -1,0 +1,15 @@
+.break-body { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 16px; }
+.break-hud { display: flex; align-items: center; gap: 18px; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.break-hud b { font-size: 19px; color: var(--text); margin-inline-end: 2px; }
+.break-hud button { min-height: 30px; font-size: 13px; }
+/* 판은 3:4 비율을 지키며 남는 자리에 맞춘다. */
+.break-field { flex: 1; min-height: 0; width: 100%; position: relative; container-type: size; display: grid; place-items: center; }
+.break-field canvas, .break-cover { width: min(100cqw, 75cqh); aspect-ratio: 3 / 4; border-radius: 8px; }
+.break-field canvas { border: 1px solid var(--hair); touch-action: none; cursor: pointer; }
+.break-cover {
+  position: absolute; inset: 0; margin: auto; padding: 24px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px; text-align: center;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+}
+.break-cover b { font-size: 24px; }
+.break-cover p { color: var(--dim); font-size: 13px; }
