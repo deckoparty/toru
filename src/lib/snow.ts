@@ -10,6 +10,9 @@ const START = 6;
 // 굴린 1px 당 커지는 반지름. 머리는 짧게 굴려도 올릴 만큼 자란다.
 const GROWTH = [0.02, 0.04];
 
+/** 눈은 12월에만 온다(기기 시각 기준) */
+export const snowSeason = (now: Date) => now.getMonth() === 11;
+
 export interface Ball { x: number; r: number; turn: number }
 /** 첫 눈덩이가 몸통, 다 자란 뒤에 생기는 둘째가 머리다. man 은 눈사람이 선 자리 */
 export interface Snow { balls: Ball[]; man: number | null }

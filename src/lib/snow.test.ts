@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODY_MAX, drop, freshSnow, HEAD_MAX, HEAD_MIN, roll, touched, type Snow } from './snow';
+import { BODY_MAX, drop, freshSnow, HEAD_MAX, HEAD_MIN, roll, snowSeason, touched, type Snow } from './snow';
 
 const width = 260;
 const rollBy = (snow: Snow, index: number, dx: number, times: number) => {
@@ -10,6 +10,13 @@ const rollBy = (snow: Snow, index: number, dx: number, times: number) => {
 const grown = () => rollBy(freshSnow(), 0, 100, 7);
 
 describe('눈사람', () => {
+  it('12월에만 있다', () => {
+    expect(snowSeason(new Date(2026, 11, 1, 0, 0))).toBe(true);
+    expect(snowSeason(new Date(2026, 11, 31, 23, 59))).toBe(true);
+    expect(snowSeason(new Date(2027, 0, 1, 0, 0))).toBe(false);
+    expect(snowSeason(new Date(2026, 10, 30, 23, 59))).toBe(false);
+  });
+
   it('처음에는 손대지 않은 눈덩이 하나다', () => {
     expect(freshSnow().balls).toHaveLength(1);
     expect(touched(freshSnow())).toBe(false);

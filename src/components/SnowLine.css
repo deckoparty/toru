@@ -1,6 +1,6 @@
 /* 대화 목록 위 선에 눈이 앉는다. 눈덩이 말고는 눌리지 않아 아래 목록을 가리지 않는다. */
 .nav-chats { position: relative; }
-.drop-navigator > .nav-projects { padding-bottom: 60px; }
+.drop-navigator:has(.snow-line) > .nav-projects { padding-bottom: 60px; }
 .snow-line { position: absolute; left: 0; right: 0; bottom: 100%; height: 0; pointer-events: none; --snow: #f4f8fd; --snow-edge: #a9c0da; }
 .snow-pile { position: absolute; left: 0; bottom: 0; width: 100%; height: 9px; }
 .snow-pile path { fill: var(--snow); stroke: var(--snow-edge); stroke-width: 1; vector-effect: non-scaling-stroke; }

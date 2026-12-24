@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BODY_MAX, drop, freshSnow, HEAD_MAX, MELT_AFTER_MS, MELT_MS, roll, touched, type Ball } from '../lib/snow';
+import { BODY_MAX, drop, freshSnow, HEAD_MAX, MELT_AFTER_MS, MELT_MS, roll, snowSeason, touched, type Ball } from '../lib/snow';
 import './SnowLine.css';
 
 function Snowman({ x }: { x: number }) {
@@ -17,7 +17,7 @@ function Snowman({ x }: { x: number }) {
 const LIFT_AT = 12;
 
 /** 선 위에 쌓인 눈. 눈덩이를 좌우로 끌어 굴리고, 작은 눈덩이는 위로 끌어 들어 올린다(화살표 키도 같다). 1분 동안 그대로 두면 녹고 처음으로 돌아간다. */
-export function SnowLine() {
+function Snowfield() {
   const [snow, setSnow] = useState(freshSnow);
   const [melting, setMelting] = useState(false);
   const [holding, setHolding] = useState(false);
@@ -102,4 +102,14 @@ export function SnowLine() {
       {snow.man !== null ? <Snowman x={snow.man} /> : snow.balls.map(ball)}
     </div>
   </div>;
+}
+
+/** 12월에만 눈이 온다. 앱을 켜 둔 채 해가 바뀌어도 1분 안에 사라진다. */
+export function SnowLine() {
+  const [season, setSeason] = useState(() => snowSeason(new Date()));
+  useEffect(() => {
+    const check = setInterval(() => setSeason(snowSeason(new Date())), 60_000);
+    return () => clearInterval(check);
+  }, []);
+  return season ? <Snowfield /> : null;
 }
