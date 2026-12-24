@@ -130,7 +130,7 @@ function QuotaHistory({ quota, current, fallback }: { quota: CodexQuota; current
           </li>)}
         </ul>
         <div className="usage-chart-axis"><span>{time.format(new Date(seen[0].observedAt * 1000))}</span><span>{seen.length > 1 ? hour.format(new Date(seen.at(-1)!.observedAt * 1000)) : '첫 기록'}</span></div>
-        <p className="usage-note">{windowLabel(latest!.minutes)} 한도 중 사용한 비율 · 지금 또르를 연 뒤의 기록{seen.some(x => x.reset) && ' · 점선은 초기화'}</p>
+        <p className="usage-note">{windowLabel(latest!.minutes)} 한도 중 사용한 비율 · 지금 Toru를 연 뒤의 기록{seen.some(x => x.reset) && ' · 점선은 초기화'}</p>
       </> : <p className="usage-empty">{fallback}</p>}
   </section>;
 }

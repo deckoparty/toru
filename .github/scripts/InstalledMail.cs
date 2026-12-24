@@ -32,7 +32,7 @@ public static class InstalledMail {
             if (owner != processId) return true;
             var title = new StringBuilder(128);
             GetWindowText(hwnd, title, title.Capacity);
-            bool matches = title.ToString().Contains("또르");
+            bool matches = title.ToString().Contains("Toru");
             if (diagnose) {
                 var name = new StringBuilder(64);
                 GetClassName(hwnd, name, name.Capacity);
@@ -161,7 +161,7 @@ public static class InstalledMail {
                 var buttons = window.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
                 var docs = window.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document));
                 Console.WriteLine("UI diagnostic: app={0}, elements={1}, buttons={2}, documents={3}, toolbox={4}",
-                    window.Current.Name.Contains("또르"), all.Count, buttons.Count, docs.Count, Find("도구 상자") != null);
+                    window.Current.Name.Contains("Toru"), all.Count, buttons.Count, docs.Count, Find("도구 상자") != null);
             }
             throw new Exception("Installed Toru check failed at: " + stage + " (" + error.GetType().Name + ")");
         } finally {

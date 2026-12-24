@@ -30,7 +30,7 @@ export function Automations({ onClose, onNew, onDelete }: { onClose: () => void;
     <header>
       <h1><ZapIcon />자동화</h1>
       {!!automations.length && <span className="catalog-count">{off ? `${automations.length}개 · ${off}개 꺼짐` : `${automations.length}개`}</span>}
-      <small>{inTauri ? '또르가 켜져 있을 때 실행돼요.' : '예시 자동화 · 저장만 되고 실행은 연결되어 있지 않아요.'}</small>
+      <small>{inTauri ? 'Toru가 켜져 있을 때 실행돼요.' : '예시 자동화 · 저장만 되고 실행은 연결되어 있지 않아요.'}</small>
       <button type="button" className="primary catalog-new" onClick={onNew}><PlusIcon />새 자동화</button>
     </header>
     {!!automations.length && <div className="catalog-columns has-side" aria-hidden="true">

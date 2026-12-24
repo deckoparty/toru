@@ -2,7 +2,7 @@ import { colorFor, type AgentProfile } from './persona';
 import { deckoPortrait, PORTRAIT } from './deckoPortrait';
 import packagedToruIcon from '../../src-tauri/icons/icon.png';
 
-export { APP_NAME, APP_NAME_EN, appDisplayName } from './names';
+export { APP_NAME } from './names';
 export const APP_ICON_URL = packagedToruIcon;
 export const MARK_SIZE = 96;
 

@@ -1,4 +1,4 @@
-import { APP_NAME } from './names';
+import { AGENT_NAME } from './names';
 
 /** Identity belongs to the user, not to the process that executed a turn. */
 export const SHAPES = [
@@ -29,7 +29,7 @@ export interface AgentProfile {
   color: AgentColor;
   motion: boolean;
 }
-export const DEFAULT_PROFILE: AgentProfile = { name: APP_NAME, shape: 'drop', color: 'original', motion: true };
+export const DEFAULT_PROFILE: AgentProfile = { name: AGENT_NAME, shape: 'drop', color: 'original', motion: true };
 export const agentName = (agent: AgentProfile) => agent.name || DEFAULT_PROFILE.name;
 
 const characters = new Intl.Segmenter('ko', { granularity: 'grapheme' });

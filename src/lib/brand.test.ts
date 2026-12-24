@@ -1,5 +1,6 @@
+import { DEFAULT_PROFILE } from './persona';
 import { describe, expect, it } from 'vitest';
-import { APP_NAME, appDisplayName, iconSvg, iconUrl } from './brand';
+import { APP_NAME, iconSvg, iconUrl } from './brand';
 import { colorChoices, SHAPES } from './persona';
 import { deckoPortrait } from './deckoPortrait';
 
@@ -26,11 +27,9 @@ describe('Toru brand and personal icon', () => {
     for (const channel of fill.match(/../g) ?? []) expect(Number.parseInt(channel, 16)).toBeGreaterThan(200);
   });
 
-  it('names the Korean app and English browser title without changing project terminology', () => {
-    expect(APP_NAME).toBe('또르');
-    expect(appDisplayName('ko-KR')).toBe('또르');
-    expect(appDisplayName('en-US')).toBe('Toru');
-    expect(appDisplayName()).toBe('또르');
+  it('names the app in English and keeps the agent name in Korean', () => {
+    expect(APP_NAME).toBe('Toru');
+    expect(DEFAULT_PROFILE.name).toBe('또르');
   });
 
   it('uses a self-contained data URL, independent of name or provider', () => {

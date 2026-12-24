@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
-import { APP_ICON_URL, appDisplayName, appIconCanvas, MARK_SIZE } from '../lib/brand';
+import { APP_ICON_URL, APP_NAME, appIconCanvas, MARK_SIZE } from '../lib/brand';
 import { inTauri, updateSpaceIcon } from '../lib/bridge';
 
 export function SpaceBrandRuntime() {
   useEffect(() => {
-    const paintTitle = () => { document.title = appDisplayName(navigator.language); };
+    const paintTitle = () => { document.title = APP_NAME; };
     paintTitle();
     window.addEventListener('languagechange', paintTitle);
     return () => window.removeEventListener('languagechange', paintTitle);

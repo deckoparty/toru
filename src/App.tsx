@@ -353,7 +353,7 @@ export default function App() {
   }, [ready, wideDrop, dropsOpen, page]);
 
   if (loadError) return <OfficeRecovery retry={init} />;
-  if (!ready) return <div className="boot" role="status">{APP_NAME}를 여는 중…</div>;
+  if (!ready) return <div className="boot" role="status">{APP_NAME} 여는 중…</div>;
 
   const today = data.today.map((id) => data.projects.find((p) => p.id === id)).filter((p) => !!p);
   const project = data.projects.find((p) => p.id === activeId);
