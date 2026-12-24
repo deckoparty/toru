@@ -13,9 +13,17 @@
     "windows": [{ "title": "Toru", "decorations": false, "width": 1360, "height": 860, "minWidth": 600, "minHeight": 528 }],
     "security": { "csp": null, "assetProtocol": { "enable": true, "scope": [] } }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRFRkMwRjlERkNDMzJBM0UKUldRK0tzUDhuUS84VHBJT0lEcmtXbDNKVklaZWs5c1h0WWpYU1g2YnRDL1locUthSDZYT09LQXEK",
+      "endpoints": ["https://github.com/deckoparty/toru/releases/latest/download/latest.json"],
+      "windows": { "installMode": "quiet" }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "createUpdaterArtifacts": true,
     "resources": {
       "../src/lib/orca/NOTICE.txt": "licenses/orca.txt",
       "resources/toru-browser.cjs": "toru-browser.cjs",

@@ -660,6 +660,8 @@ pub fn run() {
     let app = tauri::Builder::default()
         .manage(BrowserManager::default())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(Runs::default())
         .manage(Receipts::default())
         .manage(UsageState::default())

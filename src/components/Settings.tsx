@@ -6,6 +6,7 @@ import { providerName } from '../lib/providers';
 import { AgentSettings } from './AgentSettings';
 import { EngineSettings } from './EngineSettings';
 import { SettingSwitch, SettingTick } from './SettingControls';
+import { UpdateSettings } from './UpdateControls';
 import { BackIcon, ChevronIcon, CloseIcon, FolderIcon } from './Icons';
 import { SettingsNavIcon } from './SettingsNavIcon';
 import './SpaceSettings.css';
@@ -106,6 +107,7 @@ export function Settings({ close, theme, setTheme, initial = 'general', onMail }
             <SettingSwitch title="방울 대화에서 팀으로 작업"
               detail={notClaude ? '방울 실행기가 Claude일 때만 사용할 수 있어요.' : '큰 일을 여러 에이전트에게 나눠 맡겨요.'}
               checked={settings.team && !notClaude} disabled={notClaude} onChange={team => setSettings({ team })} />
+            <UpdateSettings />
           </section>}
           {tab === 'store' && <section className="space-storage">
             <h4>저장·복구</h4>

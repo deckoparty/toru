@@ -69,7 +69,7 @@ $commit = $env:TORU_VERIFIED_SHA
 $runId = $env:TORU_VERIFY_RUN
 $mode = $env:TORU_WINDOWS_RELEASE_MODE
 if ($env:GITHUB_REPOSITORY -ne 'deckoparty/toru' -or $commit -notmatch '^[0-9a-f]{40}$' -or
-    $runId -notmatch '^\d+$' -or $mode -ne 'draft') {
+    $runId -notmatch '^\d+$' -or $mode -notin @('draft', 'publish')) {
     throw 'Invalid release repository, verified commit, check run or mode.'
 }
 if ((git rev-parse HEAD).Trim() -ne $commit) { throw 'Checkout does not match the verified commit.' }
@@ -101,17 +101,33 @@ $checksum = Join-Path $stage 'SHA256SUMS.txt'
 Copy-Item -LiteralPath $installers[0].FullName -Destination $installer
 $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
 Set-Content -LiteralPath $checksum -Value "$hash  $filename" -Encoding ascii
+# Installed apps read latest.json from the newest published release and accept only a matching signature.
+$signature = $installers[0].FullName + '.sig'
+if (-not (Test-Path -LiteralPath $signature)) { throw 'The updater signature is missing; check TAURI_SIGNING_PRIVATE_KEY.' }
+$manifest = Join-Path $stage 'latest.json'
+[ordered]@{
+    version = $version
+    pub_date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    platforms = @{ 'windows-x86_64' = @{
+        signature = (Get-Content -LiteralPath $signature -Raw).Trim()
+        url = "https://github.com/deckoparty/toru/releases/download/v$version/$filename"
+    } }
+} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $manifest -Encoding utf8NoBOM
 $signingStatus = (Get-AuthenticodeSignature -LiteralPath $installer).Status.ToString()
 if ($signingStatus -notin @('NotSigned', 'Valid')) { throw 'Unexpected Authenticode signature status.' }
 $notes = "Windows x64 desktop installer. Source: $commit. Verify the included SHA-256 checksum."
 if ($signingStatus -eq 'NotSigned') { $notes += ' The installer is not Authenticode-signed. Windows may show an unknown publisher.' }
 
 $tag = "v$version"
-gh release create $tag $installer $checksum --repo deckoparty/toru --target $commit --title "Toru $tag" --draft --notes $notes
+gh release create $tag $installer $checksum $manifest --repo deckoparty/toru --target $commit --title "Toru $tag" --draft --notes $notes
 if ($LASTEXITCODE -ne 0) { throw 'Could not create and upload the release draft.' }
 $draft = gh release view $tag --repo deckoparty/toru --json isDraft,targetCommitish,assets | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or -not $draft.isDraft -or $draft.targetCommitish -ne $commit -or
-    $draft.assets.Count -ne 2 -or $filename -notin $draft.assets.name -or 'SHA256SUMS.txt' -notin $draft.assets.name -or
+    $draft.assets.Count -ne 3 -or 'latest.json' -notin $draft.assets.name -or $filename -notin $draft.assets.name -or 'SHA256SUMS.txt' -notin $draft.assets.name -or
     @($draft.assets | Where-Object size -LE 0).Count -ne 0) {
     throw 'The draft or its files did not match the verified build; nothing was published.'
+}
+if ($mode -eq 'publish') {
+    gh release edit $tag --repo deckoparty/toru --draft=false --latest
+    if ($LASTEXITCODE -ne 0) { throw 'Could not publish the verified draft.' }
 }
