@@ -107,7 +107,7 @@ export function followStage(project: Session, files: FileEntry[], page: Navigati
   // timestamp (seconds, not ms), never a command string or an earlier session's files.
   const generated = exactReceipt ? undefined : files.find(f => {
     const kind = previewKind(f.path);
-    return paths.has(f.path.toLowerCase()) && (kind === 'image' || kind === 'slides' || kind === 'web' ||
+    return paths.has(f.path.toLowerCase()) && (kind === 'image' || kind === 'video' || kind === 'slides' || kind === 'web' ||
       kind === 'hwp' || kind === 'office' || kind === 'pdf' ||
       (kind === 'document' && /^output\//i.test(f.path))) &&
       f.modified >= Math.floor(start / 1000) && f.modified <= Math.floor(end / 1000);

@@ -291,6 +291,29 @@ fn read_data_url(app: tauri::AppHandle, project: String, path: String) -> Result
     Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
 
+/// 영상은 커서 data URL 로 싣지 않는다. 세션 안의 영상 파일 하나만 asset 프로토콜에 허용하고 경로를 돌려준다.
+#[tauri::command]
+fn preview_media(app: tauri::AppHandle, project: String, path: String) -> Result<String, String> {
+    let file = media_file(&project_dir(&app, &project)?, &path)?;
+    app.asset_protocol_scope().allow_file(&file).map_err(|e| e.to_string())?;
+    Ok(file.to_string_lossy().into_owned())
+}
+
+fn media_file(root: &Path, path: &str) -> Result<PathBuf, String> {
+    let ext = Path::new(path).extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase());
+    if !matches!(ext.as_deref(), Some("mp4" | "m4v" | "webm" | "mov")) {
+        return Err("지원하지 않는 미리보기 형식입니다.".into());
+    }
+    let base = root.canonicalize().map_err(|e| e.to_string())?;
+    let expected = safe_join(&base, path)?;
+    let file = expected.canonicalize().map_err(|e| e.to_string())?;
+    // 링크를 따라 세션 밖으로 나가는 파일은 열지 않는다.
+    if !file.starts_with(&base) || file != expected || !file.is_file() {
+        return Err("세션 안의 파일만 미리볼 수 있습니다.".into());
+    }
+    safe_join(root, path)
+}
+
 /// 웹 주소를 기본 브라우저로 연다. http · https 만 허용한다.
 #[tauri::command]
 fn open_url(url: String) -> Result<(), String> {
@@ -646,7 +669,7 @@ pub fn run() {
             mail::google_auth::google_mode, mail::google_auth::google_connect, mail::google_auth::google_cancel,
             mail::mail_request, mail::mail_brief, agent_status, codex_quota, load_state, save_state, ensure_project_dir, list_files, read_text,
             open_path, open_url, save_attachment, read_data_url, read_design_image, run_agent, cancel_agent, office_progress,
-            browser_open, browser_show, browser_hide, browser_go, browser_action, browser_close, browser_idle, set_space_icon
+            preview_media, browser_open, browser_show, browser_hide, browser_go, browser_action, browser_close, browser_idle, set_space_icon
         ])
         .build(tauri::generate_context!())
         .expect("또르를 시작하지 못했어요");

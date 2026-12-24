@@ -10,6 +10,7 @@ describe('stage preview routing', () => {
     ['show.ppt', 'unsupported'], ['program.exe', 'unsupported'], ['../app.ts', 'unsupported'],
     ['.env.local', 'unsupported'], ['keys/.config/plan.md', 'unsupported'], ['C:\\etc\\note.txt', 'unsupported'],
     ['service-account.json', 'unsupported'], ['private_key.txt', 'unsupported'], ['secrets/data.txt', 'unsupported'],
+    ['output/clip.mp4', 'video'], ['a.webm', 'video'],
   ])('%s → %s', (path, kind) => expect(previewKind(path)).toBe(kind));
 
   it('refreshes a page on stylesheet and image updates without invalidating another code file', () => {

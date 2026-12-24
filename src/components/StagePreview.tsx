@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Project } from '../types';
-import { readDataUrl, readText, type FileEntry } from '../lib/bridge';
+import { mediaUrl, readDataUrl, readText, type FileEntry } from '../lib/bridge';
 import { changedLines, localPage, previewHead, previewKind, previewRevision } from '../lib/preview';
 import { DOC_CSS, markdownToHtml } from '../lib/render';
 import { docxHtml, xlsxHtml } from '../lib/officeDocs';
@@ -22,6 +22,7 @@ type Page = { kind: 'document' | 'web'; body: string; revision: number };
 type Frame =
   | { kind: 'code'; body: string; changed?: ReturnType<typeof changedLines> }
   | { kind: 'image'; body: string }
+  | { kind: 'video'; body: string }
   | Page
   | { kind: 'slides'; deck: Deck; page: number }
   | { kind: 'hwp'; pages: HwpPages; page: number }
@@ -41,6 +42,8 @@ async function loadFrame(dir: string, path: string, files: FileEntry[]): Promise
     await image.decode();
     return { kind, body };
   }
+  // 같은 이름으로 다시 만든 영상도 새로 읽도록 수정 시각을 붙인다.
+  if (kind === 'video') return { kind, body: `${await mediaUrl(dir, path)}?v=${files.find(f => f.path === path)!.modified}` };
   if (kind === 'slides') return { kind, deck: readDeck(await readDataUrl(dir, path)), page: 0 };
   if (kind === 'hwp') return { kind, pages: await readHwp(base64Bytes(await readDataUrl(dir, path))), page: 0 };
   if (kind === 'pdf') return { kind, body: await readDataUrl(dir, path) };
@@ -217,6 +220,8 @@ function Preview({ project, path, files, busy, pinned = false, onReady }: Props)
   return <>
     {frame.kind === 'code' ? <Code frame={frame} pinned={pinned} />
       : frame.kind === 'image' ? <div className="stage-image"><img alt={path} src={frame.body} /></div>
+      : frame.kind === 'video' ? <div className="stage-image"><video key={frame.body} src={frame.body} controls preload="metadata"
+        aria-label={path} onError={() => setFailed(true)} /></div>
       : frame.kind === 'slides' ? <Slide deck={frame.deck} page={frame.page}
         move={page => setFrame({ ...frame, page })} />
       : frame.kind === 'hwp' ? <div className="stage-deck stage-hwp">

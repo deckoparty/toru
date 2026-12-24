@@ -111,6 +111,12 @@ export async function readDataUrl(project: string, path: string): Promise<string
   if (!inTauri) return (await import('./mock')).mockDataUrl(path, project);
   return call('read_data_url', { project, path });
 }
+/** 영상처럼 큰 파일은 내용을 읽지 않고 WebView 가 직접 가져가는 주소를 받는다. */
+export async function mediaUrl(project: string, path: string): Promise<string> {
+  if (!inTauri) throw new Error('브라우저 미리보기에서는 영상을 열 수 없어요.');
+  const { convertFileSrc } = await import('@tauri-apps/api/core');
+  return convertFileSrc(await call<string>('preview_media', { project, path }));
+}
 export async function readDesignImage(projectId: string, path: string, {reported, runFolder, sha256}: { reported?: string; runFolder?: string; sha256?: string }): Promise<DesignReceipt> {
   if (!inTauri) throw new Error('저장된 시안 파일을 열 수 없어요.');
   return call('read_design_image', { projectId, path, reported, runFolder, sha256 });
