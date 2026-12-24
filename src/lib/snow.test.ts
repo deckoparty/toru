@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODY_MAX, freshSnow, HEAD_MAX, HEAD_MIN, roll, touched, type Snow } from './snow';
+import { BODY_MAX, drop, freshSnow, HEAD_MAX, HEAD_MIN, roll, touched, type Snow } from './snow';
 
 const width = 260;
 const rollBy = (snow: Snow, index: number, dx: number, times: number) => {
@@ -30,21 +30,34 @@ describe('눈사람', () => {
     expect(rollBy(snow, 0, 20, 4).balls[0].r).toBe(BODY_MAX);
   });
 
-  it('작은 눈덩이는 겹쳐도 합쳐지지 않고, 키워서 겹치면 눈사람이 된다', () => {
+  it('굴려서 닿는 것만으로는 합쳐지지 않는다', () => {
     const snow = grown();
     const [body, head] = snow.balls;
-    const early = roll(snow, 1, body.x - head.x, width);
-    expect(early.balls[1].r).toBeGreaterThanOrEqual(HEAD_MIN); // 반대편에서 굴려 오면 충분히 자란다
-    expect(early.man).toBe(body.x);
-    const near = { ...snow, balls: [body, { ...head, x: body.x + 1 }] };
-    expect(roll(near, 1, -1, width).man).toBeNull();
-    const big = rollBy(snow, 1, body.x < width / 2 ? -20 : 20, 20);
-    expect(big.balls[1].r).toBeLessThanOrEqual(HEAD_MAX);
+    const near = roll(snow, 1, body.x - head.x, width);
+    expect(near.balls[1].x).toBe(body.x);
+    expect(near.man).toBeNull();
+    expect(rollBy(snow, 1, 40, 20).balls[1].r).toBe(HEAD_MAX);
+  });
+
+  it('키운 눈덩이를 들어 몸통 위에 놓아야 눈사람이 된다', () => {
+    const snow = rollBy(grown(), 1, 40, 4);
+    const [body, head] = snow.balls;
+    expect(head.r).toBeGreaterThanOrEqual(HEAD_MIN);
+    expect(drop(snow, body.x + 4, BODY_MAX * 2, width).man).toBe(body.x);
+    expect(drop(snow, body.x, 2, width).man).toBeNull(); // 낮게 놓으면 선에 남는다
+    const aside = drop(snow, body.x + 80, 60, width);
+    expect(aside.man).toBeNull();
+    expect(aside.balls[1].x).toBe(body.x + 80);
+  });
+
+  it('덜 자란 눈덩이는 올려도 떨어진다', () => {
+    const snow = grown();
+    expect(drop(snow, snow.balls[0].x, BODY_MAX * 2, width).man).toBeNull();
   });
 
   it('눈사람은 더 굴러가지 않는다', () => {
-    const snow = grown();
-    const man = roll(snow, 1, snow.balls[0].x - snow.balls[1].x, width);
+    const snow = rollBy(grown(), 1, 40, 4);
+    const man = drop(snow, snow.balls[0].x, BODY_MAX * 2, width);
     expect(roll(man, 0, 30, width)).toBe(man);
   });
 });

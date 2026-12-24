@@ -35,7 +35,17 @@ export function roll(snow: Snow, index: number, dx: number, width: number): Snow
     if (r >= BODY_MAX) balls.push({ x: balls[0].x < width / 2 ? width - 24 : 24, r: START, turn: 0 });
     return { balls, man: null };
   }
-  const [body, head] = balls;
-  if (head.r >= HEAD_MIN && Math.abs(body.x - head.x) <= (body.r + head.r) * 0.6) return { balls, man: body.x };
   return { balls, man: null };
+}
+
+/**
+ * 들어 올린 머리 눈덩이를 (x, 선에서의 높이 up)에 놓는다.
+ * 몸통 중심보다 높이, 몸통 위에서 놓으면 눈사람이 되고 아니면 선으로 떨어진다.
+ */
+export function drop(snow: Snow, x: number, up: number, width: number): Snow {
+  const [body, head] = snow.balls;
+  if (snow.man !== null || !head) return snow;
+  const balls = [body, { ...head, x: clamp(x, head.r, width) }];
+  const onTop = head.r >= HEAD_MIN && up >= body.r && Math.abs(x - body.x) <= body.r;
+  return { balls, man: onTop ? body.x : null };
 }

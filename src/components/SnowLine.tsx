@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BODY_MAX, freshSnow, HEAD_MAX, MELT_AFTER_MS, MELT_MS, roll, touched, type Ball } from '../lib/snow';
+import { BODY_MAX, drop, freshSnow, HEAD_MAX, MELT_AFTER_MS, MELT_MS, roll, touched, type Ball } from '../lib/snow';
 import './SnowLine.css';
 
 function Snowman({ x }: { x: number }) {
@@ -13,13 +13,23 @@ function Snowman({ x }: { x: number }) {
   </svg>;
 }
 
-/** 선 위에 쌓인 눈. 눈덩이를 끌거나 좌우 화살표로 굴린다. 1분 동안 그대로 두면 녹고 처음으로 돌아간다. */
+/** 이만큼 위로 끌면 굴리던 머리 눈덩이가 손에 들린다 */
+const LIFT_AT = 12;
+
+/** 선 위에 쌓인 눈. 눈덩이를 좌우로 끌어 굴리고, 작은 눈덩이는 위로 끌어 들어 올린다(화살표 키도 같다). 1분 동안 그대로 두면 녹고 처음으로 돌아간다. */
 export function SnowLine() {
   const [snow, setSnow] = useState(freshSnow);
   const [melting, setMelting] = useState(false);
   const [holding, setHolding] = useState(false);
   const line = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ index: number; x: number } | null>(null);
+  const drag = useRef<{ index: number; x: number; y: number; lifted: boolean } | null>(null);
+  const [lift, setLift] = useState<{ x: number; up: number } | null>(null);
+
+  /** 화면 좌표를 선 기준 가로 위치와 높이로 바꾼다 */
+  const onLine = (event: { clientX: number; clientY: number }) => {
+    const box = line.current!.getBoundingClientRect();
+    return { x: event.clientX - box.left, up: box.top - event.clientY, width: box.width };
+  };
 
   useEffect(() => {
     if (holding || !touched(snow)) return;
@@ -35,7 +45,13 @@ export function SnowLine() {
   // 끌던 눈덩이는 눈사람이 되면서 사라질 수 있어, 손을 뗀 것은 창에서 듣는다.
   useEffect(() => {
     if (!holding) return;
-    const release = () => { drag.current = null; setHolding(false); };
+    const release = (event: PointerEvent) => {
+      if (drag.current?.lifted && line.current) {
+        const { x, up, width } = onLine(event);
+        setSnow(current => drop(current, x, event.type === 'pointerup' ? up : 0, width));
+      }
+      drag.current = null; setHolding(false); setLift(null);
+    };
     window.addEventListener('pointerup', release);
     window.addEventListener('pointercancel', release);
     return () => { window.removeEventListener('pointerup', release); window.removeEventListener('pointercancel', release); };
@@ -47,21 +63,30 @@ export function SnowLine() {
   };
 
   const ball = ({ x, r, turn }: Ball, index: number) => <button key={index} type="button" className="snowball"
-    aria-label={index ? '둘째 눈덩이 굴리기' : '눈덩이 굴리기'}
-    style={{ left: x - r, width: r * 2, height: r * 2 }}
+    aria-label={index ? '둘째 눈덩이 굴리기, 위 화살표로 올리기' : '눈덩이 굴리기'}
+    data-lifted={(index === 1 && !!lift) || undefined}
+    style={index === 1 && lift ? { left: lift.x - r, bottom: lift.up - r - 3, width: r * 2, height: r * 2 } : { left: x - r, width: r * 2, height: r * 2 }}
     onPointerDown={event => {
       event.currentTarget.setPointerCapture(event.pointerId);
-      drag.current = { index, x: event.clientX };
+      drag.current = { index, x: event.clientX, y: event.clientY, lifted: false };
       setHolding(true);
     }}
     onPointerMove={event => {
       const held = drag.current;
       if (!held || held.index !== index) return;
+      if (index === 1 && !melting && held.y - event.clientY > LIFT_AT) held.lifted = true;
+      if (held.lifted) { const { x, up } = onLine(event); setLift({ x, up }); return; }
       const dx = event.clientX - held.x;
       held.x = event.clientX;
       push(index, dx);
     }}
     onKeyDown={event => {
+      if (index === 1 && event.key === 'ArrowUp' && !melting) {
+        event.preventDefault();
+        const width = line.current?.clientWidth ?? 0;
+        setSnow(current => drop(current, current.balls[1]?.x ?? 0, BODY_MAX, width));
+        return;
+      }
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       event.preventDefault();
       push(index, event.key === 'ArrowLeft' ? -12 : 12);
