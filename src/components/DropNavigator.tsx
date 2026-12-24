@@ -7,6 +7,7 @@ import type { Ask } from './Confirm';
 import { DropSettings } from './DropSettings';
 import { PersonalAgent } from './PersonalAgent';
 import { ChatStateIcon } from './ChatStateIcon';
+import { SnowLine } from './SnowLine';
 import { ProjectMark } from './ProjectMark';
 import { BackIcon, MessageIcon, PlusIcon, CloseIcon, SearchIcon } from './Icons';
 import { shortWhen } from '../lib/when';
@@ -140,6 +141,7 @@ export function DropNavigator({ profile, home, target, open, blocked, placement,
         </div>
       </section>
       <section className="nav-chats" aria-label="대화">
+        <SnowLine />
         <h3>대화
           <select aria-label="대화 정렬" value={order} onChange={e => {
             const next = e.target.value === 'spaces' ? 'spaces' : 'priority';

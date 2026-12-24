@@ -1,0 +1,26 @@
+/* 대화 목록 위 선에 눈이 앉는다. 눈덩이 말고는 눌리지 않아 아래 목록을 가리지 않는다. */
+.nav-chats { position: relative; }
+.drop-navigator > .nav-projects { padding-bottom: 60px; }
+.snow-line { position: absolute; left: 0; right: 0; bottom: 100%; height: 0; pointer-events: none; --snow: #f4f8fd; --snow-edge: #a9c0da; }
+.snow-pile { position: absolute; left: 0; bottom: 0; width: 100%; height: 9px; }
+.snow-pile path { fill: var(--snow); stroke: var(--snow-edge); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.snow-things { position: absolute; left: 0; right: 0; bottom: 3px; height: 0; transform-origin: bottom; }
+.snowball, .snowman { position: absolute; bottom: 0; }
+.snowball {
+  pointer-events: auto; touch-action: none; cursor: grab; padding: 0; min-height: 0; overflow: hidden;
+  border: 1px solid var(--snow-edge); border-radius: 50%; background: var(--snow);
+}
+.snowball:hover { background: var(--snow); }
+.snowball:active { cursor: grabbing; }
+/* 굴러가는 것이 보이도록 눈 자국 두 개를 함께 돌린다. */
+.snowball span { position: absolute; inset: 0; }
+.snowball span::before, .snowball span::after { content: ''; position: absolute; width: 18%; height: 18%; border-radius: 50%; background: var(--snow-edge); opacity: .55; }
+.snowball span::before { left: 22%; top: 20%; }
+.snowball span::after { right: 18%; bottom: 26%; width: 12%; height: 12%; }
+.snow-fill { fill: var(--snow); stroke: var(--snow-edge); }
+.snow-coal { fill: #222a33; }
+.snow-nose { fill: #e8862f; }
+.snow-twig { fill: none; stroke: #8a6a4a; stroke-width: 1.8; stroke-linecap: round; }
+/* 녹을 때는 아래로 주저앉으며 옅어진다. 시간은 lib/snow 의 MELT_MS 와 같다. */
+.snow-line[data-melting] .snow-things { transform: scale(1.04, .08); opacity: 0; transition: transform 4s ease-in, opacity 4s ease-in; }
+@media (prefers-reduced-motion: reduce) { .snow-line[data-melting] .snow-things { transition: none; } }
